@@ -41,9 +41,11 @@ jobs:
         run: echo "$SHA  build/fw/LoVE.fwsc" | sha256sum -c
       - name: Its version, and its notes
         id: v
+        env:
+          ONLINE: ${{ inputs.online }}
         run: |
           v=$(sed -n 's/^#define VERSION "\([^"]*\)".*/\1/p' fw/main.c | tr 'A-Z ' 'a-z-'); test -n "$v"
-          test -f "docs/releases/$v.md"
+          test -f "docs/releases/$v.md" || test "$ONLINE" != true
           echo "version=$v" >> "$GITHUB_OUTPUT"
       - name: The manual, the sheets, the site
         run: |
