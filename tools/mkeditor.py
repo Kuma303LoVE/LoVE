@@ -12,7 +12,7 @@ def png(n):
 def fonts():
     # the letters inside the page (docs/manual/fonts, OFL): it asks nothing of any other site, and has them offline
     d = os.path.join(SRC, '..', '..', 'docs', 'manual', 'fonts'); css = ''
-    for fam, w, n in (('Barlow Condensed', '600', 'BarlowCondensed-600'), ('Barlow Condensed', '700', 'BarlowCondensed-700'), ('Barlow Condensed', '800', 'BarlowCondensed-800'), ('Inter', '400 700', 'Inter')):
+    for fam, w, n in (('Barlow Condensed', '600', 'BarlowCondensed-600'), ('Barlow Condensed', '700', 'BarlowCondensed-700')):
         with open(os.path.join(d, n + '.woff2'), 'rb') as f: b = base64.b64encode(f.read()).decode()
         css += "@font-face{font-family:'%s';font-weight:%s;font-display:swap;src:url(data:font/woff2;base64,%s) format('woff2')}\n" % (fam, w, b)
     return css

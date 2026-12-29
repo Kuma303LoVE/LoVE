@@ -83,7 +83,7 @@ async function fRead() {
   F.img = await bankRead(F.bank); F.used = u32(F.img, 8) >>> 0; F.dirty = false;
 }
 function fChanged() { const k = F.sel, b = F.bank; F.dirty = true; if (F.info) fInfo(); F.used = (F.used | 1 << k) >>> 0; clearTimeout(fTry); fTry = setTimeout(() => { if (F.bank === b) ask(ED.BANK, [6, k, ...fVoice(k), b]).catch(fail); }, 120); drawFm6Slots(); }
-function fInfo() { F.info.textContent = !F.img ? '' : F.dirty ? L('bunsaved') : L('bsrc')[fBank().on ? 1 : 0]; F.info.style.color = F.dirty ? 'var(--acc)' : ''; }
+function fInfo() { F.info.textContent = !F.img ? '' : F.dirty ? L('bunsaved') : L('bsrc')[fBank().on ? 1 : 0]; F.info.style.color = F.dirty ? 'var(--soft)' : ''; }
 function drawFm6() {
   const P = $('tab_fm6'); P.innerHTML = '';
   const c = card(P, L('fm6'), '', L('fhelp'), 'wide');

@@ -57,6 +57,21 @@ const fail = e => log(L('bad') + (e && e.message || e), 'bad');
 /* ---------------------------------------------------------------- the device */
 const NTRK = 4, SHOWN = [0, 1, 2, 3], DRUM_T = 3;                  /* the 4 tracks: DUST HALO ACID PULSE */
 const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t4)'];
+/* the page's neutrals are pastels of the track it shows, of 32: the surfaces by the steps of the FM-1's screen (app/ui.c
+ * ui_tint), over black; the texts lighter than there, small as they are on a page: label and second over black, value and ink over white; soft = what is
+ * filled. tools/chartecheck.py measures them (WCAG: 7 to 1, the faintest 4.5). White itself: the knob being turned */
+const THEX = ['#33A0FF', '#9152FF', '#F05CFF', '#FFA24A'], ROSE = '#FF4FB0', REDC = '#FF2A3D';
+const STEP = { soft: 22, tile: 3, key: 7, lit: 15, line: 4, label: 25, second: 31, value: 13, ink: 9 };
+const mixc = (a, b, k) => '#' + [1, 3, 5].map(i => { const x = parseInt(a.substr(i, 2), 16), y = parseInt(b.substr(i, 2), 16); return Math.round(x + (y - x) * k / 32).toString(16).padStart(2, '0'); }).join('');
+const tintOf = {};
+function tints(c) {
+  if (tintOf[c]) return tintOf[c];
+  const p = mixc('#ffffff', c, STEP.soft), o = { acc: c, soft: p };
+  for (const k of ['tile', 'key', 'lit', 'line', 'label', 'second']) o[k] = mixc('#000000', p, STEP[k]);
+  for (const k of ['value', 'ink']) o[k] = mixc('#ffffff', c, STEP[k]);
+  return tintOf[c] = o;
+}
+function wear(e, c) { const o = tints(c); for (const k in o) e.style.setProperty('--' + k, o[k]); return e; }   /* an element, and what is in it, in a track's colours */
 const trkName = t => t === DRUM_T ? L('drums') : L('tnames')[t];
 const ENGINES = ['FM6', 'DRUM', 'SAMPLE', 'SLICE', 'ACID'];   /* (engine.h ENG_*, in order) */
 const trkOfEng = e => [1, 3, 0, 0, 2][e] ?? 0;               /* the track that plays it (fw/main.c trk_takes) */
@@ -137,12 +152,12 @@ function ctlIn(e) {                                    /* a controller's message
 function knob(o) {
   const el = document.createElement('div'); el.className = 'knob';
   const min = o.min ?? 0, max = o.max ?? 127, span = max - min || 1, mid = min < 0 ? 0 : Math.ceil(min + span / 2); let v = o.value ?? min;   /* mid: a bipolar knob's middle, straight up */
-  el.innerHTML = '<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" stroke="#34343C" stroke-width="5" stroke-dasharray="75 26" transform="rotate(135 21 21)"/><path fill="none" stroke-width="5" stroke-linecap="round"/><line x1="21" y1="21" x2="21" y2="8" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/></svg><div class="v"></div><div class="l"></div>';
+  el.innerHTML = '<svg viewBox="0 0 42 42"><circle cx="21" cy="21" r="16" fill="none" class="ring" stroke-width="5" stroke-dasharray="75.4 25.13" transform="rotate(135 21 21)"/><path fill="none" class="arc" stroke-width="5"/><line class="needle" x1="21" y1="21" x2="21" y2="5" stroke-width="2.5"/></svg><div class="l"></div><div class="v"></div>';
   const arc = el.querySelector('path'), ln = el.querySelector('line'), vt = el.querySelector('.v'), lt = el.querySelector('.l');
-  arc.setAttribute('stroke', o.color || 'var(--acc)'); lt.textContent = o.label || '';
+  if (TCOL.includes(o.color)) wear(el, THEX[TCOL.indexOf(o.color)]); lt.textContent = o.label || '';
   if (o.tip) el.title = o.tip;
   const mark = document.createElementNS('http://www.w3.org/2000/svg', 'line');   /* a place shown on the ring: HALO's own ADSR */
-  el.mark = x => { for (const [a, b] of Object.entries({ x1: 21, y1: 0, x2: 21, y2: 3, stroke: '#A4A4AE', 'stroke-width': 1.5, transform: `rotate(${-135 + 270 * (x - min) / span} 21 21)` })) mark.setAttribute(a, b); ln.after(mark); draw(); };
+  el.mark = x => { for (const [a, b] of Object.entries({ x1: 21, y1: 0, x2: 21, y2: 3, class: 'own', 'stroke-width': 1.5, transform: `rotate(${-135 + 270 * (x - min) / span} 21 21)` })) mark.setAttribute(a, b); ln.after(mark); draw(); };
   const draw = () => {
     const a0 = -135, a = !o.bip ? a0 + 270 * (v - min) / span : v < mid ? 135 * (v - mid) / (mid - min) : 135 * (v - mid) / (max - mid), c = (x, y) => [21 + 16 * Math.sin(x * Math.PI / 180), 21 - 16 * Math.cos(x * Math.PI / 180)];
     const from = o.bip ? 0 : a0, [x0, y0] = c(Math.min(from, a)), [x1, y1] = c(Math.max(from, a)), big = Math.abs(a - from) > 180 ? 1 : 0;
@@ -152,9 +167,9 @@ function knob(o) {
   const setV = (x, send) => { x = clamp(Math.round(x), min, max); if (x === v) return; v = x; draw(); if (send && o.onChange) o.onChange(v); };
   el.set = x => { if (dragging) return; v = clamp(x, min, max); draw(); }; el.get = () => v; el.draw = draw;
   let dragging = false, y0 = 0, v0 = 0;
-  el.addEventListener('pointerdown', ev => { if (learnMode) return; dragging = true; y0 = ev.clientY; v0 = v; el.setPointerCapture(ev.pointerId); });
+  el.addEventListener('pointerdown', ev => { if (learnMode) return; dragging = true; y0 = ev.clientY; v0 = v; el.classList.add('hot'); el.setPointerCapture(ev.pointerId); });
   el.addEventListener('pointermove', ev => { if (!dragging) return; const d = (y0 - ev.clientY) * span / (ev.shiftKey ? 600 : 150); setV(v0 + d, true); });
-  for (const e of ['pointerup', 'pointercancel']) el.addEventListener(e, () => { dragging = false; if (o.onRelease) o.onRelease(v); });
+  for (const e of ['pointerup', 'pointercancel']) el.addEventListener(e, () => { dragging = false; el.classList.remove('hot'); if (o.onRelease) o.onRelease(v); });
   el.addEventListener('wheel', ev => { ev.preventDefault(); setV(v + (ev.deltaY < 0 ? 1 : -1) * Math.max(1, Math.round(span / 64)), true); }, { passive: false });
   el.addEventListener('dblclick', () => { if (o.def !== undefined) setV(o.def, true); });
   if (o.id) learnReg(o.id, el, x => setV(o.bip ? (x <= 64 ? min + x * (mid - min) / 64 : mid + (x - 64) * (max - mid) / 63) : min + x * span / 127, true));
@@ -164,8 +179,8 @@ function knob(o) {
 function fader(o) {
   const el = document.createElement('div'); el.className = 'fader'; el.innerHTML = '<div class="fill"></div><div class="cap"></div>';
   const fill = el.children[0], cap = el.children[1], max = o.max ?? 127; let v = o.value ?? 0, dragging = false;
-  fill.style.background = o.color || 'var(--acc)';
-  const draw = () => { const f = v / max, h = 150 - 14; cap.style.bottom = (f * h) + 'px'; fill.style.height = (f * 100) + '%'; };
+  if (TCOL.includes(o.color)) wear(el, THEX[TCOL.indexOf(o.color)]);
+  const draw = () => { const f = v / max, h = 150 - 3; cap.style.bottom = (f * h) + 'px'; fill.style.height = (f * 100) + '%'; };
   const setV = (x, send) => { x = clamp(Math.round(x), 0, max); if (x === v) return; v = x; draw(); if (send && o.onChange) o.onChange(v); };
   el.set = x => { if (!dragging) { v = x; draw(); } };
   let y0 = 0, v0 = 0;

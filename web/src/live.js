@@ -5,7 +5,7 @@ words({
   transport: 'Transport', play: 'PLAY', stop: 'STOP', rec: 'REC', fill: 'FILL', fillNext: 'FILL NEXT BAR', tap: 'TAP', swing: 'SWING', bpm: 'BPM',
   songMode: 'SONG', songRec: 'SONG REC', cLaunch: 'Launch', cCopy: 'Copy', cPaste: 'Paste', cDup: 'Duplicate', cDel: 'Delete', cEdit: 'Edit in the sequencer', cName: 'Name…', cNameT: 'Clip name (6 characters, on the FM-1)', cCopied: 'Clip copied: ', cPasted: 'Clip pasted: ', cDelSure: 'Delete the clip {n}?', cDeleted: 'Clip deleted: ', cDuped: 'Clip duplicated: ', cNoRoom: 'No empty slot below on this track', cKind: 'PULSE clips only go to PULSE (and the others not to it)', cEmpty: 'Nothing copied', cSnd: 'Clip sound…', cSndT: 'This clip\'s sound (recalled when it starts)', cSndSet: 'Clip sound: ', octD: 'OCT−', octU: 'OCT+',
   transportHelp: 'PLAY / STOP (Space), REC (Shift+R) as on the FM-1. FILL plays the fills while held; FILL NEXT BAR, one bar of them.\nSONG switches the loop and the song (on the FM-1: SAVE, SELECT to SONG, key 1; key 2 is SONG REC); SONG REC records the patterns you play into the song.\nBPM: drag, the wheel, or TAP four times.',
-  patterns: 'Clips', scene: 'SCENE', pickTrk: 'this track on the FM-1', sceneTip: 'every track to this row\'s pattern (at the bar); right-click: its name and colour, shown on the FM-1\'s CLIPS', scnName: 'Scene name (6 characters, on the FM-1)', scnCol: 'Colour', scnOk: 'OK', scnSet: 'Scene named: ', muteTip: 'mute the track', stopTip: 'stop', patHelp: 'As in a DAW\'s session view: a column per track, a clip per pattern. Click a clip: it starts at the next bar (it blinks until then); the one playing is full, with its loop\'s progress; a clip with notes shows ▶. ▶ at the end of a row: that scene, every track. ■ under a track: mute it; ■ STOP: stop. Shift-click a clip: its row on every track. Select a clip (click it), then Ctrl+C copy, Ctrl+V paste, Ctrl+D duplicate (to the next empty slot), Delete delete, Enter launch; or right-click a clip for the same. Each clip keeps its own sound (its name in the clip), recalled when it starts: right-click > Clip sound… picks a preset for it; copy and duplicate take it along. A track\'s name: that track chosen on the FM-1.\nThe chain: + adds the pattern playing, in turn; while it is on, each pattern change queues the next one.',
+  patterns: 'Clips', scene: 'SCENE', pickTrk: 'this track on the FM-1', sceneTip: 'every track to this row\'s pattern (at the bar); right-click: its name and colour, shown on the FM-1\'s CLIPS', scnName: 'Scene name (6 characters, on the FM-1)', scnCol: 'Colour', scnOk: 'OK', scnSet: 'Scene named: ', muteTip: 'mute the track', stopTip: 'stop', patHelp: 'As in a DAW\'s session view: a column per track, a clip per pattern. Click a clip: it starts at the next bar (it blinks until then); the one playing is full, with its loop\'s progress; a clip with notes shows ▶. ▶ at the end of a row: that scene, every track. ■ under a track: mute it; ■ STOP: stop. Shift-click a clip: its row on every track. Select a clip (click it), then Ctrl+C copy, Ctrl+V paste, Ctrl+D duplicate (to the next empty slot), Delete delete, Enter launch; or right-click a clip for the same. Double-click a clip: it opens in the sequencer, what plays goes on. Each clip keeps its own sound (its name in the clip), recalled when it starts: right-click > Clip sound… picks a preset for it; copy and duplicate take it along. A track\'s name: that track chosen on the FM-1.\nThe chain: + adds the pattern playing, in turn; while it is on, each pattern change queues the next one.',
   chain: 'Chain', chainOn: 'chain on', chainAdd: '+ pattern playing', chainClear: 'clear',
   scenes: 'Mix memories', sceneHelp: 'A memory keeps the mix (levels, pans, sends, filters, mutes) and the master (filter, vinyl, duck). Click: recall. Shift-click (or STORE, then a memory): keep the mix now.\nMORPH: from memory A to memory B with the crossfader. They stay in this browser.', store: 'STORE', morph: 'MORPH',
   mix: 'Mix', mixHelp: 'Each track: level (double-click: 45, a new project\'s), pan, filter (centre: off), the sends to chorus, delay, reverb; M mute, S solo. The meter is the track\'s level on the FM-1.',
@@ -36,7 +36,7 @@ function soundName(t, tk) {
 }
 /* a mixer strip (the LIVE page's, or the Mixer's, fuller) */
 function mkStrip(t, full) {
-  const s = el('div', 'strip'); s.style.setProperty('--c', TCOL[t]);
+  const s = el('div', 'strip'); wear(s, THEX[t]);
   const nm = el('div', 'nm'), en = el('div', 'eng'), id = 'mix' + (SHOWN.indexOf(t) + 1);
   nm.onclick = () => act(9, t); nm.style.cursor = 'pointer';
   const send = (what, v) => soon('mx' + t + what, () => act(4, t, what, v));
@@ -53,13 +53,13 @@ function mkStrip(t, full) {
   const m = button('M', () => act(4, t, 6, LV && LV.t[t].mute ? 0 : 1), 'sm red', 'mute', id + '.mute');
   const so = button('S', () => act(4, t, 7, LV && LV.t[t].solo ? 0 : 1), 'sm grn', 'solo', id + '.solo');
   const ms = el('div', 'row'); ms.append(m, so);
-  const info = el('div', 'dim'); info.style.fontSize = '11px';
+  const info = el('div', 'dim'); info.style.fontSize = '15px';
   s.append(nm, en, fr, ms, k1, k2, info); if (!full) k2.classList.add('adv');
   s.upd = st => {
     const tk = st.t[t]; nm.textContent = trkName(t) + ' · ' + soundName(t, tk); nm.title = nm.textContent; en.textContent = 'LEVEL ' + pct7(tk.level);
     lv.set(tk.level); pan.set(tk.pan); flt.set(tk.filt); cho.set(tk.cho); dly.set(tk.dly); rev.set(tk.rev);
     mi.style.height = (tk.meter * 100 / 127) + '%'; m.classList.toggle('on', !!tk.mute); so.classList.toggle('on', !!tk.solo);
-    s.style.outline = st.trk === t ? '1px solid ' + TCOL[t] : '';
+    s.classList.toggle('cur', st.trk === t);
     info.textContent = L('pat') + (tk.cur + 1) + (tk.step !== 255 ? ' · ' + (tk.step + 1) + '/' + tk.steps : ' · ' + tk.steps);
   };
   return s;
@@ -115,13 +115,14 @@ function drawLive() {
    * progress, the one queued blinking until the bar; the row under: each track's mute, then STOP */
   const g = el('div', 'pgrid session'); pc.appendChild(g);
   const pads = [], heads = [], scnBtns = [];
-  for (const t of SHOWN) { const h = el('div', 'nm', trkName(t)); h.style.cssText = 'cursor:pointer;font-weight:700;font-size:12px;text-align:center;color:' + TCOL[t]; h.onclick = () => act(9, t); h.title = L('pickTrk'); g.appendChild(h); heads.push(h); pads[t] = []; }
+  for (const t of SHOWN) { const h = el('div', 'nm', trkName(t)); h.style.cssText = 'cursor:pointer;font-weight:700;font-size:15px;text-align:center;color:' + tints(THEX[t]).soft; h.onclick = () => act(9, t); h.title = L('pickTrk'); g.appendChild(h); heads.push(h); pads[t] = []; }
   g.appendChild(el('div', 'dim', L('scene')));
   for (let p = 0; p < CLIP_N; p++) {
     for (const t of SHOWN) {
-      const d = el('div', 'pad clip'); d.dataset.tp = SHOWN.indexOf(t) + '.' + p; d.style.setProperty('--c', TCOL[t]);
+      const d = el('div', 'pad clip'); d.dataset.tp = SHOWN.indexOf(t) + '.' + p; wear(d, THEX[t]);
       d.append(el('span', 'tri', ''), el('span', 'snd', ''), el('span', 'cn', String(p + 1)), el('i', 'prog'));
-      d.onclick = ev => { if (learnMode) return; clipSel(t, p); act(6, ev.shiftKey ? 255 : t, p); };
+      d.onclick = ev => { if (!learnMode && (ev.shiftKey || ev.detail < 2)) clipClick(t, p, ev.shiftKey); };
+      d.ondblclick = ev => { if (!learnMode && !ev.shiftKey) clipOpen(t, p); };
       d.oncontextmenu = ev => { ev.preventDefault(); if (learnMode) return; clipSel(t, p); clipMenu(ev.clientX, ev.clientY); };
       learnReg('pat.' + (SHOWN.indexOf(t) + 1) + '.' + (p + 1), d, x => { if (x) act(6, t, p); }); g.appendChild(d); pads[t].push(d);
     }
@@ -131,7 +132,7 @@ function drawLive() {
   LIVE.scnBtns = scnBtns;
   LIVE.pads = pads; clipSnds(); clipSel(LIVE.csel ? LIVE.csel.t : -1, LIVE.csel ? LIVE.csel.p : 0);
   const mutes = [];
-  for (const t of SHOWN) { const m = button('■', () => act(4, t, 6, LV && LV.t[t].mute ? 0 : 1), 'sm mut', L('muteTip')); m.style.setProperty('--c', TCOL[t]); g.appendChild(m); mutes[t] = m; }
+  for (const t of SHOWN) { const m = button('■', () => act(4, t, 6, LV && LV.t[t].mute ? 0 : 1), 'sm mut', L('muteTip')); wear(m, THEX[t]); g.appendChild(m); mutes[t] = m; }
   const bStop = button('■ ' + L('stop'), () => { if (LV && LV.playing) act(5, 2); }, 'sm red', L('stopTip')); g.appendChild(bStop);
   const cr = el('div', 'row'); cr.style.marginTop = '8px';
   const cl = el('span', 'dim'); const bCh = button(L('chainOn'), () => { LIVE.chainOn = !LIVE.chainOn; LIVE.chainPos = 0; LIVE.lastCur = -1; drawChain(); }, 'sm');
@@ -170,7 +171,7 @@ function drawLive() {
   const kR = knob({ label: L('drive'), max: 100, id: 'tone.drive', onChange: v => sg22(4, v) });
   const kK = [0, 1, 2].map(i => knob({ label: L('tnames')[i], max: 100, color: TCOL[i], id: 'tone.duck' + i, onChange: v => sg22(5 + i, v) }));
   const kN = knob({ label: L('dlen'), max: 2, fmt: v => ['1/16', '1/8', '1/4'][v], id: 'tone.len', onChange: v => sg22(8, v) });
-  const tone = { excl: 0 }, gIn = ['DUST', 'HALO', 'ACID', 'PULSE'].map((n, t) => button(n, () => { tone.excl ^= 1 << t; act(22, 1, tone.excl); gIn[t].classList.toggle('on', !(tone.excl >> t & 1)); }, 'sm', 'GLUE IN / OUT'));
+  const tone = { excl: 0 }, gIn = ['DUST', 'HALO', 'ACID', 'PULSE'].map((n, t) => button(n, () => { tone.excl ^= 1 << t; act(22, 1, tone.excl); gIn[t].classList.toggle('on', !(tone.excl >> t & 1)); }, 'sm', 'GLUE IN / OUT')); gIn.forEach((b, t) => wear(b, THEX[t]));
   const gk = el('div', 'knobs'); gk.append(kG, kT, kL, kR); const dk = el('div', 'knobs'); dk.append(...kK, kN); const dr = el('div', 'row'); dr.append(el('b', 'dim', L('duck')), dk);
   const gr = el('div', 'row'); gr.append(el('b', 'dim', 'GLUE IN'), ...gIn); gc.append(gk, gr, dr); gc.style.display = 'none';
   /* the mix */
@@ -200,7 +201,7 @@ function drawLive() {
   mr2.append(...modes, rr); dc.appendChild(mr2);
   const dg = el('div', 'drumpads'); dg.style.marginTop = '8px';
   LIVE.dpads = PADS.map((n, p) => {
-    const d = el('div', 'pad', PADN[p]); d.style.setProperty('--c', TCOL[DRUM_T]); let roll = 0;
+    const d = el('div', 'pad', PADN[p]); wear(d, THEX[DRUM_T]); let roll = 0;
     const dn = vel => {
       d.classList.add('cur');
       if (LIVE.padMode === 2) { padErase(p); return; }
@@ -423,8 +424,8 @@ function scnEdit(p, x, y) {
   inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^ -_]/g, ''); };
   m.appendChild(inp); m.appendChild(el('div', 'dim', L('scnCol')));
   const sw = el('div', 'row'); sw.style.cssText = 'gap:4px;margin:6px 0';
-  const paint = () => [...sw.children].forEach((d, i) => { d.style.outline = i === col ? '2px solid #fff' : 'none'; });
-  SCN_COL.forEach((c, i) => { const d = el('div', '', c ? '' : '×'); d.style.cssText = 'width:20px;height:20px;border-radius:50%;cursor:pointer;text-align:center;line-height:20px;font-size:12px;background:' + (c || 'transparent') + ';border:1px solid #555';
+  const paint = () => [...sw.children].forEach((d, i) => { d.style.outline = i === col ? '2px solid var(--ink)' : 'none'; });
+  SCN_COL.forEach((c, i) => { const d = el('div', '', c ? '' : '×'); d.style.cssText = 'width:20px;height:20px;cursor:pointer;text-align:center;line-height:20px;font-size:15px;background:' + (c || 'transparent') + ';border:1px solid var(--line)';
     d.onclick = () => { col = i; paint(); }; sw.appendChild(d); });
   m.appendChild(sw); paint();
   const ok = async () => { m.remove(); const nm = inp.value.toUpperCase().replace(/[^ -_]/g, '').trim().slice(0, 6);
@@ -447,6 +448,20 @@ function clipSndPick(x, y) {
     } const on = m.querySelector('.on'); if (on) on.scrollIntoView({ block: 'center' }); }).catch(fail);
   document.body.appendChild(m);
   setTimeout(() => document.addEventListener('pointerdown', function off(ev) { if (!m.contains(ev.target)) { m.remove(); document.removeEventListener('pointerdown', off); } }), 0);
+}
+/* a click launches a clip; a double click opens it in the sequencer, and what plays stays: its first click put the clip in the
+ * queue at once (a bar is never missed by waiting for a second click), which is taken back. A track cut starts again with its
+ * clip: there the first click waits to be sure it is alone. Stopped, the clip opened is the one PLAY starts */
+const CLK = { was: null, wait: 0 };
+function clipClick(t, p, all) {
+  clipSel(t, p); clearTimeout(CLK.wait); const k = LV && LV.playing && !all ? LV.t[t] : null;
+  CLK.was = k && { t, p, mute: k.mute, back: k.next < CLIP_N ? k.next : k.cur, cur: k.cur };
+  if (k && k.mute) CLK.wait = setTimeout(() => act(6, t, p), 280); else act(6, all ? 255 : t, p);
+}
+async function clipOpen(t, p) {
+  clearTimeout(CLK.wait); clipSel(t, p); clipEdit(); const w = CLK.was; CLK.was = null;
+  if (!w || w.mute || w.t !== t || w.p !== p) return;
+  const s = await live(0).catch(() => null); if (s && s.playing && s.t[t].cur === w.cur) act(6, t, w.back);   /* (its bar came meanwhile: it plays, left so) */
 }
 function clipEdit() { const c = LIVE.csel; if (!c || typeof R === 'undefined') return; R.t = c.t; R.pt = c.p; R.hist = []; R.fut = []; showTab('seq'); }
 function clipMenu(x, y) {
