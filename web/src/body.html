@@ -1,0 +1,40 @@
+<div id="top">
+  <div id="logo"><img class="lh" src="__HEART__" alt=""><img class="lt" src="__TITLE__" alt="LoVE"> <small class="dim" data-t="editor"></small></div>
+  <button class="btn pri" id="con" data-t="connect"></button>
+  <div id="stat">
+    <span class="chip"><span data-t="fw"></span> <b id="s_ver">-</b></span>
+    <span id="tbar">
+      <button class="btn sm" id="t_play" title="PLAY / STOP (Space)">▶</button><button class="btn sm" id="t_rec" title="REC (Shift+R)">●</button>
+      <span class="chip"><b id="s_play">■</b> <b id="s_pos">-</b></span>
+      <button class="btn sm" id="t_bm" title="BPM −1">−</button><span class="chip" id="t_bpm" title="BPM: the wheel or drag; double click: 120"><b id="s_bpm">-</b> BPM</span><button class="btn sm" id="t_bp" title="BPM +1">+</button><button class="btn sm" id="t_tap">TAP</button>
+      <button class="btn sm" id="t_trk" title="track (← →)">-</button>
+    </span>
+    <span class="chip">CPU <b id="s_cpu">-</b></span>
+    <span id="devmsg"></span>
+  </div>
+  <span class="grow"></span>
+  <button class="btn sm" id="b_view"></button>
+  <button class="btn sm" id="b_full"></button>
+  <button class="btn sm" id="b_lang" hidden></button>
+</div>
+<div id="app">
+  <nav id="tabs"></nav>
+  <div id="main">
+    <section class="tab" id="tab_live"></section>
+    <section class="tab" id="tab_sound"></section>
+    <section class="tab" id="tab_seq"></section>
+    <section class="tab" id="tab_gen"></section>
+    <section class="tab" id="tab_mixer"></section>
+    <section class="tab" id="tab_song"></section>
+    <section class="tab" id="tab_library"></section>
+    <section class="tab" id="tab_samples"></section>
+    <section class="tab" id="tab_mkkit"></section>
+    <section class="tab" id="tab_kits"></section>
+    <section class="tab" id="tab_fm6"></section>
+    <section class="tab" id="tab_projects"></section>
+    <section class="tab" id="tab_settings"></section>
+  </div>
+</div>
+<div id="log"></div>
+<div id="locked"><button class="btn big" id="b_unlock"></button></div>
+<input type="file" id="file" style="display:none"><input type="file" id="syxfile" style="display:none" accept=".syx,application/octet-stream"><input type="file" id="files" style="display:none" multiple accept="audio/*,.wav">

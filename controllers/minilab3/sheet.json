@@ -1,0 +1,122 @@
+{
+  "controller": "MiniLab 3",
+  "maker": "Arturia",
+  "setup": [
+    "Plug the MiniLab 3's **DIN MIDI** out into the FM-1's **TRS MIDI** in (5-pin DIN to TRS mini-jack cable, type A).",
+    "In **MIDI Control Center** (Arturia, free), import the 5 `.minilab3` files, then store them in User slots 1 to 5: MAIN, DUST, HALO, ACID, PULSE.",
+    "Leave the MiniLab's keyboard on **channel 1**. Nothing to set on the FM-1."
+  ],
+  "use": [
+    "Change program and touch a control: the FM-1 goes to the track, and so does the keyboard. The screen names what you turn. A value starts from where it stands, with no jump. Already at its end? Turn the other way.",
+    "**The big encoder** walks through the pages, as SELECT does. With Shift, it changes the track's sound, as PRESETS does. **Shift + pad 2** goes from pads A to pads B, and back. **Shift + STOP, PLAY or REC** presses the FM-1's own buttons."
+  ],
+  "programs": [
+    {
+      "name": "MAIN",
+      "file": "LoVE-MAIN.minilab3",
+      "what": "Mix the four tracks, play the punch-ins",
+      "channel": 1,
+      "knobs": [
+        ["DUST LO CUT", 24], ["HALO LO CUT", 25], ["ACID RES", 26], ["PULSE LO CUT", 27], ["DUST HI CUT", 28], ["HALO HI CUT", 29], ["ACID CUT", 30], ["PULSE HI CUT", 31]
+      ],
+      "faders": [
+        ["DUST", 20], ["HALO", 21], ["ACID", 22], ["PULSE", 23]
+      ],
+      "pads channel": 15,
+      "pads": {
+        "PADS A": [
+          ["STUT", 60], ["REV", 62], ["STOP", 64], ["LP", 67], ["HP", 69], ["GATE", 76], ["ECHO", 77], ["FREEZ", 70]
+        ],
+        "PADS B": [
+          ["1/4", 53], ["1/8", 55], ["1/16", 57], ["1/32", 59], ["HALF", 65], ["-LOW", 54], ["CRUSH", 72], ["FLANG", 66]
+        ]
+      }
+    },
+    {
+      "name": "DUST",
+      "file": "LoVE-DUST.minilab3",
+      "what": "Sampler: the faders follow the MODE",
+      "channel": 11,
+      "knobs": [
+        ["BITS", 89], ["RATE", 90], ["LPF", 102], ["INSERT MIX", 103], ["DIST", 87], ["CHORUS", 93], ["DELAY", 94], ["REVERB", 91]
+      ],
+      "faders": [
+        ["ATK / PITCH / VOL", 15], ["DEC / DECAY / PITCH", 16], ["SUS / TONE / DECAY", 17], ["REL / START / TONE", 18]
+      ],
+      "pads channel": 11,
+      "pads": {
+        "PADS A": [
+          ["CELL 1", 60], ["CELL 2", 61], ["CELL 3", 62], ["CELL 4", 63], ["CELL 5", 64], ["CELL 6", 65], ["CELL 7", 66], ["CELL 8", 67]
+        ],
+        "PADS B": [
+          ["CELL 9", 68], ["CELL 10", 69], ["CELL 11", 70], ["CELL 12", 71], ["CELL 13", 72], ["CELL 14", 73], ["CELL 15", 74], ["CELL 16", 75]
+        ]
+      },
+      "note": "The three names under each fader are for SAMPLE, SLICE and KIT mode, in that order. In KIT, the fader sets the last cell played."
+    },
+    {
+      "name": "HALO",
+      "file": "LoVE-HALO.minilab3",
+      "what": "Pads: a chord on each pad",
+      "channel": 12,
+      "knobs": [
+        ["BRIGHT", 41], ["MOTION", 43], ["WIDTH", 45], ["LFO RATE", 55], ["HI CUT", 19], ["CHORUS", 93], ["DELAY", 94], ["REVERB", 91]
+      ],
+      "faders": [
+        ["ATK", 108], ["DEC", 109], ["SUS", 110], ["REL", 50]
+      ],
+      "pads channel": 15,
+      "pads": {
+        "PADS A": [
+          ["CHORD 1", 112], ["CHORD 2", 113], ["CHORD 3", 114], ["CHORD 4", 115], ["CHORD 5", 116], ["CHORD 6", 117], ["CHORD 7", 118], ["CHORD 8", 119]
+        ],
+        "PADS B": [
+          ["OMNI", 120], ["SPLIT", 121], ["HOLD", 122], ["MINOR / DROP", 123], ["7TH / EPIC", 124], ["AUTO / FOLLOW", 125], ["ARP", 126], ["ACID", 127]
+        ]
+      },
+      "note": "Pads B: OMNI or SPLIT turns that keyboard on, the same pad again turns it off. Where a pad has two names, the first is on OMNI, the second on SPLIT; MINOR and 7TH act while the pad is held. **On OMNI**, the black keys play the chords and the white keys the notes of the chord: progression A on the first octave, B on the second, whose last black key is the surprise. Pads A play the same chords: 1 to 4 progression A, 5 to 8 progression B. **On SPLIT**, the bass is on the left, the melody on the right: hold SEL on the FM-1 and press a key of the controller to split there."
+    },
+    {
+      "name": "ACID",
+      "file": "LoVE-ACID.minilab3",
+      "what": "303 bass",
+      "channel": 13,
+      "knobs": [
+        ["CUT", 39], ["RES", 40], ["ENV", 41], ["ACCENT", 43], ["DRIVE", 45], ["CHORUS", 93], ["DELAY", 94], ["REVERB", 91]
+      ],
+      "faders": [
+        ["DEC", 42], ["ACCDEC", 48], ["SLIDE", 46], ["SUB", 108]
+      ],
+      "pads channel": 15,
+      "pads": {
+        "PADS A": [
+          ["CLIP 1", 32], ["CLIP 2", 33], ["CLIP 3", 34], ["CLIP 4", 35], ["CLIP 5", 36], ["CLIP 6", 37], ["CLIP 7", 38], ["CLIP 8", 39]
+        ],
+        "PADS B": [
+          ["CLIP 9", 40], ["CLIP 10", 41], ["CLIP 11", 42], ["CLIP 12", 43], ["CLIP 13", 44], ["CLIP 14", 45], ["CLIP 15", 46], ["CLIP 16", 47]
+        ]
+      }
+    },
+    {
+      "name": "PULSE",
+      "file": "LoVE-PULSE.minilab3",
+      "what": "Drums: a column for each group",
+      "channel": 14,
+      "knobs": [
+        ["KICKS DECAY", 33], ["SNARES DECAY", 34], ["CYMB DECAY", 35], ["OTHER DECAY", 36], ["KICKS TONE", 116], ["SNARES TONE", 117], ["CYMB TONE", 118], ["OTHER TONE", 119]
+      ],
+      "faders": [
+        ["KICKS", 15], ["SNARES", 16], ["CYMB", 17], ["OTHER", 18]
+      ],
+      "pads channel": 14,
+      "pads": {
+        "PADS A": [
+          ["KICK", 36], ["KICK2", 37], ["SNARE", 38], ["CLAP", 39], ["HAT", 40], ["OPEN", 41], ["PEDAL", 42], ["RIM", 43]
+        ],
+        "PADS B": [
+          ["SNR2", 44], ["TOML", 45], ["TOMH", 46], ["CRASH", 47], ["RIDE", 48], ["SHAKE", 49], ["CONGA", 50], ["BELL", 51]
+        ]
+      }
+    }
+  ]
+}

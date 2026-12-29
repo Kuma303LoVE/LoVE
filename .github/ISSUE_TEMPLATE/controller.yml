@@ -1,0 +1,58 @@
+name: A page for my controller
+description: Share what your controller's knobs, faders and pads send, so that others can use it with LoVE.
+title: "Controller: "
+labels: ["controller"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        How to make one, with an example: [controllers](../blob/main/controllers/README.md). The CC of each setting: [the CC map](../blob/main/controllers/CC-MAP.md).
+        **Issues are public**: look inside your program files before you attach them. Some software writes a user name or a serial number there.
+  - type: input
+    id: controller
+    attributes:
+      label: Maker and model
+      placeholder: "Arturia MiniLab 3"
+    validations:
+      required: true
+  - type: input
+    id: plugged
+    attributes:
+      label: How it is plugged into the FM-1
+      placeholder: "MIDI DIN out to the FM-1's TRS MIDI in, or USB through a computer"
+    validations:
+      required: true
+  - type: textarea
+    id: map
+    attributes:
+      label: What it sends
+      description: One line per control. Skip what your controller doesn't have.
+      value: |
+        Program HALO, channel 12
+        Knob 1: BRIGHT, CC 41
+        Fader 1: ATK, CC 108
+        Pad 1: CHORD 1, note 112, channel 15
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Program files
+      description: Drop them here in a ZIP, and say which software opens them.
+  - type: dropdown
+    id: tried
+    attributes:
+      label: Tried on an FM-1 with LoVE?
+      options:
+        - "Yes, every control"
+        - "Yes, part of it"
+        - "Not yet"
+    validations:
+      required: true
+  - type: checkboxes
+    id: mine
+    attributes:
+      label: Sharing
+      options:
+        - label: I made these programs, and they may be shared here under the GPL-3.0.
+          required: true

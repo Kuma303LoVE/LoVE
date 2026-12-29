@@ -1,0 +1,171 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* X0X TB-303 bass engine: a C99 / float / no-libm port of Open303 (Robin Schmidt, MIT) with
+ * the Devilfish ranges and the Soft / RAT drive of schwung-303 (GPL-3.0; the RAT model is
+ * from davemollen/dm-Rat, GPL-3.0).
+ *
+ * What is the same as schwung-303's engine: the signal path and every constant of Open303's
+ * getSample() - pitch slew, the decay envelope with its two RC followers, the measured
+ * env-mod mapping, the TB_303-mode TeeBeeFilter (mystran & kunn coefficients) with its
+ * feedback highpass, the amp envelope, the 200 Hz de-clicker, and the allpass / highpass /
+ * notch after the filter - and the pot-to-physical ranges of plugin.cpp.
+ *
+ * What is different, and why:
+ *  - Oscillator: Open303's MipMappedWaveTable (2 x 12 x 2052 doubles, FFT-built) does not fit.
+ *    Saw and the "303 square" are computed directly: the saw is polyBLEP; the square is the
+ *    same transistor-shaper function Open303 tabulates, -tanh(F*(2p-1) + O), evaluated per
+ *    sample (its falling edge is a smooth tanh ramp), with a polyBLEP on its one hard edge
+ *    and its DC removed (the mip-map drops DC above 43 Hz).
+ *  - Oversampling: 2 (Open303 uses 4). The decimator is a polyphase IIR halfband (bass303.c, branch) instead of
+ *    Open303's 12th-order elliptic run at every oversample: 6 multiplies per output sample instead of ~100.
+ *  - (LoVE, 2026-12-27) a block goes through one stage after the other, not a sample through all of them: the same
+ *    samples to the bit, 30 % less to compute on the FM-1.
+ *  - Control rate: envelopes, slew, cutoff and the filter's coefficients every BASS303_CTRL
+ *    samples (the recursions advanced exactly, the values interpolated linearly between);
+ *    Open303 computes them every sample. A trigger still jumps pitch and amp.
+ *  - Idle: when the gate is off and the amp envelope has died (< -120 dB) for
+ *    BASS303_IDLE_HOLD samples, render writes zeros and only advances the oscillator phase
+ *    and the envelopes (closed form, once per block). Filter states are cleared on the way
+ *    in, as Open303's own triggerNote() does after idle (schwung-303 never idles).
+ *  - Only the four Devilfish controls that fit the panel are exposed (slide time, accent
+ *    decay); the others stay at the stock values plugin.cpp uses with Devilfish off.
+ *
+ * Every instance is self-contained (no mutable static state): two can run side by side. */
+#pragma once
+#include <stdint.h>
+#include "x0x_param.h"
+
+#define BASS303_OS 2                    /* oversampling (the halfbands: 2 only) */
+
+/* Idle hold-off, in samples of silence before the engine stops computing. Open303 never
+ * stops: its oscillator and filters keep running under the closed amp, so a note after a rest
+ * starts into warm filter states. Starting into cleared ones makes the first 5 ms of the note
+ * 4-5 dB quieter than the reference (measured; every filter in the chain contributes, so no
+ * cheap state initialisation or short pre-roll fixes it). Holding off keeps notes within a phrase exactly as
+ * Open303 plays them; only a note after a longer silence starts cold. It costs nothing in
+ * the worst case, which is a note sounding continuously. 0 = idle as soon as it is silent. */
+#ifndef BASS303_IDLE_HOLD
+#define BASS303_IDLE_HOLD 22050         /* 500 ms */
+#endif
+/* Control rate: the envelopes, slew, cutoff and filter coefficients are computed every
+ * BASS303_CTRL samples (the envelope recursions advanced in exact closed form) and the
+ * coefficients, increment and amp interpolated linearly in between. 1 = every sample, as
+ * Open303. A render's length is a whole number of them. */
+#ifndef BASS303_CTRL
+#define BASS303_CTRL 4
+#endif
+#if BASS303_CTRL != 1 && BASS303_CTRL != 2 && BASS303_CTRL != 4
+#error "BASS303_CTRL: 1, 2 or 4"
+#endif
+#define BASS303_SR 44100.0f
+
+/* parameter indices (pages of four: the UI shows KNOB 1-4) */
+enum {
+    BASS303_CUTOFF, BASS303_RESO, BASS303_ENVMOD, BASS303_DECAY,     /* page 1 */
+    BASS303_ACCENT, BASS303_WAVE, BASS303_TUNE, BASS303_VOLUME,      /* page 2 */
+    BASS303_DRIVE, BASS303_SLIDE, BASS303_ACCDEC,   /* page 3 */
+    /* (LoVE) Devilfish-style extras; each at its default plays Open303 exactly */
+    BASS303_DECWIDE, BASS303_SOFTATK, BASS303_SUB, BASS303_TRACK,   /* DECAY 30 ms .. 3 s; the attack of the notes not accented; a square an octave down; the cutoff follows the note */
+    BASS303_PW, BASS303_MUFFLE, BASS303_FM,                         /* the square's width; the VCA's soft clip; the oscillator into the cutoff */
+    BASS303_NPARAMS
+};
+enum { BASS303_WAVE_SAW, BASS303_WAVE_SQUARE,
+       BASS303_WAVE_SINE,      /* (LoVE) 808: a sine, no 44 Hz highpass before the filter; the amp decays on DECAY, held or not */
+       BASS303_WAVE_REESE };   /* (LoVE) two saws detuned around the note (PW: 0 .. +-20 cents) */
+
+typedef struct { float x1, x2, y1, y2; } bass303_df1_t;                /* DF-I state */
+typedef struct { float b0, b2, a1, a2, z1, z2; } bass303_bq_t;           /* a peak (b1 = a1), TDF-II */
+typedef struct { float x1, y1, y2, y3; } bass303_hb_t;                 /* a halfband's branch: three allpasses in a row */
+
+typedef struct bass303 {
+    uint8_t pot[BASS303_NPARAMS];
+    float envmod_n;          /* (LoVE) ENVMOD 0..1, between the pot's steps (bass303_setf) */
+
+    /* derived from the pots (bass303_set) */
+    float cutoff;            /* nominal cutoff, Hz */
+    float reso;              /* resonanceSkewed */
+    float env_scaler, env_offset;
+    float accent;            /* 0..1 */
+    float tuning;            /* A4, Hz */
+    float amp_scaler;        /* volume, linear */
+    float decay_c, accdec_c; /* main-envelope multipliers for normal / accented notes */
+    float slew_c;            /* pitch slew-limiter coefficient */
+    int wave;                /* BASS303_WAVE_* */
+    float drv_amt;
+
+    /* fixed coefficients (sample-rate dependent; set in bass303_init) */
+    float rc1_c, rc2_c;                 /* filter-envelope RC followers (3 ms; LoVE: the accent's cap discharging, 300 ms) */
+    float dc_b0, dc_b1, dc_a1, dc_a2;   /* de-clicker: 200 Hz Butterworth lowpass, b2 = b0 */
+    float hp1_b0, hp1_a1;               /* pre-filter highpass at the oversampled rate */
+    float fbhp_b0, fbhp_a1;             /* feedback highpass at the oversampled rate */
+    float ap_b0, ap_a1;                 /* 14 Hz allpass (b1 = 1) */
+    float hp2_b0, hp2_a1;               /* 24 Hz highpass */
+    float nt_b0, nt_b1, nt_a1, nt_a2;   /* 7.5 Hz notch (b2 = b0) */
+    float sq_dc, sq_h;                  /* 303 square: mean, hard-edge height */
+
+    /* voice */
+    int gate;                /* a note is held */
+    int idle;                /* nothing sounding: render writes zeros */
+    int started;             /* a note has been played since init (oscillator runs) */
+    int quiet;               /* samples of silence so far (idle hold-off) */
+    int snap;                /* next control step starts without interpolation */
+    int trig;                /* next control step follows a trigger: pitch and amp jump */
+
+    /* control rate: c^m for m = 0..BASS303_CTRL of each recursion, the RC followers'
+     * closed-form gains, and the interpolated values the samples use */
+    float rc1_pw[BASS303_CTRL + 1], rc2_pw[BASS303_CTRL + 1], slew_pw[BASS303_CTRL + 1];
+    float ampd_pw[BASS303_CTRL + 1], ampn_pw[BASS303_CTRL + 1], ampa_pw[BASS303_CTRL + 1];
+    float boost;             /* (LoVE) the main envelope's push on the amp: 0.45 + 4 x accent, faded at note off (6 ms) */
+    float env_pw[BASS303_CTRL + 1], g1[BASS303_CTRL + 1], rc2u_pw[BASS303_CTRL + 1];   /* (LoVE) the accent's cap charging */
+    float c_inc, c_b0, c_k, c_g2, c_a;
+    float osc_freq, slew_y;
+    float phase;             /* oscillator phase in turns, 0..1 */
+    float env_c, env_y;      /* main (filter) decay envelope */
+    float rc1_y, rc2_y;
+    float accent_gain;
+    float amp_y;             /* amp envelope */
+    int amp_acc;             /* the release is the accented one */
+    int amp_trig;            /* next sample is the attack */
+    bass303_df1_t dc;
+    float hp1_x1, hp1_y1;
+    float f_y1, f_y2, f_y3, f_y4, fb_x1, fb_y1;   /* TeeBeeFilter */
+    float lpb;                          /* (LoVE) the lows kept under RESO: the ladder's input, low-passed at 100 Hz */
+    bass303_hb_t hb1[2];                 /* 2x -> 1x halfband */
+    float ap_x1, ap_y1, hp2_y1;
+    bass303_df1_t nt;
+
+    /* (LoVE) drive: up and down between the two rates, the lows round it, its gain, level, tone, bias */
+    bass303_hb_t d_up[2], d_dn[2];
+    bass303_bq_t d_pre, d_post;
+    float d_lo, d_y, d_gain, d_out, d_lp, d_bias, d_keep; int d_type;
+    float dcb_x1, dcb_y1;
+    /* (LoVE) the knobs glide: CUTOFF, ENV MOD and RESO followed with ~6 ms (a controller's encoder moves in 1/127 steps;
+     * at high RESO each step was a click, the zipper). And the filter's ANALOG amount: the ladder's input soft-clipped
+     * (a tanh), as the 303's diode ladder squeezes a loud resonance (the squelch); 0 = Open303 exactly */
+    float sm_pw[BASS303_CTRL + 1];
+    float cut_s, sc_s, off_s, reso_s;
+    float analog;                       /* 0 .. 1 */
+    float sat;                          /* (LoVE) SAT: the squeeze's amount, 0 (clean) .. 1 (bass303_init) */
+    /* (LoVE) the extras (bass303_set: BASS303_DECWIDE ..): 0 = off */
+    int dec_wide;
+    float atk_pw[BASS303_CTRL + 1], atk_y;   /* SOFT ATK: the amp's attack (atk_on: the notes not accented) */
+    int atk_on;
+    float sub_g, sub_s;                 /* SUB: its level, its sign (flips as the oscillator wraps) */
+    float trk;                          /* TRACK: 0 .. 1 */
+    float sq_o, sq_dc0, sq_h0;          /* PW: the 303 square's offset (4.37 stock); its mean and edge there */
+    float muf_g, muf_i;                 /* MUFFLER: the soft clip's gain, its makeup */
+    float fm;                           /* FM: the oscillator into the filter's coefficient */
+    float a8_c, a8_pw[BASS303_CTRL + 1];   /* (LoVE) 808: the amp's decay (DECAY / 5), held or not */
+    float phase2, rdet;                 /* (LoVE) REESE: the second saw's phase; the detune (a ratio's half, 0 .. 0.0116) */
+} bass303_t;
+
+void bass303_init(bass303_t *b);
+void bass303_note_on(bass303_t *b, int note, int accent, int slide);
+void bass303_note_off(bass303_t *b);
+void bass303_render(bass303_t *b, float *out, int n);
+void bass303_set_dist(bass303_t *b, int t);
+void bass303_set_analog(bass303_t *b, float amount);   /* (LoVE) 0 (Open303 exactly) .. 1; -1 DIODE */
+void bass303_set(bass303_t *b, int i, int value);
+/* (LoVE) a pot between its steps (0..127, a float): CUTOFF ENVMOD RESO ACCENT DRIVE, the knobs that glide (no stair
+ * as they turn); the others as bass303_set, rounded */
+void bass303_setf(bass303_t *b, int i, float value);
+

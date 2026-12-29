@@ -1,0 +1,11 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  pc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nothing private in the files
+        run: python3 tools/leakcheck.py
+      - name: The PC tests (sound, sequencer, saves, import, MIDI, screens)
+        run: make test

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoVE for FM-1</title>
+<meta name="description" content="LoVE turns the M-VAVE FM-1 into a four-track groovebox. Free, open source, in beta.">
+<link rel="icon" href="__HEART__">
+<!-- SPDX-License-Identifier: GPL-3.0-only. Built by tools/mksite.py: this page asks nothing of any other site. -->
+<style>
+/*FONTS*/
+:root{--bg:#0A0A0C;--panel:#1B1B20;--line:#34343C;--ink:#fff;--dim:#CFCFD8;--rose:#FF4FB0;--c1:#33A0FF;--c2:#9152FF;--c3:#F05CFF;--c4:#FFA24A;--head:'Barlow Condensed','Arial Narrow',sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1160px;margin:0 auto;padding:0 max(5vw,18px)}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--c1);outline-offset:3px}
+h1,h2,h3{font-family:var(--head);font-weight:800;line-height:1.04;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,6.2vw,68px)}h2{font-size:clamp(32px,4.4vw,48px)}h3{font-size:26px}
+p{margin:14px 0 0;max-width:62ch}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding:16px 0}
+nav a{font-weight:700;font-size:15px;text-decoration:none;padding:12px 0}nav a:hover{text-decoration:underline}
+nav button{margin-left:auto;font:700 15px Inter,sans-serif;color:var(--ink);background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,72px);align-items:center;padding:clamp(12px,3vw,40px) 0 clamp(40px,6vw,80px)}
+.hero p{font-size:19px;color:var(--dim)}
+.scr{display:block;width:100%;height:auto;image-rendering:pixelated;background:#000;border-radius:10px}
+.btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:10px;font-weight:700;text-decoration:none;border:2px solid var(--line)}
+.btn.main{background:var(--rose);border-color:var(--rose);color:#0A0A0C}.btn:hover{filter:brightness(1.12)}
+.hero .small,.small{font-size:15px;color:var(--dim)}
+.trk{color:#0A0A0C}.trk .in{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(20px,5vw,72px);align-items:center;padding-top:34px;padding-bottom:34px}
+.trk:nth-child(even) .in{grid-template-columns:300px minmax(0,1fr)}.trk:nth-child(even) .scr{order:-1}
+.trk h2{font-size:clamp(44px,7vw,76px)}.trk p{font-weight:500}
+.t1{background:var(--c1)}.t2{background:var(--c2);color:#fff}.t3{background:var(--c3)}.t4{background:var(--c4)}
+.sec{padding:clamp(48px,7vw,92px) 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,64px);margin-top:32px}
+.two .scr{border:1px solid var(--line)}.two h3{margin-top:16px}.two p{color:var(--dim);margin-top:6px}
+.warn{background:var(--rose);color:#0A0A0C}.warn .in{padding-top:36px;padding-bottom:40px}
+.warn ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 40px;list-style:none;padding:0;margin:22px 0 0;font-weight:500}
+.warn b{display:block;font:800 24px/1.1 var(--head);margin-bottom:6px}
+ol{padding:0;margin:30px 0 0;list-style:none;counter-reset:s}
+ol li{counter-increment:s;display:grid;grid-template-columns:54px minmax(0,1fr);padding:20px 0;border-top:1px solid var(--line)}
+ol li::before{content:counter(s);font:800 40px/1 var(--head);color:var(--rose)}
+ol p{margin-top:6px;color:var(--dim)}
+.files{border-collapse:collapse;width:100%;margin-top:28px}.files td{border-top:1px solid var(--line);padding:16px 12px 16px 0;vertical-align:top}
+.files td:first-child{font-weight:700}.files td:last-child{color:var(--dim)}code{overflow-wrap:anywhere;font-size:13px}
+.panel{background:var(--panel)}
+footer{padding:36px 0 60px;color:var(--dim);font-size:15px}footer p{max-width:90ch}
+@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}.hero .scr{max-width:340px;order:-1}.warn ul{grid-template-columns:minmax(0,1fr)}
+.trk .in,.trk:nth-child(even) .in{grid-template-columns:minmax(0,1fr)}.trk .scr,.trk:nth-child(even) .scr{max-width:260px;order:0}}
+@media(max-width:480px){.files td{display:block;padding:4px 0;border:0}.files td:first-child{border-top:1px solid var(--line);padding-top:14px}.files td:last-child{padding-bottom:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header class="in">
+<nav><a href="#install">Install</a><a href="#test">Test it</a><a href="#files">Downloads</a><a href="__REPO__">GitHub</a></nav>
+<div class="hero"><div>
+<h1>Your FM-1 becomes a four-track groovebox</h1>
+<p>LoVE is a free firmware for the M-VAVE FM-1: a sampler, FM pads, an acid bass and a drum synth, with a sequencer, clips and effects you play with your hands. No computer needed once it's installed.</p>
+
+<div class="btns"><a class="btn main" href="#install">Install LoVE</a><a class="btn" href="__MANUAL__">Read the manual (PDF)</a></div>
+<p class="small">Beta __VERSION__. Open source (GPL-3.0), non-commercial.</p>
+</div><img class="scr" src="__IMG_boot__" width="480" height="480" alt="LoVE's start screen: a pink heart over the name"></div>
+</header>
+<main>
+<div>
+<section class="trk t1"><div class="in"><div><h2>DUST</h2><p>Your own sounds. Send a sample from the web editor, then play it across the keys, cut a loop into up to 32 slices, or put a different sound on each key.</p></div><img class="scr" src="__IMG_dust__" width="480" height="480" alt="DUST: a loop cut into slices" loading="lazy"></div></section>
+<section class="trk t2"><div class="in"><div><h2>HALO</h2><p>Pads, keys and basses from a six-operator FM synth, with 160 DX7 sounds. In OMNI mode the black keys play chords and the white keys play their notes, with strumming, glides and an arpeggiator.</p></div><img class="scr" src="__IMG_halo__" width="480" height="480" alt="HALO: ten chords laid out like the black keys" loading="lazy"></div></section>
+<section class="trk t3"><div class="in"><div><h2>ACID</h2><p>A 303-style bass: three filters, accent, slide, a sub and a drive with four pedals. Turn a knob while recording and the movement stays in the loop.</p></div><img class="scr" src="__IMG_acid__" width="480" height="480" alt="ACID: the filter's curve" loading="lazy"></div></section>
+<section class="trk t4"><div class="in"><div><h2>PULSE</h2><p>Sixteen synthesized drum sounds and ten kits. Every hit has its own pitch, envelope, filter and drive, and its own swing.</p></div><img class="scr" src="__IMG_pulse__" width="480" height="480" alt="PULSE: a kick's envelope" loading="lazy"></div></section>
+</div>
+<section class="sec"><div class="in"><h2>Made to be played live</h2>
+<div class="two"><div><img class="scr" src="__IMG_clips__" width="480" height="480" alt="Clips and scenes" loading="lazy"><h3>Clips and scenes</h3><p>Sixteen clips per track. One key launches a clip, another launches a whole scene, always on the bar.</p></div>
+<div><img class="scr" src="__IMG_strum__" width="480" height="480" alt="Strummed chords" loading="lazy"><h3>Chords that move</h3><p>Pick a progression, strum it like a guitar, or let each chord slide into the next.</p></div></div></div></section>
+<section class="warn"><div class="in"><h2>It's a beta: know this first</h2>
+<ul><li><b>Back up your FM-1</b>That file is how you get back the firmware you have now.</li>
+<li><b>Projects may not carry over</b>A new beta may not open the projects of the one before. Record what matters before you update.</li>
+<li><b>Newer FM-1s: not tried yet</b>Units sold since autumn 2026 have another memory chip (0xB36014). M-Flasher shows the number. With that one, wait for a first report. LoVE has been tried on an FM-1 with the logo under the screen.</li></ul></div></section>
+<section class="sec" id="install"><div class="in"><h2>Install in ten minutes</h2>
+<ol><li><div><h3>Back up</h3><p>Open <a href="https://github.com/jvitkauskas/m-flasher/releases/latest">M-Flasher</a> (Windows, macOS, Linux), connect the FM-1 with a USB data cable, click DOWNLOAD MODE, then back up the whole memory. Keep that file to yourself.</p></div></li>
+<li><div><h3>Install the .fwsc file</h3><p>Choose “Install firmware (.fwsc)” and pick <a href="__FWSC__">LoVE's file</a>. Switch the FM-1 off and on: the heart appears. Turn MASTER up gently.</p></div></li>
+<li><div><h3>Go back whenever you like</h3><p>Switch on while holding OCT-, press REC, and restore your backup with M-Flasher. The FM-1 is exactly as it was.</p></div></li></ol>
+<p class="small">Already have m-bootloader? <a href="install.html">Install from the browser</a> with Chrome or Edge. Something went wrong? <a href="__REPO__/blob/main/docs/INSTALL.md">The full guide</a> covers it.</p></div></section>
+<section class="sec panel" id="test"><div class="in"><h2>Fifteen minutes to help</h2>
+<ol><li><div><h3>The install</h3><p>Did it work the first time? Which step was unclear?</p></div></li>
+<li><div><h3>Four tracks at once</h3><p>Drums, bass and chords together for two minutes. Any crackle, any note cut short?</p></div></li>
+<li><div><h3>Save, off, on</h3><p>Hold SAVE for a second, switch off, switch on. Is everything back?</p></div></li></ol>
+<div class="btns"><a class="btn main" href="__REPO__/issues/new?template=beta_test.yml">Send my test report</a><a class="btn" href="__REPO__/blob/main/TESTING.md">The tests, step by step</a><a class="btn" href="__REPO__/issues/new?template=bug_report.yml">Report a bug</a></div>
+<p class="small">Reports are public and need a GitHub account.</p></div></section>
+<section class="sec" id="controllers"><div class="in"><h2>Bring your controller</h2><p>Every setting has its own MIDI CC. The Arturia MiniLab 3 has ready-made programs. For any other controller, make a page from the template and share it.</p>
+<div class="btns"><a class="btn main" href="__REPO__/tree/main/controllers">Controller pages</a><a class="btn" href="__REPO__/issues/new?template=controller.yml">Share yours</a></div></div></section>
+<section class="sec" id="files"><div class="in"><h2>Downloads, beta __VERSION__</h2>
+<table class="files"><tr><td><a href="__FWSC__">Firmware (.fwsc)</a></td><td>For M-Flasher. SHA-256: <code>__SHA__</code></td></tr>
+<tr><td><a href="editor.html">Web editor</a></td><td>Samples, sounds, notes and backups, in Chrome, Edge or Opera. It talks to your FM-1 only.</td></tr>
+<tr><td>Manual (PDF)</td><td><a href="__MANUAL__">Read it</a></td></tr>
+<tr><td><a href="__REPO__">Source code</a></td><td>GPL-3.0</td></tr></table></div></section>
+</main>
+<footer><div class="in"><p>LoVE is a modified version of <a href="https://github.com/isod89/sloop3-fm1">SLOOP 3</a> (GPL-3.0), itself descended from Felucca. Its drums come from the open-source LXR firmware. Every credit is in the <a href="__REPO__#credits-and-licences">README</a>. It is not made, approved or supported by M-VAVE or by the makers of the instruments named here. Installing third-party firmware is at your own risk.</p>
+<p>This page has no tracker, no cookie and no account.</p></div></footer>
+</body></html>

@@ -1,0 +1,82 @@
+name: Beta test report
+description: You played with LoVE. Tell us how the three tests went, good or bad.
+title: "[Test] "
+labels: ["beta test"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Three tests, about 15 minutes: the steps are in [TESTING.md](../blob/main/TESTING.md). "It all works" is a useful report too.
+        **Issues are public**: don't write your e-mail address or real name, and never attach a full backup of your FM-1.
+  - type: input
+    id: version
+    attributes:
+      label: LoVE version
+      description: "On the FM-1: hold HOME, then turn SELECT to SYSTEM."
+      placeholder: "0.9 B6.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: unit
+    attributes:
+      label: Your FM-1
+      description: "Units sold since autumn 2026 have another memory chip (M-Flasher shows its number when it connects)."
+      options:
+        - "Older chip (0x856014)"
+        - "Newer chip (0xB36014)"
+        - I don't know
+    validations:
+      required: true
+  - type: dropdown
+    id: logo
+    attributes:
+      label: The logo on your FM-1
+      description: "So far, LoVE has been tried on an FM-1 with the logo under the screen."
+      options:
+        - Under the screen
+        - Somewhere else
+    validations:
+      required: false
+  - type: dropdown
+    id: install
+    attributes:
+      label: 1. Installing
+      options:
+        - It worked the first time
+        - It worked after a few tries
+        - It did not work
+        - Not tested
+    validations:
+      required: true
+  - type: dropdown
+    id: sound
+    attributes:
+      label: 2. Four tracks at once
+      options:
+        - No crackle
+        - A few crackles
+        - A lot of crackles
+        - Not tested
+    validations:
+      required: true
+  - type: input
+    id: load
+    attributes:
+      label: The LOAD numbers
+      description: "While it plays: hold HOME, then turn SELECT to LOAD. Copy the CORE 1 line."
+      placeholder: "CORE 1 71/93%"
+  - type: dropdown
+    id: save
+    attributes:
+      label: 3. Saving, then switching off and on
+      options:
+        - Everything came back
+        - Something was missing
+        - Not tested
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: What confused you, what you enjoyed, what you looked for and didn't find.

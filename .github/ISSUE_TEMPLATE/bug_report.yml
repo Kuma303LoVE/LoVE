@@ -1,0 +1,86 @@
+name: Bug report
+description: Something in LoVE doesn't work as it should.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing LoVE! One bug per report, please. 
+        **Issues are public**: don't write your e-mail address or real name, and never attach a full backup of your FM-1 (it holds your sounds and your unit's own data).
+  - type: input
+    id: version
+    attributes:
+      label: LoVE version
+      description: "On the FM-1: hold HOME, then turn SELECT to SYSTEM. It is the value under VERSION."
+      placeholder: "0.9 B6.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where
+      options:
+        - Installing or going back
+        - The sound (crackles, levels, effects, kits)
+        - The sequencer (clips, steps, recording)
+        - Saving and projects
+        - The buttons, keys, knobs and lights
+        - The screen
+        - The web editor
+        - MIDI or USB audio
+        - A freeze or a restart
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, step by step, what you expected, and what happened instead.
+      placeholder: |
+        1. ...
+        2. ...
+        Expected: ...
+        Instead: ...
+    validations:
+      required: true
+  - type: textarea
+    id: screen
+    attributes:
+      label: What the screen showed
+      description: |
+        Any message, exactly as written. After a freeze or a restart, open SYSTEM in the menu before switching off: the message there says where it stopped.
+        If the sound crackles: hold HOME, then turn SELECT to LOAD, and copy the numbers. A photo helps.
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often
+      options:
+        - Every time
+        - Sometimes
+        - Once
+  - type: dropdown
+    id: unit
+    attributes:
+      label: Your FM-1
+      description: "Units sold since autumn 2026 have another memory chip (M-Flasher shows its number when it connects)."
+      options:
+        - "Older chip (0x856014)"
+        - "Newer chip (0xB36014)"
+        - I don't know
+  - type: dropdown
+    id: logo
+    attributes:
+      label: The logo on your FM-1
+      description: "So far, LoVE has been tried on an FM-1 with the logo under the screen."
+      options:
+        - Under the screen
+        - Somewhere else
+    validations:
+      required: false
+  - type: input
+    id: computer
+    attributes:
+      label: Computer and browser (for the installer or the editor)
+      placeholder: "Windows 11, Chrome"

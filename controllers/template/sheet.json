@@ -1,0 +1,33 @@
+{
+  "controller": "Name of the controller",
+  "maker": "Its maker",
+  "setup": [
+    "How to plug it into the FM-1: **USB** through a computer, or its MIDI out into the FM-1's **TRS MIDI** in (type A).",
+    "How to load the program files given with this page, if there are any.",
+    "What to set on the controller. Its keyboard on **channel 1** plays the chosen track."
+  ],
+  "use": [
+    "What is good to know once it plays: how to change program, a special button or encoder."
+  ],
+  "programs": [
+    {
+      "name": "HALO",
+      "file": "",
+      "what": "What this program is for",
+      "channel": 12,
+      "knobs": [
+        ["BRIGHT", 41], ["MOTION", 43], ["WIDTH", 45], ["LFO RATE", 55]
+      ],
+      "faders": [
+        ["ATK", 108], ["DEC", 109], ["SUS", 110], ["REL", 50]
+      ],
+      "pads channel": 15,
+      "pads": {
+        "PADS": [
+          ["CHORD 1", 112], ["CHORD 2", 113], ["CHORD 3", 114], ["CHORD 4", 115], ["CHORD 5", 116], ["CHORD 6", 117], ["CHORD 7", 118], ["CHORD 8", 119]
+        ]
+      },
+      "note": "Anything special about this program (optional)."
+    }
+  ]
+}
