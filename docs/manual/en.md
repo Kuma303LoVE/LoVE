@@ -1034,6 +1034,7 @@ The copies, erasures and changes above are undone with <kbd>EDIT</kbd> held + <k
 | I want to… | Gesture |
 |---|---|
 | **Launch a clip** | click its cell. It blinks until the bar |
+| **Open a clip in the sequencer** | double-click its cell. What is playing goes on |
 | **Launch a scene** | click **▶** at the end of the row, or <kbd class="ml">Shift</kbd> + click one of its clips |
 | **Mute a track** · **stop everything** | **■** under the track · **■ STOP** |
 | **Copy, paste, duplicate, delete** | select the clip, then <kbd class="ml">Ctrl+C</kbd>, <kbd class="ml">Ctrl+V</kbd>, <kbd class="ml">Ctrl+D</kbd> or <kbd class="ml">Delete</kbd>. The right-click menu offers the same |
@@ -1157,7 +1158,9 @@ The FM-1 holds **one project** at a time: each track's 16 patterns with their so
 
 NEW always asks for confirmation. LOAD asks when there are unsaved changes.
 
-**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B6.2 only reads its own projects. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN: SAVE OVER IT**: only do it again if you want to replace it.
+**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B6.3 reads the projects of 6.2 and 6.3. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN: SAVE OVER IT**: only do it again if you want to replace it.
+
+Until then, nothing you do is saved by itself. The screen reminds you with **AUTOSAVE OFF: HOLD SAVE TWICE**: hold <kbd>SAVE</kbd> for 1 s, twice, and your new project replaces the old one. The autosave is then back on.
 
 ## Keeping several projects
 

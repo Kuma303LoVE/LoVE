@@ -3467,8 +3467,12 @@ static void sc_groove(void)
     /* not yet saved: SAVE flashes once a second; written: no more */
     save_project(1); while (saving) wait_ms(10); wait_ms(1200);
     EXPECT(!unsaved, "just saved, still shown unsaved");
-    seq_add(&Q, 0, 3 * SEQ_TPS, SEQ_TPS, 64, 100); wait_ms(1200);
-    EXPECT(unsaved, "a note added: not shown unsaved");
+    /* (at rest already, the autosave may write the note within that second: shown unsaved first, then kept) */
+    seq_add(&Q, 0, 3 * SEQ_TPS, SEQ_TPS, 64, 100);
+    { int shown = 0; for (int i = 0; i < 120; i++) { wait_ms(10); if (unsaved) shown = 1; }
+      EXPECT(shown, "a note added: never shown unsaved");
+      for (int i = 0; i < 400 && (unsaved || saving); i++) wait_ms(10);
+      EXPECT(!unsaved && !saving && state_sig() == sig_saved, "a note added at rest: not saved by itself"); }
     save_project(1); while (saving) wait_ms(10); wait_ms(1200);
     EXPECT(!unsaved, "saved again, still shown unsaved");
     /* the editor: GLUE COLOUR DUCK */

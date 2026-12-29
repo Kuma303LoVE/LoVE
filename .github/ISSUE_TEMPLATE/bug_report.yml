@@ -13,7 +13,7 @@ body:
     attributes:
       label: LoVE version
       description: "On the FM-1: hold HOME, then turn SELECT to SYSTEM. It is the value under VERSION."
-      placeholder: "0.9 B6.2"
+      placeholder: "0.9 B6.3"
     validations:
       required: true
   - type: dropdown
