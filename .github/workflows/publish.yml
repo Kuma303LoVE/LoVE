@@ -87,7 +87,7 @@ jobs:
           path: release
       - id: pages
         uses: actions/deploy-pages@v4
-      - name: The release (left as it is when it is already out: the site alone is put online again)
+      - name: The release, left as it is when it is already out
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.build.outputs.version }}
