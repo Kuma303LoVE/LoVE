@@ -528,7 +528,7 @@ For the families MAJ to LOC, only set the starting note with **ROOT** (<kbd>SEL<
 The USER bank is saved with the project.
 
 <div class="tip" markdown="1">
-**Recording a chord progression**: choose an empty HALO clip, set AUTO to a length (**1BAR**, for example), then <kbd>REC</kbd> + <kbd>PLAY</kbd>. The clip takes the progression's length. The white keys and ACID then follow the clip's chords.
+**Recording a chord progression**: choose an empty HALO clip, set AUTO to a length (**1BAR**, for example), then <kbd>REC</kbd> + <kbd>PLAY</kbd>. The clip takes the progression's length and keeps the GLISS of each chord. The white keys and ACID then follow the clip's chords.
 </div>
 
 ### GLISS: sliding between chords
@@ -566,6 +566,7 @@ The **GLISS** page, after OMNI 3, sets the chosen slide. Each slide comes with i
 
 - With AUTO or a clip, on LINK and LEGATO, the slide starts before the chord change and lands right on it. If it is too long for the chord, it is shortened.
 - When the chord's arpeggio (**ARP** page) is on, the chords are not linked.
+- While recording, each chord is written into the clip with its slide and its settings. The clip plays them back as recorded, even if you choose another slide for your own playing.
 - A sound that dies away by itself, like a piano, is struck again on each chord, even on LINK.
 
 ### STRUM: strumming the chords
@@ -824,11 +825,26 @@ Each track has **16 patterns** of up to **128 steps**. Each pattern keeps its ow
 ## Recording as you play
 
 - **Into a loop**: tap <kbd>REC</kbd> and play. Notes are added on each pass. A note played again in the same place replaces the one before.
+- **Choosing what is recorded**: hold <kbd>REC</kbd> and turn KNOB 1 for **WRITE**, KNOB 2 for **PASS** (tables below). The same settings are in the menu, **REC** page.
+- **How recording starts**: tap <kbd>REC</kbd> while stopped, then set KNOB 3 **START**: on your first note (**NOTE**) or after a bar of clicks (**COUNT**).
 - **With no set tempo**: in an empty project, tap <kbd>REC</kbd> and play freely. Recording starts on the first note. Tap <kbd>REC</kbd> on the first beat after your last bar: LoVE makes a loop of 1, 2 or 4 bars and works out the tempo.
 - **Snapping the notes**: tap <kbd>REC</kbd> while stopped, then set KNOB 4 **QUANT**: OFF, 1/16, 1/8, 1/4, 16T or 8T. Your original playing is kept: you can change the grid or go back to OFF afterwards.
 - **Erasing the clip**: hold <kbd>REC</kbd> for 2 s. <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> brings it back.
 
-**Recording the knobs (MOTION REC)**: while recording and playing, turn a setting of the sound, or LEVEL, PAN, LO CUT or HI CUT on <kbd>HOME</kbd>. The movement is written step by step into the pattern. A pattern holds 32 values; beyond that, the screen shows **MOTION: LOCKS FULL**. <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> undoes the whole movement.
+**Recording the knobs (MOTION REC)**: while recording and playing, turn a setting of the sound, or LEVEL, PAN, LO CUT or HI CUT on <kbd>HOME</kbd>. The CHORUS, DELAY and REVERB sends, the **MIX** page, the punch-ins' filter and a MIDI controller's knobs are recorded too. The movement is written into the pattern: each value holds until the next one, round the loop. If you turn a recorded setting without <kbd>REC</kbd>, your value stays until you press <kbd>PLAY</kbd> again. A pattern holds 64 values; beyond that, the screen shows **MOTION: LOCKS FULL**. <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> undoes the whole movement.
+
+| WRITE | What is recorded |
+|---|---|
+| **ALL** | the notes and the knobs |
+| **NOTES** | the notes only |
+| **CHORDS** | with OMNI, the black keys' chords only: you hear the white keys and the HARP, but they are not recorded |
+| **MOTION** | the knobs only |
+
+| PASS | What happens to the clip |
+|---|---|
+| **OVER** | what you play is added to it |
+| **REPLACE** | what you play takes the place of what was there. On PULSE, only the sounds you play are replaced |
+| **ONCE** | recording stops by itself after one loop |
 
 ## Varying each step
 
@@ -1158,7 +1174,7 @@ The FM-1 holds **one project** at a time: each track's 16 patterns with their so
 
 NEW always asks for confirmation. LOAD asks when there are unsaved changes.
 
-**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B6.3 reads the projects of 6.2 and 6.3. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN: SAVE OVER IT**: only do it again if you want to replace it.
+**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B6.4 reads the projects of 6.2, 6.3 and 6.4. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN: SAVE OVER IT**: only do it again if you want to replace it.
 
 Until then, nothing you do is saved by itself. The screen reminds you with **AUTOSAVE OFF: HOLD SAVE TWICE**: hold <kbd>SAVE</kbd> for 1 s, twice, and your new project replaces the old one. The autosave is then back on.
 
@@ -1299,7 +1315,7 @@ The **Generators** tab writes patterns for the four tracks from a genre.
 |---|---|
 | **PANEL** | **LIGHTS**: how strong the backlight is. **KEYS**: which keys are lit. **NOTES**: the keys light up when the sequencer plays them. **KNOB ACCEL**: turning a knob fast moves it faster |
 | **AUDIO** | **SPEAKER LOWCUT**: turn it on for the FM-1's speaker. **USB AUDIO** and **USB RATE**: the sound sent to the computer and its rate (44.1 or 48 kHz). **FILTER RESO**: the resonance of the tracks' filters |
-| **REC** | **TRACK**: whether recording goes on when you change track. **START**: start on the first note (**NOTE**) or after a bar of clicks (**COUNT**). **DRUM PREVIEW**: hear a PULSE sound when you choose it in the grid |
+| **REC** | **TRACK**: whether recording goes on when you change track. **WRITE**: what is recorded. **PASS**: over the clip, in its place, or for one loop (see *Recording as you play*). **DRUM PREVIEW**: hear a PULSE sound when you choose it in the grid |
 | **MIDI** | **IN**, **GOT**, **OUT**, **BEND** (see below) |
 | **MIDI 2** | **FX CH**, **DR MAP**, **REMOTE**, **LEARN CLEAR** |
 | **SYNC** | **SYNC**, **CLOCK OUT** |
