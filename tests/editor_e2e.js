@@ -56,6 +56,16 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     await pg.evaluate(async () => { CLN.length = 0; await clnRead(); clnPaint(); }); await pg.waitForTimeout(100);
     const t = await pg.evaluate(() => document.querySelector('#tab_live .pad[data-tp="2.0"] .cn').textContent);
     check(t === 'BASS A', 'LIVE: a clip named on the FM-1 (' + t + ')'); }
+  { /* a double click on a clip: the sequencer on it, what plays goes on; an empty one too; a single click still launches */
+    const st = () => pg.evaluate(() => live(0).then(() => ({ cur: LV.t[1].cur, next: LV.t[1].next, tab, t: R.t, pt: R.pt, mute: LV.t[1].mute, p: R.P && R.P.pt, n: R.P && R.P.notes.length })));
+    const pad = p => '#tab_live .pad[data-tp="1.' + p + '"]', a = await st();
+    await pg.dblclick(pad(9)); await pg.waitForTimeout(900); const b = await st();
+    check(b.tab === 'seq' && b.t === 1 && b.pt === 9 && b.p === 9 && b.n === 0 && b.cur === a.cur && b.next === a.next, 'LIVE: a double click opens the clip (empty) in the sequencer, the one playing goes on (' + JSON.stringify([a, b]) + ')');
+    await tab('live'); await pg.evaluate(() => act(4, 1, 6, 1)); await pg.waitForTimeout(200); await pg.dblclick(pad(8)); await pg.waitForTimeout(900); const c = await st();
+    check(c.pt === 8 && c.mute && c.cur === a.cur && c.next === a.next, 'LIVE: a double click on a track cut: still cut (' + JSON.stringify(c) + ')');
+    await pg.evaluate(() => act(4, 1, 6, 0)); await tab('live'); await pg.click(pad(9)); await pg.waitForTimeout(300); const d = await st();
+    check(d.next === 9 || d.cur === 9, 'LIVE: a single click launches (' + JSON.stringify(d) + ')');
+    await pg.evaluate(k => act(6, 1, k), a.cur); await pg.waitForTimeout(200); await pg.evaluate(() => { R.t = 0; R.pt = 255; }); }
   { let asked = 0; const no = d => { asked++; d.dismiss(); }; pg.on('dialog', no);     /* (Delete on a clip with notes asks first) */
     const k = await pg.evaluate(async () => { const had = (await patRead(0, 6)).notes.length; if (!had) await patWrite(0, 6, 16, [{ at: 0, len: 48, note: 60, vel: 100, cond: 0, rat: 1 }]); await act(0); clipSel(0, 6); return had; });
     await pg.waitForTimeout(700); await pg.keyboard.press('Delete'); await pg.waitForTimeout(500); pg.off('dialog', no);
@@ -530,12 +540,12 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     const r = { kick: [...new Set(k)].sort((a, b) => a - b), bass: (await patRead(2, 255)).notes.length === keep, claps: d.notes.filter(n => n.note === 3).length };
     await genUndo(); GEN.which = [0, 1, 2, 3]; GEN.tempo = true; return r;
   });
-  /* each button named after what it does: 🎲 GENERATE draws, the
+  /* each button named after what it does: ⚂ GENERATE draws, the
    * FM-1 untouched; SEND writes what is drawn, the drums not ticked kept and leading the bass */
   await pg.evaluate(async () => { await patWrite(3, 255, 16, [0, 4, 8, 12].map(s => ({ at: s * 96, len: 72, note: 0, vel: 110, cond: 0, rat: 1 }))); GEN.g = 2; GEN.steps = 64; GEN.which = [0, 1, 2]; GEN.tempo = false; GEN.have = null; drawGen(); }); await pg.waitForTimeout(900);
   const gs = () => pg.evaluate(async () => { const f = {}, d = genTake(); for (const t of SHOWN) f[t] = (await patRead(t, 255)).notes; const k = a => JSON.stringify(a.map(n => [n.at, n.note, n.vel, n.cond, n.rat])); return { there: k(f[0]) + k(f[1]) + k(f[2]), drawn: k(d[0]) + k(d[1]) + k(d[2]), kick: k(f[3]), have: !!GEN.have, seed: GEN.seed }; });
   const s0 = await gs(); await pg.click('#b_gennew'); await pg.waitForTimeout(600); const s1 = await gs(); await pg.click('#b_gen'); await pg.waitForTimeout(2500); const s2 = await gs();
-  check(s0.have && s1.seed !== s0.seed && s1.drawn !== s0.drawn && s1.there === s0.there, 'GENERATORS: 🎲 GENERATE draws a new take, nothing written on the FM-1');
+  check(s0.have && s1.seed !== s0.seed && s1.drawn !== s0.drawn && s1.there === s0.there, 'GENERATORS: ⚂ GENERATE draws a new take, nothing written on the FM-1');
   check(s2.there === s1.drawn && s2.drawn === s1.drawn && s2.kick === s0.kick, 'GENERATORS: SEND writes the take as drawn, the track not ticked kept');
   await pg.evaluate(async () => { await genUndo(); GEN.which = []; drawGen(); }); check(await pg.evaluate(() => $('b_gen').disabled), 'GENERATORS: no track ticked, nothing to send');
   await pg.evaluate(() => { GEN.which = [0, 1, 2, 3]; GEN.steps = 32; GEN.tempo = true; drawGen(); });

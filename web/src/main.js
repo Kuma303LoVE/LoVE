@@ -1,7 +1,13 @@
 /* main: the tabs, the connection, the state polled, the top bar, the language, the views, the lock. */
 const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '▦', drawSeq], ['song', '≡', drawSong], ['gen', '✦', drawGen], ['mixer', '☰', drawMixer], ['library', '★', drawLibrary],
   ['samples', '∿', drawSamples], ['mkkit', '▣', drawMkKit], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings]];
-let tab = 'live';
+let tab = 'live', worn = '';
+/* the page wears the colours of the track it shows; the pages of no track, those of the track chosen on the FM-1; LoVE's rose before it answers */
+function wearPage() {
+  const t = { sound: SND.t, seq: R.t, samples: 0, mkkit: 0, kits: DRUM_T, fm6: 1 }[tab] ?? (LV ? LV.trk : -1), c = THEX[t] || ROSE;
+  if (c === worn) return;
+  worn = c; wear(document.documentElement, c); if (tab === 'gen') drawGenRolls();
+}
 try { tab = localStorage.getItem('love.tab') || 'live'; } catch (e) {}
 function showTab(t) {
   tab = t; try { localStorage.setItem('love.tab', t); } catch (e) {}
@@ -11,6 +17,7 @@ function showTab(t) {
 }
 function draw(t) {
   const T2 = TABS.find(x => x[0] === t); if (!T2) return;
+  wearPage();
   T2[2]();
   if (!info) return;
   if (t === 'sound') soundLoad(); else if (t === 'seq') rollLoad(); else if (t === 'song') songRead(); else if (t === 'library') (LIB.f ? libLists() : libRead()).catch(fail);
@@ -48,10 +55,10 @@ liveHooks.push(st => {
   $('t_play').textContent = st.playing ? '■' : '▶'; $('t_play').classList.toggle('on', st.playing);
   $('t_rec').classList.toggle('on', !!(st.rec || st.armed || st.countin));
   if (!document.activeElement || document.activeElement.id !== 't_bpm') TB.bpm = st.bpm;
-  $('t_trk').textContent = trkName(st.trk); $('t_trk').style.color = TCOL[st.trk];
-  $('s_play').textContent = st.rec ? '●' : st.playing ? '▶' : '■'; $('s_play').style.color = st.rec ? 'var(--bad)' : st.playing ? 'var(--ok)' : '';
+  $('t_trk').textContent = trkName(st.trk); wear($('t_trk'), THEX[st.trk]); wearPage();
+  $('s_play').textContent = st.rec ? '●' : st.playing ? '▶' : '■'; $('s_play').style.color = st.rec ? 'var(--badt)' : st.playing ? 'var(--soft)' : '';
   $('s_pos').textContent = (st.bar + 1) + '.' + (st.beat + 1); $('s_bpm').textContent = st.bpm.toFixed(1); $('s_cpu').textContent = st.cpu + '% · ' + st.voices + 'v';
-  $('s_cpu').style.color = st.peak > 95 ? 'var(--bad)' : st.cpu > 80 ? 'var(--warn)' : '';
+  $('s_cpu').style.color = st.peak > 95 ? 'var(--badt)' : st.cpu > 80 ? 'var(--rose)' : '';
   if (st.msgGen !== lastMsg) { const first = lastMsg < 0; lastMsg = st.msgGen; if (!first && st.msgKind) { const m = $('devmsg'); m.textContent = st.msg; m.className = st.msgKind === 2 ? 'badm' : ''; clearTimeout(msgT); msgT = setTimeout(() => m.textContent = '', 2500); } }
 });
 /* polled: ~6 times a second while the page is seen and nothing is being sent */

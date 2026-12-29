@@ -45,7 +45,7 @@ async function sendAll(v) { const s = SND.s; for (let k = 0; k < 48; k++) if (s.
 function drawSound() {
   const P = $('tab_sound'); P.innerHTML = '';
   const tr = el('div', 'row'); tr.style.marginBottom = '10px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); b.style.borderColor = TCOL[t]; if (t === SND.t) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; } tr.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); wearPage(); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); wear(b, THEX[t]); tr.appendChild(b); }
   P.appendChild(tr);
   const cards = el('div', 'cards'); cards.style.gridTemplateColumns = 'minmax(0,2fr) minmax(280px,1fr)'; P.appendChild(cards);
   const left = el('div'), right = el('div'); left.style.cssText = right.style.cssText = 'display:flex;flex-direction:column;gap:12px;min-width:0'; cards.append(left, right);
@@ -57,7 +57,7 @@ function drawSound() {
   tools.append(button(L('reload'), soundLoad, 'sm'), bA, bB, button(L('copy'), () => { if (SND.s) { SND.clip = { e: SND.s.e, v: SND.s.v.slice() }; log(L('copy') + ' ✓'); } }, 'sm'),
     button(L('paste'), () => { if (!SND.s || !SND.clip) return; if (SND.clip.e !== SND.s.e) { log(L('otherEng'), 'bad'); return; } sendAll(SND.clip.v).catch(fail); }, 'sm'),
     button(L('random'), randomize, 'sm'), el('span', 'dim', L('amount')), rs);
-  L('g').forEach((n, i) => { const lb = el('label', 'dim'); lb.style.fontSize = '12px'; const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!SND.rg[i]; cb.onchange = () => SND.rg[i] = cb.checked ? 1 : 0; lb.append(cb, n); tools.appendChild(lb); SND.rgEl[i] = lb; });
+  L('g').forEach((n, i) => { const lb = el('label', 'dim'); lb.style.fontSize = '15px'; const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!SND.rg[i]; cb.onchange = () => SND.rg[i] = cb.checked ? 1 : 0; lb.append(cb, n); tools.appendChild(lb); SND.rgEl[i] = lb; });
   c.appendChild(tools);
   SND.box = el('div'); SND.box.style.cssText = 'display:grid;gap:8px'; c.appendChild(SND.box);
   const kn = k => SND.t !== DRUM_T ? KEYS[k].note : KEYS[k].white ? KEYS[k].wi : KEYS[k - 1].wi;   /* (PULSE: a sound a white key, a black one its neighbour below, as the FM-1's keys) */
@@ -81,7 +81,7 @@ function drawSound() {
 function drawSoundParams() {
   const s = SND.s; if (!SND.box) return; SND.box.innerHTML = ''; SND.knobs = [];
   if (!s) return;
-  SND.head.textContent = trkName(SND.t) + ' · ' + s.name + (s.preset < -1 ? ' *' : '') + ' · ' + s.d.name; SND.head.style.color = TCOL[SND.t];
+  SND.head.textContent = trkName(SND.t) + ' · ' + s.name + (s.preset < -1 ? ' *' : '') + ' · ' + s.d.name; 
   if (SND.keepName && (!SND.keepName.value || SND.keepName.value === SND.autoName)) SND.keepName.value = SND.autoName = s.name.slice(0, 12);   /* (the sound's own, until one is typed) */
   SND.abBtns.forEach((b, i) => b.classList.toggle('on', SND.abOn === i));
   SND.tg = null;
@@ -107,13 +107,13 @@ function sndTexts() { const s = SND.s; if (s) SND.knobs.forEach((kn, k) => { kn.
 function gatePicture(s) {
   const cw = 8, rh = 5, W = 16 * cw, H = 16 * rh, cv = el('canvas'); cv.width = W * 2; cv.height = H * 2;
   cv.style.cssText = `width:${W}px;height:${H}px;cursor:pointer;align-self:center;margin-left:6px`; cv.title = L('tgTip');
-  const g = cv.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue(['--t1', '--t2', '--t3', '--t4'][SND.t]).trim() || '#FFA24A';
+  const g = cv.getContext('2d'), T = tints(THEX[SND.t]), col = T.acc;
   const draw = () => {
     g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);
     const cur = s.v[42] - 1, on = s.v[41] > 0;
     for (let p = 0; p < 16; p++) for (let i = 0; i < 16; i++) {
       const bit = SL_PAT[p] >> i & 1, me = p === cur;
-      g.globalAlpha = me ? (on ? 1 : 0.6) : bit ? 0.2 : 0.06; g.fillStyle = bit ? col : '#34343C';
+      g.globalAlpha = me ? (on ? 1 : 0.6) : bit ? 0.35 : 1; g.fillStyle = bit ? col : T.tile;
       g.fillRect(i * cw + 0.5, p * rh + 0.5, cw - 1, rh - 1);
     }
     g.globalAlpha = 1;

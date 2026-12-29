@@ -206,7 +206,7 @@ function kWave(cv, p) {
   const w = cv.width = Math.max(60, cv.clientWidth || 150), h = cv.height = 40, g = cv.getContext('2d'), x = p.x, n = x.length, keep = kLen(p) * kRate(p);
   g.clearRect(0, 0, w, h);
   for (let i = 0; i < w; i++) { const a = Math.floor(i / w * n), b = Math.max(a + 1, Math.floor((i + 1) / w * n)); let pk = 0; for (let j = a; j < b && j < n; j += 2) pk = Math.max(pk, Math.abs(x[j]));
-    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[0] : '#34343C'; g.fillRect(i, h / 2 - y, 1, 2 * y); }
+    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[0] : tints(THEX[0]).lit; g.fillRect(i, h / 2 - y, 1, 2 * y); }
 }
 function drawMkKit() {
   const P = $('tab_mkkit'); if (!P) return; P.innerHTML = '';
@@ -223,16 +223,16 @@ function drawMkKit() {
   c.appendChild(r1);
   const g = el('div', ''); g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px';
   for (let l = 0; l < 16; l++) {
-    const p = KD.pads[l], b = el('div', 'pgroup'); b.style.cssText = 'border-top:3px solid ' + (p ? TCOL[0] : 'var(--line)') + ';min-height:118px';
+    const p = KD.pads[l], b = el('div', 'pgroup'); b.style.cssText = 'border-top:3px solid ' + (p ? TCOL[0] : 'var(--line)') + ';min-height:118px;padding:8px;background:var(--tile)';
     const hd = el('div', 'row'); hd.append(el('b', '', KN[l]), el('span', 'dim', KKEY[l])); hd.lastChild.style.marginLeft = 'auto'; b.appendChild(hd);
-    if (!p) { const e = el('div', 'dim', L('mkEmpty')); e.style.cssText = 'white-space:pre-line;text-align:center;padding:22px 0;cursor:pointer;font-size:12px'; e.onclick = () => pickFor(l); b.appendChild(e); }
+    if (!p) { const e = el('div', 'dim', L('mkEmpty')); e.style.cssText = 'white-space:pre-line;text-align:center;padding:22px 0;cursor:pointer;font-size:15px'; e.onclick = () => pickFor(l); b.appendChild(e); }
     else {
       const cv = el('canvas'); cv.style.cssText = 'width:100%;height:40px;cursor:pointer;display:block;margin:3px 0'; cv.title = '▶'; cv.onclick = () => kPlay(l); b.appendChild(cv); setTimeout(() => kWave(cv, p), 0);
-      const fn = el('div', 'dim', p.fname); fn.style.cssText = 'font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; fn.title = p.fname; b.appendChild(fn);
+      const fn = el('div', 'dim', p.fname); fn.style.cssText = 'font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; fn.title = p.fname; b.appendChild(fn);
       const full = kLen({ ...p, len: 0 }), maxMs = Math.max(10, Math.ceil(full / KR * 1000 / 5) * 5);
       const sl = (lab, mn, mx, st, val, fmt, set) => { const r = el('div', 'row'), i = el('input'); i.type = 'range'; i.min = mn; i.max = mx; i.step = st; i.value = val; i.style.cssText = 'flex:1;min-width:60px';
-        const v = el('span', 'dim', fmt(val)); v.style.cssText = 'font-size:11px;width:44px;text-align:right'; i.oninput = () => { set(+i.value); v.textContent = fmt(+i.value); kWave(cv, p); kInfo(); }; i.onchange = () => kPlay(l);
-        r.append(el('span', 'dim', lab), i, v); r.firstChild.style.cssText = 'font-size:11px;width:40px'; return r; };
+        const v = el('span', 'dim', fmt(val)); v.style.cssText = 'font-size:15px;width:44px;text-align:right'; i.oninput = () => { set(+i.value); v.textContent = fmt(+i.value); kWave(cv, p); kInfo(); }; i.onchange = () => kPlay(l);
+        r.append(el('span', 'dim', lab), i, v); r.firstChild.style.cssText = 'font-size:15px;width:40px'; return r; };
       b.append(sl(L('mkPitch'), -12, 12, 1, p.tune, v => (v > 0 ? '+' : '') + v + ' st', v => { p.tune = v; }),
         sl(L('mkGain'), KGMIN, 0, 1, p.gain, v => v + ' dB', v => { p.gain = v; }),
         sl(L('mkLen'), 10, maxMs, 5, p.len ? Math.round(p.len / KR * 1000) : maxMs, v => (v >= maxMs ? full / KR : v / 1000).toFixed(2) + ' s', v => { p.len = v >= maxMs ? 0 : Math.round(v / 1000 * KR); }));

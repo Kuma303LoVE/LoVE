@@ -30,7 +30,7 @@ const DEF_NM = /^(SAMPLE|KIT|BREAK|KIT U\d+)?$/;                 /* a name not c
 const defName = (m, k) => m === 1 ? 'KIT U' + (k + 1) : m === 2 ? 'BREAK' : 'SAMPLE';
 function modeTabs() {
   const t = el('div', 'tools'); t.style.cssText = 'gap:4px;margin:2px 0 8px';
-  [0, 1, 2].forEach(m => t.appendChild(button(L('onTabs')[m], () => { if (SM.mode === m) return; SM.mode = m; if (DEF_NM.test(SM.name)) SM.name = defName(m, SM.slot); if (m === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); } drawSamples(); }, SM.mode === m ? 'pri' : '')));
+  [0, 1, 2].forEach(m => t.appendChild(button(L('onTabs')[m], () => { if (SM.mode === m) return; SM.mode = m; if (DEF_NM.test(SM.name)) SM.name = defName(m, SM.slot); if (m === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); } drawSamples(); }, SM.mode === m ? 'on' : '')));
   return t;
 }
 function onFm1() {
@@ -49,7 +49,7 @@ function onFm1() {
     w.appendChild(r);
   }
   w.appendChild(button(L('onNew'), () => { SM.slot = firstEmpty(SM.slot); SM.x = null; SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); SM.name = defName(SM.mode, SM.slot); drawSamples(); }, 'sm'));
-  const f = el('div', 'dim', L('onFactory')); f.style.cssText = 'font-size:12px;margin-top:8px'; w.appendChild(f);
+  const f = el('div', 'dim', L('onFactory')); f.style.cssText = 'font-size:15px;margin-top:8px'; w.appendChild(f);
   return w;
 }
 /* a slot renamed: only its header rewritten on the FM-1, the sound kept */
@@ -228,17 +228,17 @@ async function loadFiles(files) {
 function drawWave() {
   const cv = SM.cv; if (!cv) return; const W = cv.clientWidth || 800, H = 150, dpr = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1;
   cv.width = W * dpr; cv.height = H * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#0A0A0C'; g.fillRect(0, 0, W, H); const x = SM.x; if (!x) return;
+  const T = tints(THEX[0]); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const x = SM.x; if (!x) return;
   const n = x.length, px = i => i / n * W;
-  if (SM.mode === 2) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { g.fillStyle = k === SM.playing ? '#FF4FB030' : k & 1 ? '#ffffff08' : '#ffffff14'; g.fillRect(px(bd[k]), 0, px(bd[k + 1]) - px(bd[k]), H); } }
-  else if (!SM.mode) { g.fillStyle = '#ffffff10'; g.fillRect(px(SM.a), 0, px(SM.b) - px(SM.a), H); }
-  g.strokeStyle = '#33A0FF'; g.beginPath();
+  if (SM.mode === 2) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { g.fillStyle = k === SM.playing ? T.lit : k & 1 ? '#000' : T.line; g.fillRect(px(bd[k]), 0, px(bd[k + 1]) - px(bd[k]), H); } }
+  else if (!SM.mode) { g.fillStyle = T.tile; g.fillRect(px(SM.a), 0, px(SM.b) - px(SM.a), H); }
+  g.strokeStyle = T.acc; g.beginPath();
   for (let i = 0; i < W; i++) { let mn = 1, mx = -1; const s0 = Math.floor(i / W * n), s1 = Math.max(s0 + 1, Math.floor((i + 1) / W * n)); for (let j = s0; j < s1; j++) { if (x[j] < mn) mn = x[j]; if (x[j] > mx) mx = x[j]; } g.moveTo(i + 0.5, H / 2 - mx * H / 2); g.lineTo(i + 0.5, H / 2 - mn * H / 2); }
   g.stroke();
-  const mark = (i, c, t) => { g.fillStyle = c; g.fillRect(px(i) - 1, 0, 2, H); g.font = '11px system-ui'; g.fillText(t, px(i) + 4, 12); };
-  if (SM.mode !== 1) { mark(SM.a, '#FFFFFF', L('start')); mark(SM.b, '#FF2A3D', L('end')); }
-  if (!SM.mode && SM.loop) mark(SM.ls, '#FF4FB0', L('lstart'));
-  if (SM.mode === 2) { SM.cuts.forEach(c => { g.fillStyle = '#FF4FB0'; g.fillRect(px(c) - 1, 0, 2, H); }); g.font = 'bold 11px system-ui'; g.fillStyle = '#FF4FB0';
+  const mark = (i, c, t) => { g.fillStyle = c; g.fillRect(px(i) - 1, 0, 2, H); g.font = "600 15px 'Barlow Condensed'"; g.fillText(t, px(i) + 4, 12); };
+  if (SM.mode !== 1) { mark(SM.a, T.ink, L('start')); mark(SM.b, REDC, L('end')); }
+  if (!SM.mode && SM.loop) mark(SM.ls, T.value, L('lstart'));
+  if (SM.mode === 2) { SM.cuts.forEach(c => { g.fillStyle = T.value; g.fillRect(px(c) - 1, 0, 2, H); }); g.font = "700 15px 'Barlow Condensed'"; g.fillStyle = T.value;
     const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) g.fillText(String(k + 1), px(bd[k]) + 4, H - 6); }
 }
 function sliceAt(i) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) if (i >= bd[k] && i < bd[k + 1]) return k; return -1; }

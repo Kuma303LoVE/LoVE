@@ -54,7 +54,7 @@ function rollFlush() {                                  /* now; done when all of
 function drawSeq() {
   const P = $('tab_seq'); P.innerHTML = '';
   const top = el('div', 'row'); top.style.marginBottom = '8px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); b.style.borderColor = TCOL[t]; if (t === R.t) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; } top.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; wearPage(); R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); wear(b, THEX[t]); top.appendChild(b); }
   top.appendChild(el('span', 'grow'));
   const ps = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
   const fl = el('label', 'dim'); const fc = el('input'); fc.type = 'checkbox'; fc.checked = R.follow; fc.onchange = () => R.follow = fc.checked; fl.append(fc, ' ' + L('follow'));
@@ -139,46 +139,46 @@ function drawRoll() {
   const G = rollGeom(), dpr = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1;
   if (cv.width !== Math.round(G.W * dpr) || cv.height !== Math.round(G.H * dpr)) { cv.width = Math.round(G.W * dpr); cv.height = Math.round(G.H * dpr); cv.style.height = G.H + 'px'; }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const col = getComputedStyle(document.body).getPropertyValue(TCOL[R.t].slice(4, -1)).trim() || '#FF4FB0';
-  g.fillStyle = '#0A0A0C'; g.fillRect(0, 0, G.W, G.H);
+  const T = tints(THEX[R.t]), col = T.acc;
+  g.fillStyle = '#000'; g.fillRect(0, 0, G.W, G.H);
   const SC = scaleNow();
   for (let r = 0; r < R.rows; r++) {
     const n = R.lo + R.rows - 1 - r, y = r * G.rh, k = n % 12, black = !drumT() && [1, 3, 6, 8, 10].includes(k);
-    g.fillStyle = black ? '#131317' : '#1B1B20'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
+    g.fillStyle = black ? '#000' : T.tile; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
     if (SC) { const iv = (k - SC.r + 12) % 12, inS = MODES[SC.m].includes(iv);
       if (!inS) { g.fillStyle = '#00000080'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1); }
       else { g.fillStyle = col; g.globalAlpha = iv === 0 ? 0.22 : 0.07; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1); g.globalAlpha = iv === 0 ? 1 : 0.6; g.fillRect(X0 - 4, y, 3, G.rh - 1); g.globalAlpha = 1; } }
-    g.fillStyle = '#A4A4AE'; g.font = '11px system-ui';
+    g.fillStyle = T.second; g.font = "600 15px 'Barlow Condensed'";
     const lab = drumT() ? PADN[n] : (k === 0 ? 'C' + (Math.floor(n / 12) - 1) : ['', '', 'D', '', 'E', 'F', '', 'G', '', 'A', '', 'B'][k]);
     if (lab) g.fillText(lab, 4, y + G.rh * 0.72);
   }
-  if (SC) { g.font = 'bold 12px system-ui'; g.fillStyle = col; g.textAlign = 'right'; g.fillText(scaleName(SC), G.W - 10, 14); g.textAlign = 'left'; }
+  if (SC) { g.font = "700 15px 'Barlow Condensed'"; g.fillStyle = col; g.textAlign = 'right'; g.fillText(scaleName(SC), G.W - 10, 14); g.textAlign = 'left'; }
   const steps = R.P.steps;
-  for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? '#7A7A86' : s % 4 === 0 ? '#34343C' : '#25252B'; g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
+  for (let s = 0; s <= steps; s++) { g.fillStyle = s % 16 === 0 ? T.label : s % 4 === 0 ? T.lit : T.line; g.fillRect(X0 + s * G.sw, 0, 1, G.H1); }
   /* the playhead */
-  if (LV && LV.t[R.t].cur === R.P.pt && LV.t[R.t].step !== 255) { g.fillStyle = '#ffffff22'; g.fillRect(X0 + LV.t[R.t].step * G.sw, 0, G.sw, G.H1); }
+  if (LV && LV.t[R.t].cur === R.P.pt && LV.t[R.t].step !== 255) { g.fillStyle = col + '38'; g.fillRect(X0 + LV.t[R.t].step * G.sw, 0, G.sw, G.H1); }
   for (const n of R.P.notes) {
     const r = R.lo + R.rows - 1 - n.note; if (r < 0 || r >= R.rows) continue;
     const x = X0 + n.at / 96 * G.sw, w = drumT() ? Math.max(4, G.sw * 0.8) : Math.max(3, n.len / 96 * G.sw - 1), sel = R.sel.has(n);
-    g.globalAlpha = 0.4 + 0.6 * n.vel / 127; g.fillStyle = sel ? '#ffffff' : col; g.fillRect(x + 1, r * G.rh + 1, w - 1, G.rh - 3); g.globalAlpha = 1;
+    g.globalAlpha = 0.4 + 0.6 * n.vel / 127; g.fillStyle = sel ? T.ink : col; g.fillRect(x + 1, r * G.rh + 1, w - 1, G.rh - 3); g.globalAlpha = 1;
     const rat = (n.rat || 1) & 7; if (rat > 1) { g.fillStyle = '#000a'; for (let i = 1; i < rat; i++) g.fillRect(x + 1 + (w - 1) * i / rat, r * G.rh + 2, 1, G.rh - 5); }
-    if (n.rat & SEQ_ACCENT) { g.fillStyle = '#FF2A3D'; g.fillRect(x + 1, r * G.rh + 1, 3, G.rh - 3); }
-    if (n.rat & SEQ_SLIDE) { g.strokeStyle = '#FFFFFF'; g.beginPath(); g.moveTo(x + w - 6, r * G.rh + G.rh - 3); g.lineTo(x + w + 4, r * G.rh + 1); g.stroke(); }
-    if (n.cond) { g.fillStyle = '#FF4FB0'; g.fillRect(x + 1, r * G.rh + G.rh - 4, w - 1, 2); }
+    if (n.rat & SEQ_ACCENT) { g.fillStyle = REDC; g.fillRect(x + 1, r * G.rh + 1, 3, G.rh - 3); }
+    if (n.rat & SEQ_SLIDE) { g.strokeStyle = T.ink; g.beginPath(); g.moveTo(x + w - 6, r * G.rh + G.rh - 3); g.lineTo(x + w + 4, r * G.rh + 1); g.stroke(); }
+    if (n.cond) { g.fillStyle = ROSE; g.fillRect(x + 1, r * G.rh + G.rh - 4, w - 1, 2); }
   }
-  if (R.mode !== 'draw' && R.ins > 0 && R.ins < steps * 96) { g.fillStyle = '#FF4FB0'; const ix = X0 + R.ins / 96 * G.sw; g.fillRect(ix, 0, 1, G.H1); g.beginPath(); g.moveTo(ix - 4, 0); g.lineTo(ix + 5, 0); g.lineTo(ix + 0.5, 6); g.fill(); }
-  if (R.box) { g.strokeStyle = '#FF4FB0'; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
+  if (R.mode !== 'draw' && R.ins > 0 && R.ins < steps * 96) { g.fillStyle = ROSE; const ix = X0 + R.ins / 96 * G.sw; g.fillRect(ix, 0, 1, G.H1); g.beginPath(); g.moveTo(ix - 4, 0); g.lineTo(ix + 5, 0); g.lineTo(ix + 0.5, 6); g.fill(); }
+  if (R.box) { g.strokeStyle = ROSE; g.strokeRect(Math.min(R.box.x0, R.box.x1), Math.min(R.box.y0, R.box.y1), Math.abs(R.box.x1 - R.box.x0), Math.abs(R.box.y1 - R.box.y0)); }
   /* velocities */
-  g.fillStyle = '#121216'; g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = '#A4A4AE'; g.fillText('VEL', 4, G.vy + 14);
-  for (const n of R.P.notes) { const h = n.vel / 127 * (VH - 4), x = X0 + n.at / 96 * G.sw; g.fillStyle = R.sel.has(n) ? '#fff' : col; g.fillRect(x + 1, G.vy + VH - h, Math.max(2, Math.min(6, G.sw * 0.3)), h); }
+  g.fillStyle = T.tile; g.fillRect(X0, G.vy, G.W - X0 - 4, VH); g.fillStyle = T.second; g.fillText('VEL', 4, G.vy + 14);
+  for (const n of R.P.notes) { const h = n.vel / 127 * (VH - 4), x = X0 + n.at / 96 * G.sw; g.fillStyle = R.sel.has(n) ? T.ink : col; g.fillRect(x + 1, G.vy + VH - h, Math.max(2, Math.min(6, G.sw * 0.3)), h); }
   /* the locks of the value chosen */
-  g.fillStyle = '#121216'; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
-  g.fillStyle = '#A4A4AE'; g.fillText(lockName(R.lockP).slice(0, 8), 4, G.ky + 14);
+  g.fillStyle = T.tile; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
+  g.fillStyle = T.second; g.fillText(lockName(R.lockP).slice(0, 8), 4, G.ky + 14);
   g.fillText(R.P.locks.length + '/32', 4, G.ky + KH - 6);   /* (the pattern's room: 32 locks) */
-  for (let s = 0; s < steps; s++) { g.fillStyle = '#1B1B20'; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
+  for (let s = 0; s < steps; s++) { g.fillStyle = T.line; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
   for (const l of R.P.locks) if (l.param === R.lockP) {
     const h = l.value / 255 * (KH - 4), x = X0 + l.step * G.sw; g.fillStyle = col; g.fillRect(x + 2, G.ky + KH - h, G.sw - 4, h);
-    if (G.sw >= 22) { const t = lockVal(l.param, l.value); g.fillStyle = '#CFCFD8'; g.fillText(t.slice(0, 6), x + 3, Math.max(G.ky + 11, G.ky + KH - h - 3)); }
+    if (G.sw >= 22) { const t = lockVal(l.param, l.value); g.fillStyle = T.value; g.fillText(t.slice(0, 6), x + 3, Math.max(G.ky + 11, G.ky + KH - h - 3)); }
   }
   const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = col + '66';
   for (const s of others) g.fillRect(X0 + s * G.sw + G.sw / 2 - 2, G.ky + 2, 4, 4);
@@ -488,7 +488,7 @@ function drawSongTable() {
   const tb = SONG.tb; if (!tb) return; tb.innerHTML = ''; if (SONG.lenIn) SONG.lenIn.value = SONG.len;
   if (SONG.bPlay) { SONG.bPlay.classList.toggle('on', !!SONG.play); SONG.bRec.classList.toggle('on', !!SONG.rec); }
   const hr = el('tr'); hr.appendChild(el('th', '', '#')); hr.appendChild(el('th', '', L('bar')));
-  for (const t of SHOWN) { const th = el('th', '', trkName(t)); th.style.color = TCOL[t]; hr.appendChild(th); } hr.appendChild(el('th')); tb.appendChild(hr);
+  for (const t of SHOWN) { const th = el('th', '', trkName(t)); th.style.color = tints(THEX[t]).soft; hr.appendChild(th); } hr.appendChild(el('th')); tb.appendChild(hr);
   SONG.e.forEach((e, i) => {
     const tr = el('tr'); tr.appendChild(el('td', 'dim', String(i + 1)));
     const bi = el('input', 'cell'); bi.type = 'number'; bi.min = 0; bi.value = e.bar + 1; bi.onchange = () => e.bar = clamp((+bi.value | 0) - 1, 0, 65535); const td0 = el('td'); td0.appendChild(bi); tr.appendChild(td0);
