@@ -72,7 +72,7 @@ typedef struct {
     uint8_t arp_n, arp_seq[16]; uint16_t arp_soft;   /* UI_ARP: the notes it would play, 0..100 high (255: a rest); those not stressed (HARP's ACCENT) */
     uint16_t slc_pat; uint8_t slc_mode, slc_depth, slc_at;   /* UI_SLICER: the pattern (bit i), OFF GATE STUT, 0..100, the step playing */
     const uint8_t *wave; uint8_t wv_ls, wv_le, wv_hit, wcut_n, wcut[17];   /* the sample drawn: 112 peaks 0..180, in half px, its loop (255 none), a break's cuts (columns), the slice played */
-    uint8_t chop_n, chop_s; uint16_t chop_lit; const uint8_t *kit_sheet, *kit_vol;   /* the 16 white keys as cells (DUST's KIT; SEL: the chords they play): how many, the sound of the first, those lit; their names, 10 bytes a cell (0: numbers), their volumes */
+    uint8_t chop_n, chop_s; uint16_t chop_lit; const uint8_t *kit_sheet, *kit_vol;   /* the 16 white keys as cells (DUST's KIT; SEL: the chords they play): how many, the sound of the first, those lit; their names, 6 letters at most, every 10 bytes (0: numbers), their volumes */
     uint8_t om, om_on, om_pt; char om_name[12];    /* the keys drawn: 1 SEL's scale, 2 SPLIT, 3 OMNI, 4 its GLISS, 5 its STRUM; the low part sounds; SPLIT: the right hand's first key, the chord */
     uint32_t om_lit;                               /* the keys that sound, or the scale's (OMNI: the 16 white keys, then those to land on) */
     uint8_t om_ch[10], om_cur, om_next, om_key, om_min;   /* OMNI: its chords as heard (root + 12 * type), the one the white keys play and AUTO's next (255 none); the key they are spelled in, minor */

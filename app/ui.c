@@ -394,7 +394,7 @@ static void graph_big(const ui_view *v)
             int x = 4 + (j & 3) * 58, y = Y_GRAPH + 2 + (j >> 2) * 30, hit = v->chop_lit >> j & 1;
             rect(x, y, 56, 28, gfx_mix(BG, c, hit ? 32u : 7u));
             int k = (j + v->chop_s) % n, i = 0; char b[12];   /* (the sound it plays; by the name given in the editor) */
-            if (v->kit_sheet) for (; i < 10 && v->kit_sheet[10 * k + i] >= ' ' && v->kit_sheet[10 * k + i] < 127; i++) b[i] = (char)v->kit_sheet[10 * k + i];
+            if (v->kit_sheet) for (; i < 6 && v->kit_sheet[10 * k + i] >= ' ' && v->kit_sheet[10 * k + i] < 127; i++) b[i] = (char)v->kit_sheet[10 * k + i];
             else for (; v->tile[k].text[i]; i++) b[i] = v->tile[k].text[i];   /* (SEL: the chord or the note it plays) */
             b[i] = 0; if (!i || b[0] == ' ') *put_u(b, (uint32_t)k + 1u) = 0;
             fs(x + 1, y + 5, 54, b, hit ? BG : C_HI, 1);
@@ -1080,15 +1080,14 @@ static void page_notes(const ui_view *v)
         if (n->flags & NR_SLIDE) gfx_fill(x + nw, by + bh / 2, 8, 2, WHITE);
         if (n->flags & NR_SEL) gfx_rframe(x - 2, by - 2, nw + 4, bh + 4, 3, 2, WHITE);
     }
-    if (v->nr_play < 64) gfx_fill(x0 + v->nr_play * w / 64, top, 2, rh * rows, LV_WHITE);
+    if (v->nr_play < 64) gfx_fill(x0 + v->nr_play * w / 64, top, 2, rh * rows, WHITE);
 }
 
 /* ---------------------------------------------------------------- the big SAVED (a save you can see) */
 static void saved_banner(const ui_view *v)
 {
     if (!v->saved || !gfx_visible(4, 2, 232, 50)) return;
-    uint16_t c = v->saved == 1 ? LV_WHITE : TE_RED;
-    gfx_rfill(4, 2, 232, 50, 6, c);
+    rect(4, 2, 232, 50, v->saved == 1 ? C_HI : TE_RED);   /* the screen's track, in pastel, never white */
     if (v->saved == 1) {
         static const int16_t CHECK[14] = { 28, 28, 0, 196, 160, 356, 448, 4, 448, 92, 160, 444, 0, 284 };
         gfx_shape(CHECK, 6, 30, 12, BG);

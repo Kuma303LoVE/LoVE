@@ -128,7 +128,7 @@ static int8_t ln_hk, ln_srow, ln_sone; static uint8_t ln_used;   /* LAUNCH: the 
 static int sp_sel;                                       /* SAVE > SCENES: the scene KNOB 1 picked */
 static uint32_t t_save_soon;   /* save_said: a save ended (1 kept, -1 failed): said once the window is back */
 /* a save asked for, seen: SAVE + a pattern's key held fills that key's tile (pat_*: below); writing, the key
- * blinks; written, a big green SAVED for 2 s (saved_kind 1; 2 SAVE FAILED, red), SAVE lit, the key flashing twice */
+ * blinks; written, a big SAVED in the track's colour for 2 s (saved_kind 1; 2 SAVE FAILED, red), SAVE lit, the key flashing twice */
 static int save_key = -1, saved_kind; static uint32_t t_saved;
 static const char *boot_msg;                 /* (what the first message says, if not the version) */
 /* where the last run was when it stopped (a restart keeps the RAM: .noinit, never cleared; a power-off does
@@ -1903,7 +1903,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
         v->page = UI_LAYER; v->title_col = LV_REC;
         put_s(v->title, "RESCUE")[0] = 0; put_s(v->sub, "SAFE START · YOUR PROJECT IS KEPT")[0] = 0;
         for (int i = 0; i < 16; i++) tile(v, i, "", T_NONE, 0, 0);
-        tile(v, 0, "PLAY", T_ON, 0, LV_WHITE); tile(v, 1, "START", T_DIM, 0, 0); tile(v, 2, "EMPTY", T_DIM, 0, 0);
+        tile(v, 0, "PLAY", T_ON, 0, LV_ROSE); tile(v, 1, "START", T_DIM, 0, 0); tile(v, 2, "EMPTY", T_DIM, 0, 0);
         tile(v, 4, "REC", T_RED, 0, 0); tile(v, 5, "USB", T_DIM, 0, 0); tile(v, 6, "DOWNLD", T_DIM, 0, 0); tile(v, 7, "MODE", T_DIM, 0, 0);
         tile(v, 8, "OFF,", T_FRAME, 0, LV_ROSE); tile(v, 9, "PLAY", T_FRAME, 0, LV_ROSE); tile(v, 10, "ON:", T_FRAME, 0, LV_ROSE); tile(v, 11, "MIDI", T_FRAME, 0, LV_ROSE);
         return;
