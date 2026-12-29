@@ -3328,7 +3328,7 @@ static void sc_drums285(void)
       EXPECT((locked & (1u << BTN_FX)) && !other && !menu_on, "FX + HOME: locked %d, another page %d frames, menu %d", (locked >> BTN_FX) & 1, other, menu_on);
       tap(B_HOME); wait_ms(300); EXPECT(!locked && !menu_on && sticky != PG_TRACKS + 99, "HOME: FX not let go (%d)", locked); }
     /* SAVE = CLIPS: SAVE + a key held saves nothing; SAVE tapped, tapped
-     * again: the page stays; SAVE > PROJECT > SAVE writes the change, a big green SAVED, SAVE lit */
+     * again: the page stays; SAVE > PROJECT > SAVE writes the change, a big SAVED, SAVE lit */
     {
         seq_step_toggle(&Q, dt, 9, 2, 100); wait_ms(100);          /* (a change, so that a save writes) */
         int cur = Q.t[trk].cur; uint32_t at0, n0 = 0, c0 = 0; store_proj_find(&at0, &n0, &c0);
