@@ -53,12 +53,12 @@ function poolMap(sel, onPick) {
   if (!POOL.ok) return w;
   const bar = el('div', ''); bar.style.cssText = 'display:flex;gap:6px;margin:6px 0 2px;height:34px';
   for (const [a, b] of POOL_ROOMS) {
-    const room = el('div', ''); room.style.cssText = 'position:relative;flex:' + (b - a) + ' 1 0;background:var(--bg2);border:1px solid var(--line);border-radius:6px;overflow:hidden';
+    const room = el('div', ''); room.style.cssText = 'position:relative;flex:' + (b - a) + ' 1 0;border:1px solid var(--line);overflow:hidden';
     POOL.slots.forEach((s, k) => {
       if (!s.place || s.at < a || s.at >= b) return;
       const d = el('div', ''); d.title = slotLabel(k) + ' · U' + (k + 1) + ' · ' + s.kb + ' / ' + s.place + ' KB';
-      d.style.cssText = 'position:absolute;top:2px;bottom:2px;cursor:pointer;border-radius:3px;overflow:hidden;font-size:10px;line-height:30px;padding-left:3px;white-space:nowrap;color:#fff;' +
-        'left:' + ((s.at - a) / (b - a) * 100) + '%;width:calc(' + (s.place / (b - a) * 100) + '% - 2px);background:' + (k === sel ? '#fff' : POOL_COL) + (k === sel ? ';color:#0A0A0C' : '');
+      d.style.cssText = 'position:absolute;top:2px;bottom:2px;cursor:pointer;overflow:hidden;font-size:15px;line-height:30px;padding-left:3px;white-space:nowrap;color:#0A0A0C;' +
+        'left:' + ((s.at - a) / (b - a) * 100) + '%;width:calc(' + (s.place / (b - a) * 100) + '% - 2px);background:' + (k === sel ? 'var(--ink)' : POOL_COL);
       d.textContent = s.place >= 12 ? slotLabel(k) : '';
       d.onclick = () => onPick && onPick(k);
       room.appendChild(d);
@@ -66,7 +66,7 @@ function poolMap(sel, onPick) {
     bar.appendChild(room);
   }
   w.appendChild(bar);
-  w.appendChild(el('div', 'dim', L('poolHint'))); w.lastChild.style.fontSize = '11px';
+  w.appendChild(el('div', 'dim', L('poolHint'))); w.lastChild.style.fontSize = '15px';
   return w;
 }
 /* the 24 slots to choose from: name, size, the most it may take */
@@ -76,7 +76,7 @@ function slotGrid(sel, onPick) {
     const s = POOL.slots[k], d = el('div', 'slot' + (k === sel ? ' on' : '')); d.style.cursor = 'pointer';
     d.append(el('b', '', 'U' + (k + 1) + ' '), el('span', s && s.nz ? '' : 'dim', s && s.nz ? s.name : L('emptySlot')), el('br'),
       el('span', 'dim', s && s.nz ? s.kb + ' KB · ' + s.nz + L('zones') : s && k === sel ? L('poolMost').replace('{m}', s.most).replace('{ms}', poolSec(s.most)) : ''));   /* (an empty slot: its room only when chosen, the same for all) */
-    d.lastChild.style.fontSize = '11px';
+    d.lastChild.style.fontSize = '15px';
     d.onclick = () => onPick(k); if (s && s.nz && typeof renameSlot === 'function') { d.ondblclick = () => renameSlot(k); d.title = L('onRen'); } g.appendChild(d);   /* (double-click: rename) */
   }
   return g;

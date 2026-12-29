@@ -4,10 +4,13 @@
 # pictures (web/inst-hero.webp, web/inst-play.webp: the FM-1 in 3D) and the application
 # area inlined (one file, opens from the disk too). It installs through m-bootloader's MIDI MODE only.
 #   mkpage.py AREA VERSION OUT.html
-import base64, sys
+import base64, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mkeditor import fonts
 area, version, out = sys.argv[1], sys.argv[2], sys.argv[3]
 t = open("web/installer.tmpl.html").read()
 js = open("web/fwpkg.js").read()
+t = t.replace("/*FONTS*/\n", fonts())   # (the letters of the FM-1's screen, as in the editor)
 t = t.replace("__FWPKG__", js).replace("__VERSION__", version)
 t = t.replace("__MARK__", base64.b64encode(open("web/love-mark.png", "rb").read()).decode())   # (the rose heart on N0, square)
 t = t.replace("__HERO__", base64.b64encode(open("web/inst-hero.webp", "rb").read()).decode())

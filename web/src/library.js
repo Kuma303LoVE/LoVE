@@ -91,7 +91,7 @@ function drawLibrary() {
     for (const t of SHOWN) for (const c of sndCats(t)) {
       if (c === 'FAVS' || c === 'YOURS') continue;       /* (the two lists above) */
       const l = SNDS[t].filter(x => x.cat === c && (!f || x.name.includes(f) || c.includes(f)));
-      if (l.length) { const h = el('div', 'hd', trkName(t) + ' · ' + c); h.style.color = TCOL[t]; ll.appendChild(h); }
+      if (l.length) { const h = el('div', 'hd', trkName(t) + ' · ' + c); h.style.color = tints(THEX[t]).soft; ll.appendChild(h); }
       for (const x of l) {
         const d = el('div'); const n = el('span', '', x.name); n.style.flex = '1'; d.append(n, button('▶', () => sndLoad(t, x.v).catch(fail), 'sm'));
         if (t !== DRUM_T) d.append(button('★', () => addFav(x.v), 'sm')); ll.appendChild(d);
@@ -111,7 +111,7 @@ function drawKits() {
     const rk = el('div', 'tools'); KIT.now = LV.pkit;
     KIT.row = () => {
       const now = KIT.now; rk.innerHTML = ''; rk.appendChild(el('span', 'dim', L('mkKits')));
-      for (const x of SNDS[DRUM_T]) rk.appendChild(button(x.name, () => sndLoad(DRUM_T, x.v).catch(fail), 'sm' + (x.v === KIT_SND + now ? ' pri' : '')));
+      for (const x of SNDS[DRUM_T]) rk.appendChild(button(x.name, () => sndLoad(DRUM_T, x.v).catch(fail), 'sm' + (x.v === KIT_SND + now ? ' on' : '')));
       if (now > 0 && now <= 4) rk.appendChild(button(L('mkKitClr'), () => { if (confirm(L('mkKitSure').replace('{x}', sndName(KIT_SND + now)))) live(20, now, 1).then(drawKits).catch(fail); }, 'sm red'));
     };
     KIT.row(); if (!SNDS[DRUM_T].length) sndsRead(DRUM_T).then(KIT.row).catch(fail);

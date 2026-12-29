@@ -117,7 +117,7 @@ function pjBars(info) {                                    /* each track a bar: 
   const most = Math.max(1, ...(info && info.trk.length ? info.trk.map(t => t.notes) : [1]));
   for (let t = 0; t < PJ_TRK; t++) {
     const x = info && info.trk[t], d = el('div', ''), h = x && x.notes ? 6 + Math.round(20 * x.notes / most) : 3;
-    d.style.cssText = 'width:18px;border-radius:2px;height:' + h + 'px;background:' + TCOL[t] + ';opacity:' + (x && x.notes ? (x.mute ? 0.45 : 1) : 0.25);
+    d.style.cssText = 'width:18px;height:' + h + 'px;background:' + TCOL[t] + ';opacity:' + (x && x.notes ? (x.mute ? 0.45 : 1) : 0.25);
     d.title = prjTrkName(t) + (x ? ' · ' + x.pats + ' ' + L('pjPats') + ' · ' + x.notes + ' ' + L('pjNotes') : '');
     w.appendChild(d);
   }
@@ -171,7 +171,7 @@ async function drawProjects() {
         i.onkeydown = e => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); }; i.onblur = () => done(true); };
       const meta = el('div', ''); meta.style.cssText = 'display:flex;flex-direction:column;min-width:220px;flex:1';
       meta.append(n, el('span', 'dim', pjStamp(p.at) + ' · ' + pjSummary(p.info) + ' · ' + Math.ceil(p.bytes.length / 1024) + ' KB' + (on ? ' · ' + L('pjSame') : '')));
-      meta.lastChild.style.fontSize = '12px';
+      meta.lastChild.style.fontSize = '15px';
       const acts = el('div', 'row');
       const send = button(L('pjSend'), () => pjSend(p), on ? 'sm' : 'sm pri'); send.disabled = !info;
       acts.append(send, button(L('pjFile'), () => save(p.bytes, pjFileName(p)), 'sm'),

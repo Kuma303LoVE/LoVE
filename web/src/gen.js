@@ -16,7 +16,7 @@
  * A note: { at (ticks, 96 a step), len, note, vel, cond (0 always, 1 FILL, 0x4n n*10 %, 0x80|B<<3|A-1 A:B), rat (the
  * repeats, |SEQ_SLIDE |SEQ_ACCENT) }; drums: the pad (0 KICK .. 15 BELL, core.js PADS). At most 128 a pattern. */
 words({
-  tab_gen: 'Generators', genTitle: 'Generators: a genre on the 4 tracks', genHelp: 'Choose a genre, a key, the tracks. 🎲 GENERATE draws a new take, here only (the 🎲 of a track: that track alone); ▶ LISTEN plays it here; SEND TO THE FM-1 writes its patterns there (into the one playing, or the one chosen). The tracks not ticked are kept, and still lead the others (the bass follows your chords and your kick).\nVARIATION: how much the bars differ from the first one. GROOVE: the genre\'s feel (the late snare, the strum, the accents, the velocities), never random timing. ↶ puts back the patterns as they were. Everything stays editable in Sequencer.',
+  tab_gen: 'Generators', genTitle: 'Generators: a genre on the 4 tracks', genHelp: 'Choose a genre, a key, the tracks. ⚂ GENERATE draws a new take, here only (the ⚂ of a track: that track alone); ▶ LISTEN plays it here; SEND TO THE FM-1 writes its patterns there (into the one playing, or the one chosen). The tracks not ticked are kept, and still lead the others (the bass follows your chords and your kick).\nVARIATION: how much the bars differ from the first one. GROOVE: the genre\'s feel (the late snare, the strum, the accents, the velocities), never random timing. ↶ puts back the patterns as they were. Everything stays editable in Sequencer.',
   genKey: 'Key', genTracks: 'Tracks', genSteps: 'steps', genDens: 'density', genVar: 'variation', genHum: 'groove', genTempo: 'its tempo and swing', genNew: 'GENERATE', genNewTip: 'A new take, drawn here: nothing is sent yet', genGo: 'SEND TO THE FM-1', genGoTip: 'The tracks ticked, written on the FM-1 (↶ puts back what was there)',
   genUndo: '↶ as before', genSeed: 'take', genDone: 'Sent to the FM-1: {g}, take {s}', genBack: 'Patterns put back', genTo: 'into',
   genPlay: '▶ LISTEN', genStop: '■ STOP', genDust: 'DUST', genDustM: ['slices', 'melody'],
@@ -687,17 +687,17 @@ function drawGenRolls() {
   const cv = GEN.cv; if (!cv) return;
   const out = genTake(), W = cv.clientWidth || 800, LH = 46, H = LH * 4 + 6, dpr = window.devicePixelRatio || 1;
   cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px'; const c = cv.getContext('2d'); c.scale(dpr, dpr); c.clearRect(0, 0, W, H);
-  const css = getComputedStyle(document.body), sx = W / GEN.steps;
+  const sx = W / GEN.steps;
   SHOWN.forEach((t, row) => {
-    const y0 = row * (LH + 2), col = css.getPropertyValue(TCOL[t].slice(4, -1)).trim() || '#FF4FB0', ns = out[t] || [];
-    c.fillStyle = '#111115'; c.fillRect(0, y0, W, LH);
-    c.fillStyle = '#1B1B20'; for (let b = 0; b < GEN.steps; b += 4) c.fillRect(b * sx, y0, 1, LH);
-    c.fillStyle = '#2C2C33'; for (let b = 0; b < GEN.steps; b += 16) c.fillRect(b * sx, y0, 1, LH);
+    const y0 = row * (LH + 2), T = tints(THEX[t]), col = T.acc, ns = out[t] || [];
+    c.fillStyle = T.tile; c.fillRect(0, y0, W, LH);
+    c.fillStyle = T.key; for (let b = 0; b < GEN.steps; b += 4) c.fillRect(b * sx, y0, 1, LH);
+    c.fillStyle = T.lit; for (let b = 0; b < GEN.steps; b += 16) c.fillRect(b * sx, y0, 1, LH);
     if (!ns.length) return;
     let lo = Math.min(...ns.map(n => n.note)), hi = Math.max(...ns.map(n => n.note)); if (hi - lo < 12) { const m = (hi + lo) / 2; lo = m - 6; hi = m + 6; }
     for (const n of ns) {
       const y = y0 + 3 + (LH - 9) * (1 - (n.note - lo) / (hi - lo)), x = n.at / 96 * sx, w = Math.max(2, n.len / 96 * sx - 1);
-      c.globalAlpha = 0.35 + 0.65 * n.vel / 127; c.fillStyle = col; c.fillRect(x, y, t === GT.D ? Math.max(2, sx * 0.6) : w, 3);
+      c.globalAlpha = 0.5 + 0.5 * n.vel / 127; c.fillStyle = col; c.fillRect(x, y, t === GT.D ? Math.max(2, sx * 0.6) : w, 3);
       if (n.cond) { c.globalAlpha = 0.5; c.fillRect(x, y + 4, 2, 1); }
     }
     c.globalAlpha = 1;
@@ -737,10 +737,10 @@ function drawGen() {
   const gl = el('div', 'genres'); gl.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-bottom:12px';
   GENRES.forEach((g, i) => {
     const b = el('div', 'genre' + (i === GEN.g ? ' on' : '')); b.dataset.g = g.id;
-    b.style.cssText = 'cursor:pointer;border:1px solid ' + (i === GEN.g ? 'var(--acc)' : 'var(--line)') + ';border-radius:8px;padding:10px;background:' + (i === GEN.g ? 'var(--panel2)' : 'var(--bg2)');
-    const h = el('div', '', g.name); h.style.cssText = 'font-family:var(--head);font-weight:800;font-size:24px;letter-spacing:.03em;color:' + (i === GEN.g ? 'var(--acc)' : 'var(--ink)');
+    b.style.cssText = 'cursor:pointer;border:1px solid ' + (i === GEN.g ? 'var(--acc)' : 'var(--line)') + ';padding:10px;background:' + (i === GEN.g ? 'var(--key)' : 'var(--bg)');
+    const h = el('div', '', g.name); h.style.cssText = 'font-family:var(--head);font-weight:700;font-size:24px;line-height:1.1;color:' + (i === GEN.g ? 'var(--ink)' : 'var(--value)');
     b.append(h, el('div', 'dim', L('genAbout')[i]), el('div', 'dim', g.bpm + ' BPM · ' + NOTE_NAMES[g.root] + ' ' + L('scales')[g.scale]));
-    b.children[1].style.fontSize = '12.5px'; b.children[2].style.cssText = 'font-size:11px;margin-top:6px';
+    b.children[1].style.fontSize = '15px'; b.children[2].style.cssText = 'font-size:15px;margin-top:6px';
     b.onclick = () => { GEN.g = i; GEN.root = g.root; GEN.scale = g.scale; GEN.steps = g.steps; GEN.dmode = g.dust === 'melo' ? 1 : 0; if (GPV.on) { GPV.bpm = genBpm(g, GEN.seed); GPV.swing = g.swing; } genKeep(); drawGen(); };
     gl.appendChild(b);
   });
@@ -762,19 +762,19 @@ function drawGen() {
   const tr = el('div', 'tools'); tr.append(el('span', 'dim', L('genTracks')));
   for (const t of SHOWN) {
     const on = GEN.which.includes(t), b = button(trkName(t), () => { GEN.which = on ? GEN.which.filter(x => x !== t) : [...GEN.which, t].sort(); genKeep(); drawGen(); }, on ? 'on' : '');
-    b.style.borderColor = TCOL[t]; if (on) { b.style.background = TCOL[t]; b.style.color = '#0A0A0C'; }
-    tr.append(b, button('🎲', () => { GEN.tseed[t] = (GEN.tseed[t] || 0) + 1; genKeep(); }, 'sm', L('genNew') + ' · ' + trkName(t)));
+    wear(b, THEX[t]);
+    tr.append(b, button('⚂', () => { GEN.tseed[t] = (GEN.tseed[t] || 0) + 1; genKeep(); }, 'sm', L('genNew') + ' · ' + trkName(t)));
   }
   c.appendChild(tr);
   const sr = el('div', 'tools'); sr.append(el('span', 'dim', L('genSec')));
   G_SECS.forEach((k, i) => { const b = button(L('genSecs')[i], () => { GEN.sec = k; genKeep(); drawGen(); }, k === GEN.sec ? 'on' : '', L('genSecTip')[i]); b.dataset.sec = k; sr.append(b); });
   c.appendChild(sr);
-  const cv = el('canvas', 'genroll'); cv.style.cssText = 'width:100%;display:block;border-radius:6px;margin:6px 0'; c.appendChild(cv); GEN.cv = cv;
+  const cv = el('canvas', 'genroll'); cv.style.cssText = 'width:100%;display:block;margin:6px 0'; c.appendChild(cv); GEN.cv = cv;
   const go = el('div', 'tools');
   const sd = el('input', 'num'); sd.type = 'number'; sd.min = 1; sd.max = 99999; sd.value = GEN.seed; sd.onchange = () => { GEN.seed = clamp(+sd.value || 1, 1, 99999); genKeep(); };
   GEN.undoB = button(L('genUndo'), genRun(genUndo), 'sm');
   GEN.playB = button(GPV.on ? L('genStop') : L('genPlay'), genPreview, '', '', 'gen.play'); GEN.playB.id = 'b_genplay';
-  const nb = button('🎲 ' + L('genNew'), () => { GEN.seed = 1 + Math.floor(Math.random() * 99999); GEN.tseed = [0, 0, 0, 0]; sd.value = GEN.seed; genKeep(); }, '', L('genNewTip'), 'gen.new'); nb.id = 'b_gennew';
+  const nb = button('⚂ ' + L('genNew'), () => { GEN.seed = 1 + Math.floor(Math.random() * 99999); GEN.tseed = [0, 0, 0, 0]; sd.value = GEN.seed; genKeep(); }, '', L('genNewTip'), 'gen.new'); nb.id = 'b_gennew';
   const gb = button(L('genGo'), genRun(() => genGo()), 'pri', L('genGoTip'), 'gen.go'); gb.id = 'b_gen'; gb.disabled = !GEN.which.length;
   go.append(nb, GEN.playB, gb, el('span', 'dim', L('genSeed')), sd, GEN.bpmS = el('span', 'dim', genBpm(GENRES[GEN.g], GEN.seed) + ' BPM'), GEN.undoB);
   c.appendChild(go); drawGenUndo(); requestAnimationFrame(drawGenRolls); genKept();
