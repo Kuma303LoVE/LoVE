@@ -87,8 +87,8 @@ jobs:
           path: release
       - id: pages
         uses: actions/deploy-pages@v4
-      - name: The release
+      - name: The release (left as it is when it is already out: the site alone is put online again)
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.build.outputs.version }}
-        run: gh release create "$V" release/* --target "$GITHUB_SHA" --title "LoVE $V" --notes-file "docs/releases/$V.md"
+        run: gh release view "$V" >/dev/null 2>&1 || gh release create "$V" release/* --target "$GITHUB_SHA" --title "LoVE $V" --notes-file "docs/releases/$V.md"
