@@ -1,0 +1,92 @@
+name: publish
+# The web site (GitHub Pages) and the release, built from this commit. Started by hand only, with the SHA-256 of the
+# .fwsc that was tried on a real FM-1: another file than that one stops everything. "online" off: built and checked, nothing goes out.
+on:
+  workflow_dispatch:
+    inputs:
+      sha256:
+        description: SHA-256 of the .fwsc tried on the FM-1
+        required: true
+      online:
+        description: Put the site and the release online
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tools
+        run: |
+          pip install numpy pillow markdown
+          sudo apt-get update -q && sudo apt-get install -yq poppler-utils
+          npm install --no-save playwright && npx playwright install --with-deps chromium
+      - name: The pi32v2 LLVM toolchain (pi32v2-23.1.5-2)
+        run: |
+          curl -fLo toolchain.tar.xz https://github.com/jvitkauskas/pi32v2-llvm/releases/download/pi32v2-23.1.5-2/pi32v2-llvm-23.1.5-2-linux-x64.tar.xz
+          echo 'cb896562418a2be93edb9bac26af4bc81a106a32974002a78e6b9fc203c93990  toolchain.tar.xz' | sha256sum -c
+          mkdir toolchain && tar -xJf toolchain.tar.xz -C toolchain --strip-components=1
+      - name: The firmware, the installer page and the editor
+        run: EDITOR_E2E=0 INSTALLER_E2E=0 sh fw/build.sh toolchain/bin
+      - name: The very file that was tried
+        env:
+          SHA: ${{ inputs.sha256 }}
+        run: echo "$SHA  build/fw/LoVE.fwsc" | sha256sum -c
+      - name: Its version, and its notes
+        id: v
+        run: |
+          v=$(sed -n 's/^#define VERSION "\([^"]*\)".*/\1/p' fw/main.c | tr 'A-Z ' 'a-z-'); test -n "$v"
+          test -f "docs/releases/$v.md"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: The manual, the sheets, the site
+        run: |
+          python3 docs/manual/build.py && python3 docs/manual/midi.py && python3 docs/manual/sheets.py --pdf
+          python3 tools/mksite.py site-out --manual build/manual/LoVE-manual-EN-*.pdf
+          python3 tools/leakcheck.py site-out
+      - name: The release's files
+        env:
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          mkdir release && cp site-out/*.fwsc site-out/*.pdf release/
+          cp web/editor.html "release/LoVE-editor-$V.html"
+          cp build/manual/LoVE-MIDI-map-EN.pdf "release/LoVE-MIDI-map-$V.pdf"
+          (cd controllers/minilab3 && zip -qX "$GITHUB_WORKSPACE/release/LoVE-MiniLab3-$V.zip" *.minilab3)
+          (cd release && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site-out
+  online:
+    if: inputs.online
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - id: pages
+        uses: actions/deploy-pages@v4
+      - name: The release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.build.outputs.version }}
+        run: gh release create "$V" release/* --target "$GITHUB_SHA" --title "LoVE $V" --notes-file "docs/releases/$V.md"

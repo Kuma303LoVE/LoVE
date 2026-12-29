@@ -17,6 +17,8 @@ jobs:
           mkdir toolchain && tar -xJf toolchain.tar.xz -C toolchain --strip-components=1
       - name: The firmware, the installer page and the editor
         run: EDITOR_E2E=0 INSTALLER_E2E=0 sh fw/build.sh toolchain/bin
+      - name: The .fwsc's SHA-256
+        run: echo "::notice title=LoVE.fwsc::$(sha256sum build/fw/LoVE.fwsc | cut -d' ' -f1)"
       - uses: actions/upload-artifact@v4
         with:
           name: firmware
@@ -24,4 +26,5 @@ jobs:
             build/fw/installer-fm1.html
             build/fw/editor-love.html
             build/fw/fw.area
+            build/fw/LoVE.fwsc
             build/fw/stack.txt
