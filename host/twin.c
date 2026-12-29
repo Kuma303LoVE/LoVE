@@ -645,7 +645,7 @@ static void fill_max(void)
     for (int t = 0; t < NTRK; t++) for (int i = 0; i < SEQ_NPAT; i++) {
         seq_pat *pt = &Q.t[t].pat[i];
         pt->steps = SEQ_MAXSTEPS; uint32_t tick = 0;
-        int full = i < 8 && seq_room(&Q, pt, SEQ_PATEV, SEQ_LOCKS);   /* (the pool holds 8 full patterns a track) */
+        int full = i < 8 && seq_room(&Q, pt, SEQ_PATEV, SEQ_POOLLK / 32);   /* (the pool holds 8 full patterns a track) */
         for (int e = 0; full && e < SEQ_PATEV; e++) {
             seq_ev *v = &pt->ev[e];
             tick += tw_rnd() % 95u; if (tick > (uint32_t)SEQ_MAXSTEPS * SEQ_TPS - 1u) tick = (uint32_t)SEQ_MAXSTEPS * SEQ_TPS - 1u;
@@ -653,7 +653,7 @@ static void fill_max(void)
             v->cond = (uint8_t)(tw_rnd() % 3u ? SEQ_ALWAYS : SEQ_CHANCE + 1u + tw_rnd() % 9u); v->ratchet = (uint8_t)((1u + tw_rnd() % 4u) | (tw_rnd() % 4u == 0 ? 0x10u : 0u));
         }
         pt->n = full ? SEQ_PATEV : 0;
-        pt->nlock = full ? SEQ_LOCKS : 0;
+        pt->nlock = full ? SEQ_POOLLK / 32 : 0;
         for (int l = 0; l < pt->nlock; l++) { pt->lk[l].step = (uint8_t)(l * 4); pt->lk[l].param = (uint8_t)(tw_rnd() % 48u); pt->lk[l].value = (uint8_t)tw_rnd(); }
         float own[GB_NPARAM]; for (int k = 0; k < GB_NPARAM; k++) own[k] = (float)(tw_rnd() % 256u) / 255.0f;
         if (i != Q.t[t].cur) ps_take(&PS, t, i, &S.trk[t].patch, own, is_drum(t) ? KT_BASE : -1);   /* (PULSE: always on a kit) */
@@ -1785,7 +1785,7 @@ static void sc_editor2(void)
     raw[0] = HS_ACCEL; raw[1] = 0; EXPECT(tw_ed(ED_HOME, raw, 2, rep, &rn, 2000) == ED_HOME && hs[HS_ACCEL] == 0 && rep[HS_ACCEL] == 0, "HOME");
     raw[0] = 41; raw[1] = 4; tw_ed(ED_HOME, raw, 2, rep, &rn, 2000); EXPECT(dly_div == 4, "HOME: the delay's division");
     { static const uint8_t to[3][2] = { { 69, 99 }, { 70, 1 }, { 71, 10 } }; for (int i = 0; i < 3; i++) { memcpy(raw, to[i], 2); tw_ed(ED_HOME, raw, 2, rep, &rn, 2000); } }
-    EXPECT(rep[rn - 3] == 95 && rep[rn - 2] == 1 && rep[rn - 1] == 30 && S.dly_pp, "HOME: the delay's FDBK %d, PING %d, the reverb's SIZE %d, not as far as their knobs go (95, 1, 30)", rep[rn - 3], rep[rn - 2], rep[rn - 1]);
+    EXPECT(rep[rn - 5] == 95 && rep[rn - 4] == 1 && rep[rn - 3] == 30 && S.dly_pp, "HOME: the delay's FDBK %d, PING %d, the reverb's SIZE %d, not as far as their knobs go (95, 1, 30)", rep[rn - 5], rep[rn - 4], rep[rn - 3]);
     /* a PULSE cell's LEVEL, after its engine's knobs */
     raw[0] = 19; raw[1] = 3; raw[2] = GB_DK_N; raw[3] = (uint8_t)-7; { const uint8_t *x = rep + 1 + 45 + 22 * NTRK + 26 + 17 + 8 * GB_DK_N;
         EXPECT(tw_ed(ED_LIVE, raw, 4, rep, &rn, 2000) == ED_LIVE && x + 8 == rep + rn && !memcmp(x, "LEVEL", 6) && (int8_t)x[6] == -7 && x[7] == GB_DLEV_MAX && gb_dlev(S.trk[3].patch.ddec[3]) == -7, "LIVE: a cell's LEVEL: '%.6s' %d", x, (int8_t)x[6]); }
@@ -3452,7 +3452,7 @@ static void sc_groove(void)
     /* HOME's LEVEL recorded too */
     tap(B_HOME); wait_ms(100); tap(B_PLAY); wait_ms(100); tap(B_REC); wait_ms(200);
     turn(ENC_KNOB1, -5); wait_ms(200);
-    { const seq_pat *pp = &Q.t[1].pat[Q.t[1].cur]; int lv = 0; for (int i = 0; i < pp->nlock; i++) if (pp->lk[i].param == SEQ_LK_LEVEL) lv++;
+    { const seq_pat *pp = &Q.t[1].pat[Q.t[1].cur]; int lv = 0; for (int i = 0; i < pp->nlock; i++) if ((pp->lk[i].param & ~SEQ_LK_MOVE) == SEQ_LK_LEVEL) lv++;
       EXPECT(lv >= 1, "HOME LEVEL turned while recording: no LEVEL lock"); }
     tap(B_REC); tap(B_PLAY); wait_ms(200);
     /* the faders: the first message tells the place, then the level goes with the hand over the way left, no jump */
@@ -4280,6 +4280,57 @@ static void sc_omniglissb(void) { boot_wait(); new_project(0); wait_ms(1500); tu
     om_set(OMV_HOLD, 0); gl_linked(2);
     /* the clip, its chords cut short (GATE 50): struck */
     Q.t[1].gate = 50; while (Q.tick < 16 * SEQ_BAR + 100) wait_ms(1); { int h0 = S.vis_hit[1], c0 = om_root * 16 + om_type, n = 0; for (int i = 0; i < 9000; i++) { wait_ms(1); int c = om_root * 16 + om_type; n += c != c0; c0 = c; } EXPECT(n >= 3 && S.vis_hit[1] - h0 >= 4 * n, "LEGATO, the clip's chords let go: %d of them, %d notes struck", n, S.vis_hit[1] - h0); } tap(B_PLAY); }
+/* a take: what it writes (WRITE), over what was there (PASS); the knobs' motion holds from a point to the next, a controller's too; a chord's
+ * GLISS stays in its clip; OMNI: a chord in the place of another, no echo of its own notes, ACID written as heard */
+static int rm_n(int t, int note) { const seq_pat *p = &Q.t[t].pat[Q.t[t].cur]; int n = 0; for (int i = 0; i < p->n; i++) n += note < 0 || p->ev[i].note == note; return n; }
+static void rm_to(uint32_t at) { while (Q.playing && Q.tick < at) wait_ms(1); }
+static void rm_take(int t) { if (Q.playing) tap(B_PLAY); wait_ms(100); trk = t; tap(B_REC); wait_ms(100); if (!Q.playing) tap(B_PLAY); wait_ms(20); EXPECT(Q.recording && Q.rec_trk == t, "no take on %d", t + 1); }
+static void sc_recmodes(void)
+{
+    boot_wait(); new_project(0); wait_ms(300); rec_mode = 1; seq_set_bpm(&Q, 120.0f);
+    /* REC held + KNOB 1, 2: WRITE, PASS; REC itself not touched */
+    keydown(26); keyup(26); wait_ms(300); press(B_REC); wait_ms(60); turn(ENC_KNOB1, 1); EXPECT(rec_wr == RW_NOTES, "REC + KNOB 1: WRITE %d", rec_wr); turn(ENC_KNOB2, 1); EXPECT(Q.rec_pass == SEQ_REPLACE, "REC + KNOB 2: PASS %d", Q.rec_pass);
+    wait_ms(2500); release(B_REC); wait_ms(100); EXPECT(!recording_armed && !Q.recording, "REC held + a knob: armed"); rec_wr = RW_ALL;
+    /* REPLACE: a loop after what is played, nothing else is left; ONCE: REC goes off by itself */
+    for (int i = 0; i < 16; i += 2) seq_step_toggle(&Q, 2, i, 40, 100);
+    rm_take(2); rm_to(4 * SEQ_TPS); keydown(3); int nt = key_notes[3][0]; wait_ms(60); keyup(3); rm_to(2 * SEQ_BAR + SEQ_BAR / 2);
+    EXPECT(rm_n(2, 40) == 0 && rm_n(2, nt) == 1, "REPLACE: %d of the old notes, %d of the new", rm_n(2, 40), rm_n(2, nt));
+    tap(B_REC); Q.rec_pass = SEQ_ONCE; wait_ms(100); rm_take(2); rm_to(2 * SEQ_TPS); keydown(5); wait_ms(60); keyup(5); rm_to(SEQ_BAR + SEQ_TPS); EXPECT(Q.recording, "ONCE: off too soon"); rm_to(SEQ_BAR + 3 * SEQ_TPS); EXPECT(!Q.recording && Q.playing, "ONCE: still on"); Q.rec_pass = SEQ_OVER;
+    /* a key still down at REC off: written */
+    seq_clear(&Q, 2); rm_take(2); rm_to(4 * SEQ_TPS); keydown(4); rm_to(8 * SEQ_TPS); tap(B_REC); wait_ms(60); { const seq_pat *p = &Q.t[2].pat[Q.t[2].cur]; EXPECT(p->n == 1 && p->ev[0].len > 3 * SEQ_TPS && p->ev[0].len < 6 * SEQ_TPS, "a key held at REC off: %d notes, %d long", p->n, p->n ? p->ev[0].len : 0); } keyup(4);
+    /* a note played early, QUANT on: not heard twice */
+    seq_clear(&Q, 3); Q.t[3].quant = 100; rm_take(3); rm_to(4 * SEQ_TPS - 30); { int h0 = S.vis_hit[3]; keydown(0); wait_ms(5); keyup(0); rm_to(5 * SEQ_TPS); EXPECT(S.vis_hit[3] - h0 == 1 && rm_n(3, -1) == 1, "early, QUANT: struck %d times, %d notes", S.vis_hit[3] - h0, rm_n(3, -1)); }
+    tap(B_REC); tap(B_PLAY); wait_ms(200);
+    /* WRITE: NOTES no knob, MOTION no note; the motion holds between its points, from the value before at the loop's start; a controller's too */
+    seq_clear(&Q, 2); trk = 2; tap(B_EDIT); wait_ms(100); const seq_pat *p = &Q.t[2].pat[Q.t[2].cur];
+    rec_wr = RW_NOTES; rm_take(2); midi_send(0xB2, 74, 20); keydown(3); wait_ms(100); keyup(3); wait_ms(50); EXPECT(p->n == 1 && !p->nlock, "NOTES: %d notes, %d locks", p->n, p->nlock); tap(B_REC); wait_ms(100);
+    int cut = gb_edesc[ENG_ACID].cut; seq_clear(&Q, 2); rec_wr = RW_MOTION; rm_take(2); rm_to(4 * SEQ_TPS + 20); midi_send(0xB2, 74, 100); keydown(3); wait_ms(100); keyup(3); rm_to(8 * SEQ_TPS + 20); midi_send(0xB2, 74, 60); wait_ms(50);
+    EXPECT(!p->n && p->nlock == 3, "MOTION: %d notes, %d points", p->n, p->nlock); tap(B_REC);
+    for (int st = 1; st < 16; st += 3) { rm_to(2 * SEQ_BAR + (uint32_t)st * SEQ_TPS + 40); int v = gb_iv(S.trk[2].patch.p[cut], 0, 127), w = st < 4 ? 20 : st < 8 ? 100 : 60; EXPECT(abs(v - w) <= 1, "the motion, step %d: %d, not %d", st + 1, v, w); }
+    /* the hand over it, REC off: till PLAY */
+    midi_send(0xB2, 74, 90); rm_to(3 * SEQ_BAR + 6 * SEQ_TPS); EXPECT(abs(gb_iv(S.trk[2].patch.p[cut], 0, 127) - 90) <= 1 && p->nlock == 3, "the hand over the motion: %d", gb_iv(S.trk[2].patch.p[cut], 0, 127));
+    tap(B_PLAY); wait_ms(100); tap(B_PLAY); wait_ms(100); rm_to(6 * SEQ_TPS); EXPECT(abs(gb_iv(S.trk[2].patch.p[cut], 0, 127) - 100) <= 1, "PLAY: the motion not back"); tap(B_PLAY); wait_ms(100); check_project_roundtrip("motion"); rec_wr = RW_ALL;
+    /* OMNI: GLISS in the clip, whatever is chosen since; a chord over another takes its place, the next keeps its own GLISS */
+    seq_clear(&Q, 2); trk = 1; harm[1].scale = 1; wait_ms(100); sel_oct(1); om_set(OMV_ACID, 0); om_set(OMV_HOLD, 0); om_set(OMV_GLISS, OG_SLOW); p = &Q.t[1].pat[Q.t[1].cur];
+    rm_take(1); rm_to(20); keydown(1); rm_to(7 * SEQ_TPS); keyup(1); rm_to(8 * SEQ_TPS); keydown(3); rm_to(15 * SEQ_TPS); keyup(3); tap(B_REC); wait_ms(50); int nl = p->nlock;
+    EXPECT(p->n == 8 && nl == 5 && seq_move_get(p, 9, SEQ_LK_GLISS, 0) == OG_SLOW, "GLISS in the clip: %d notes, %d points", p->n, nl);
+    tap(B_PLAY); wait_ms(100); om_set(OMV_GLISS, OG_RISE); EXPECT(seq_move_get(p, 0, SEQ_LK_GLISS, 0) == OG_SLOW, "GLISS chosen stopped: the clip's changed"); tap(B_PLAY); rm_to(SEQ_BAR + 2 * SEQ_TPS); EXPECT(gl_in && om[OMV_GLISS] == OG_SLOW && om_yours()[OMV_GLISS] == OG_RISE, "the clip's GLISS: %d", om[OMV_GLISS]);
+    { uint32_t s0 = state_sig(); rm_to(SEQ_BAR + 12 * SEQ_TPS); EXPECT(s0 == state_sig(), "the clip's GLISS shows the project unsaved"); }
+    int old = p->ev[0].note; rm_take(1); rm_to(30); keydown(5); EXPECT(!gl_in && om[OMV_GLISS] == OG_RISE, "by hand: not yours"); rm_to(6 * SEQ_TPS); keyup(5); wait_ms(60); tap(B_REC); wait_ms(50);
+    { int c = 0, o = 0; for (int i = 0; i < p->n; i++) if (p->ev[i].tick < 4 * SEQ_TPS) { c++; o += p->ev[i].note == old; } EXPECT(p->n == 8 && c == 4 && !o, "a chord over another: %d notes, %d on the beat, %d old", p->n, c, o); }
+    EXPECT(seq_move_get(p, 3, SEQ_LK_GLISS, 0) == OG_RISE && seq_move_get(p, 8, SEQ_LK_GLISS, 0) == OG_SLOW, "each its GLISS: %d, %d", seq_move_get(p, 3, SEQ_LK_GLISS, 0), seq_move_get(p, 8, SEQ_LK_GLISS, 0)); tap(B_PLAY); wait_ms(100); EXPECT(om[OMV_GLISS] == OG_RISE, "STOP: yours not back"); check_project_roundtrip("GLISS in a clip");
+    /* CHORDS: the white keys only heard */
+    seq_clear(&Q, 1); om_set(OMV_GLISS, 0); rec_wr = RW_CHORDS; rm_take(1); rm_to(20); keydown(1); keydown(white_key[4]); rm_to(4 * SEQ_TPS); keyup(white_key[4]); keyup(1); rm_to(8 * SEQ_TPS); tap(B_REC); EXPECT(p->n == 4 && !p->nlock, "CHORDS: %d notes, %d locks", p->n, p->nlock); rec_wr = RW_ALL; tap(B_PLAY); wait_ms(800);
+    /* ACID over the clip's chord: played back as it was played */
+    seq_clear(&Q, 1); om_set(OMV_HOLD, 1); om_set(OMV_ACID, 1); tapkey(5); wait_ms(100); { int any = 0; for (int i = 0; i < 12; i++) any |= om_sh[i]; EXPECT(any, "ACID does not follow (root %d)", om_root); } seq_clear(&Q, 2);
+    rm_take(2); rm_to(2 * SEQ_TPS); { int k3 = white_key[3]; keydown(k3); int n = key_notes[k3][0]; wait_ms(100); keyup(k3); wait_ms(30); tap(B_REC); const seq_pat *a = &Q.t[2].pat[Q.t[2].cur]; int g = a->n ? a->ev[0].note + om_sh[a->ev[0].note % 12] : -1; EXPECT(a->n == 1 && g == n, "ACID over OMNI: played %d, back %d", n, g); } tap(B_PLAY); om_stop(); om_set(OMV_HOLD, 0); wait_ms(800);
+    /* OMNI's notes sent, and sent back by the computer: one chord, not chords of chords */
+    MC.out = MIDI_OUT_SEQ; static uint8_t pk[4096][4]; tw_usb_take_out(pk, 4096); midi_send(0x91, 54, 100); int out = 0;
+    for (int i = 0; i < 40; i++) { wait_ms(10); uint32_t n = tw_usb_take_out(pk, 4096); for (uint32_t j = 0; j < n; j++) if ((pk[j][1] & 0xE0) == 0x80) { out++; tw_usb_put_in(pk[j]); } }
+    EXPECT(out == 4 && low_voices() == 4, "echo: %d notes sent, %d voices", out, low_voices()); midi_send(0x81, 54, 0);
+    for (int i = 0; i < 40; i++) { wait_ms(10); uint32_t n = tw_usb_take_out(pk, 4096); for (uint32_t j = 0; j < n; j++) if ((pk[j][1] & 0xE0) == 0x80) { out++; tw_usb_put_in(pk[j]); } }
+    EXPECT(out == 8 && !om_heard(), "echo, let go: %d messages, %d held", out, om_heard());
+}
 static void sc_omnigliss(void)
 {
     static const char *const SND[OG_N] = { 0, "PROPHET600", "WARM STG", "WARM STG", "STRINGS 1", "DIGI PAD", "PROPHET600", "WARM STG", "WARM STG", "STRINGS 1", "SAWS PAD1B", "PROPHET600", "RHODOS", "SAWS PAD1B", "STRG ENS 1", "SYN-ORCH", "ANALOG PAD" };
@@ -4556,7 +4607,7 @@ static void sc_midimap(void)
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "midimap", sc_midimap }, { "halosound", sc_halosound }, { "kitclip", sc_kitclip }, { "dustslot", sc_dustslot }, { "levels", sc_levels }, { "pagetrk", sc_pagetrk }, { "omnistrum", sc_omnistrum }, { "strumhear", sc_strumhear }, { "pagesafe", sc_pagesafe }, { "asks", sc_asks }, { "values", sc_values },
-    { "omni", sc_omni }, { "omnisplit", sc_omnisplit }, { "omniauto", sc_omniauto }, { "omniharp", sc_omniharp }, { "harphear", sc_harphear }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear }, { "omnigliss", sc_omnigliss }, { "omniglissa", sc_omniglissa }, { "omniglissb", sc_omniglissb },
+    { "omni", sc_omni }, { "omnisplit", sc_omnisplit }, { "omniauto", sc_omniauto }, { "omniharp", sc_omniharp }, { "harphear", sc_harphear }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear }, { "omnigliss", sc_omnigliss }, { "recmodes", sc_recmodes }, { "omniglissa", sc_omniglissa }, { "omniglissb", sc_omniglissb },
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },

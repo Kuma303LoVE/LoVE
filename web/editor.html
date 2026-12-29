@@ -491,7 +491,7 @@ async function retryBusy(fn, tries = 40) {
     const busy = (/busy/i.test(e.message) || e.message === L('err')[2]), gone = e.message === L('timeout') && out && lost++ < 2;
     if (i >= tries || !(busy || gone)) throw e; await sleep(gone ? 600 : 250); } }
 }
-/* a pattern: its notes (tick, len, note, vel, cond, ratchet), its locks */
+/* a pattern: its notes (tick, len, note, vel, cond, ratchet), its locks (mo 1: a point of its motion, held up to the value's next one) */
 async function patRead(t, pt = 255) {
   const P = { t, pt, steps: 16, bpm: 120, notes: [], locks: [] }; let first = 0, total = 1;
   while (first < total) {
@@ -499,7 +499,7 @@ async function patRead(t, pt = 255) {
     P.pt = b[1]; P.steps = u16(b, 2); P.bpm = u16(b, 4) || P.bpm; total = u16(b, 6); const cnt = b[10];
     for (let i = 0; i < cnt; i++, o += 8) P.notes.push({ at: u16(b, o), len: u16(b, o + 2), note: b[o + 4], vel: b[o + 5], cond: b[o + 6], rat: b[o + 7] });
     first += cnt;
-    if (first >= total) for (let i = b[o++] || 0; i > 0; i--, o += 3) P.locks.push({ step: b[o], param: b[o + 1], value: b[o + 2] });
+    if (first >= total) for (let i = b[o++] || 0; i > 0; i--, o += 3) P.locks.push({ step: b[o], param: b[o + 1] & 127, value: b[o + 2], mo: b[o + 1] >> 7 });
     if (!cnt) break;
   }
   return P;
@@ -513,12 +513,18 @@ async function patWrite(t, pt, steps, notes) {
   } while (i < ns.length);
   return tot;
 }
+const LOCKS_MAX = 64;                                   /* a pattern's room (seq/seq.h SEQ_LOCKS) */
 async function locksWrite(t, pt, locks) {
-  const raw = [t, pt, Math.min(32, locks.length)]; for (const l of locks.slice(0, 32)) raw.push(l.step, l.param, l.value);
+  const raw = [t, pt, Math.min(LOCKS_MAX, locks.length)]; for (const l of locks.slice(0, LOCKS_MAX)) raw.push(l.step, l.param | (l.mo ? 128 : 0), l.value);
   return ask(ED.LOCKS, raw);
 }
 const SEQ_SLIDE = 0x10, SEQ_ACCENT = 0x20;
-const LK_MIX = ['LEVEL', 'PAN', 'CHORUS', 'DELAY', 'REVERB', 'FILTER', 'LO CUT'];   /* locks 48..54 (fw/main.c LK_NAME) */
+const LK_MIX = ['LEVEL', 'PAN', 'CHORUS', 'DELAY', 'REVERB', 'FILTER', 'LO CUT',   /* locks 48..54 (fw/main.c LK_NAME) */
+  'GLISS', 'GLISS RATE', 'GLISS NOTCH', 'GLISS SPREAD', 'GLISS MODE'];                       /* 55..59: OMNI's, written with its chords; their values as they are */
+const LK_GLISS = 55, GLISS_VALS = [
+  ['OFF', 'SLIDE', 'SLOW', 'SLOWER', 'XSLOW', '1 BY 1', 'CROSS', 'CO+DI', 'GATHER', 'BLOOM', 'DIVE', 'STEPS', 'SCOOP', 'RISE', 'FALL', 'OPEN', 'MEET'],
+  ['1/32', '16T', '1/16', '8T', '1/8', '4T', '1/4', '1/2', '1BAR', '2BAR', '4BAR'], ['OFF', '2', '3', '4'], ['-4', '-3', '-2', '-1', '0', '+1', '+2', '+3', '+4'], ['LINK', 'STRIKE', 'LEGATO']];
+const lockMax = k => k < LK_GLISS ? 255 : GLISS_VALS[k - LK_GLISS].length - 1;
 /* ---------------------------------------------------------------- the values as the FM-1 writes them. Every one of them, of each engine, is held
  * against the firmware's own words: tests/values_test.js */
 const pct7 = v => Math.floor((v * 100 + 63) / 127);     /* a value kept 0..127, as a percent */
@@ -576,6 +582,7 @@ function valText(s, k, x) {
 }
 /* a step's lock (0..255) on value k, or on the mix */
 function lockText(s, k, v) {
+  if (k >= LK_GLISS) return GLISS_VALS[k - LK_GLISS][v] || String(v);
   const x = v / 255;
   if (k < 48) { const d = s.d.p[k]; return valText(s, k, Math.floor(d.min + x * (d.max - d.min) + 0.5)); }
   return k === 49 ? panText(x) : k === 53 ? filtText(2 * x - 1) : String(Math.floor(x * 100 + 0.5));
@@ -1491,7 +1498,7 @@ function drawSeqTools() {
   const ln = select([[24, '1/64'], [48, '1/32'], [96, '1/16'], [192, '1/8'], [384, '1/4'], [768, '1/2'], [1536, '1']], R.len, v => R.len = +v);
   const vl = el('input', 'num'); vl.type = 'number'; vl.min = 1; vl.max = 127; vl.value = R.vel; vl.onchange = () => R.vel = clamp(+vl.value || 100, 1, 127);
   const nl = {}; if (R.P) for (const l of R.P.locks) nl[l.param] = (nl[l.param] || 0) + 1;   /* MOTION REC: what was recorded, by value */
-  const lockItems = [...LK_MIX.map((n, i) => [48 + i, n])];
+  const lockItems = LK_MIX.map((n, i) => [48 + i, n]).filter(i => i[0] < LK_GLISS || R.t === 1);
   if (R.s) R.s.d.p.forEach((p, k) => { const g = groupOf(R.s, k); if (p.name && p.max > p.min && g >= 0) lockItems.push([k, (g ? L('g')[g].toUpperCase() + ' ' : '') + lockName(k)]); });   /* (three have a RATE: which) */
   for (const it of lockItems) if (nl[it[0]]) it[1] = '● ' + it[1] + ' · ' + nl[it[0]];
   const lk = select(lockItems, R.lockP, v => { R.lockP = +v; drawRoll(); });
@@ -1516,7 +1523,7 @@ function drawSeqTools() {
     button(L('right'), ed(() => { const T2 = R.P.steps * 96; for (const n of S()) n.at = (n.at + 96) % T2; if (!R.sel.size) for (const l of R.P.locks) l.step = (l.step + 1) % R.P.steps; }, true), 'sm'),
     ...(drumT() ? [] : [button(L('tDn'), ed(() => { for (const n of S()) n.note = clamp(n.note - 1, 0, 127); }), 'sm'), button(L('tUp'), ed(() => { for (const n of S()) n.note = clamp(n.note + 1, 0, 127); }), 'sm'),
       button(L('oDn'), ed(() => { for (const n of S()) n.note = clamp(n.note - 12, 0, 127); }), 'sm'), button(L('oUp'), ed(() => { for (const n of S()) n.note = clamp(n.note + 12, 0, 127); }), 'sm')]),
-    button(L('double'), ed(() => { const s0 = R.P.steps; if (s0 * 2 > 128) return; R.P.steps = s0 * 2; R.P.notes.push(...R.P.notes.map(n => ({ ...n, at: n.at + s0 * 96 }))); R.P.locks.push(...R.P.locks.map(l => ({ ...l, step: l.step + s0 }))); R.P.notes = R.P.notes.slice(0, 128); R.P.locks = R.P.locks.slice(0, 32); }, true), 'sm'),
+    button(L('double'), ed(() => { const s0 = R.P.steps; if (s0 * 2 > 128) return; R.P.steps = s0 * 2; R.P.notes.push(...R.P.notes.map(n => ({ ...n, at: n.at + s0 * 96 }))); R.P.locks.push(...R.P.locks.map(l => ({ ...l, step: l.step + s0 }))); R.P.notes = R.P.notes.slice(0, 128); R.P.locks = R.P.locks.slice(0, LOCKS_MAX); }, true), 'sm'),
     button(L('quant'), ed(() => { const g = Math.max(24, R.grid); for (const n of S()) n.at = Math.min(R.P.steps * 96 - g, Math.round(n.at / g) * g); }), 'sm'),
     button(L('human'), ed(() => { for (const n of S()) { n.vel = clamp(n.vel + Math.round((Math.random() - 0.5) * 24), 1, 127); n.at = clamp(n.at + Math.round((Math.random() - 0.5) * 8), 0, R.P.steps * 96 - 1); } }), 'sm'));
   T.append(row, row2);
@@ -1566,10 +1573,12 @@ function drawRoll() {
   /* the locks of the value chosen */
   g.fillStyle = T.tile; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
   g.fillStyle = T.second; g.fillText(lockName(R.lockP).slice(0, 8), 4, G.ky + 14);
-  g.fillText(R.P.locks.length + '/32', 4, G.ky + KH - 6);   /* (the pattern's room: 32 locks) */
+  g.fillText(R.P.locks.length + '/' + LOCKS_MAX, 4, G.ky + KH - 6);
   for (let s = 0; s < steps; s++) { g.fillStyle = T.line; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
+  const pts = R.P.locks.filter(l => l.param === R.lockP && l.mo && l.step < steps).sort((a, b) => a.step - b.step); g.fillStyle = col + '44';   /* the motion: each point held up to the next, round the loop */
+  for (let s = 0; s < steps && pts.length; s++) { const l = pts.filter(p => p.step <= s).pop() || pts[pts.length - 1], h = Math.max(2, l.value / lockMax(l.param) * (KH - 4)); g.fillRect(X0 + s * G.sw + 2, G.ky + KH - h, G.sw - 4, h); }
   for (const l of R.P.locks) if (l.param === R.lockP) {
-    const h = l.value / 255 * (KH - 4), x = X0 + l.step * G.sw; g.fillStyle = col; g.fillRect(x + 2, G.ky + KH - h, G.sw - 4, h);
+    const h = l.value / lockMax(l.param) * (KH - 4), x = X0 + l.step * G.sw; g.fillStyle = col; g.fillRect(x + 2, G.ky + KH - h, G.sw - 4, h);
     if (G.sw >= 22) { const t = lockVal(l.param, l.value); g.fillStyle = T.value; g.fillText(t.slice(0, 6), x + 3, Math.max(G.ky + 11, G.ky + KH - h - 3)); }
   }
   const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = col + '66';
@@ -1706,7 +1715,7 @@ function rollKey(ev) {
   if (mod && (k === 'x' || k === 'X')) { if (selCopy()) ed(() => { R.P.notes = R.P.notes.filter(n => !R.sel.has(n)); R.sel.clear(); }); return; }
   if (mod && (k === 'v' || k === 'V')) { if (R.nclip) ed(() => selPaste(R.ins)); return; }
   if (mod && (k === 'd' || k === 'D')) { if (S.length && selCopy()) ed(() => selPaste(Math.min(...S.map(n => n.at)) + R.nclip.span));
-    else { const s0 = R.P.steps; if (s0 * 2 <= 128) ed(() => { R.P.steps = s0 * 2; R.P.notes.push(...R.P.notes.map(n => ({ ...n, at: n.at + s0 * 96 }))); R.P.locks.push(...R.P.locks.map(l => ({ ...l, step: l.step + s0 }))); R.P.notes = R.P.notes.slice(0, 128); R.P.locks = R.P.locks.slice(0, 32); drawSeqTools(); }, true); else ev.preventDefault(); } return; }
+    else { const s0 = R.P.steps; if (s0 * 2 <= 128) ed(() => { R.P.steps = s0 * 2; R.P.notes.push(...R.P.notes.map(n => ({ ...n, at: n.at + s0 * 96 }))); R.P.locks.push(...R.P.locks.map(l => ({ ...l, step: l.step + s0 }))); R.P.notes = R.P.notes.slice(0, 128); R.P.locks = R.P.locks.slice(0, LOCKS_MAX); drawSeqTools(); }, true); else ev.preventDefault(); } return; }
   if (mod && (k === 'u' || k === 'U')) { ed(() => { const g = Math.max(24, R.grid); for (const n of (S.length ? S : R.P.notes)) n.at = Math.min(R.P.steps * 96 - g, Math.round(n.at / g) * g); R.P.notes.sort((a, b) => a.at - b.at); }); return; }
   if (!S.length || !/^Arrow/.test(k) || mod) return;
   const T = R.P.steps * 96, g = gridT();
@@ -1725,7 +1734,7 @@ function velAt(x, y, G) {
 }
 /* the pattern shown read again: what the FM-1 wrote in it since (REC, MOTION REC, its keys), what is selected kept.
  * Nothing moves when it is the same; a touch here meanwhile wins */
-const patSame = (a, b) => { const s = p => JSON.stringify([p.steps, p.notes.map(n => [n.at, n.note, n.len, n.vel, n.cond || 0, n.rat || 1].join()).sort(), p.locks.map(l => [l.step, l.param, l.value].join()).sort()]); return s(a) === s(b); };
+const patSame = (a, b) => { const s = p => JSON.stringify([p.steps, p.notes.map(n => [n.at, n.note, n.len, n.vel, n.cond || 0, n.rat || 1].join()).sort(), p.locks.map(l => [l.step, l.param, l.value, l.mo || 0].join()).sort()]); return s(a) === s(b); };
 async function rollPeek() {
   const Q = R.P, ed = R.ed; if (!Q || !info || R.drag || rollDue) return;
   try { await rollWr; const P = await patRead(Q.t, Q.pt); if (R.P !== Q || R.ed !== ed || R.drag || patSame(P, Q)) return;
@@ -1734,10 +1743,10 @@ async function rollPeek() {
 }
 function lockAt(x, y, G) {
   const s = Math.floor((x - X0) / G.sw); if (s < 0 || s >= R.P.steps) return;
-  let v = clamp(Math.round((G.ky + KH - y) / (KH - 4) * 255), 0, 255);
+  let v = clamp(Math.round((G.ky + KH - y) / (KH - 4) * lockMax(R.lockP)), 0, lockMax(R.lockP));
   if (R.lockP === 11 && R.s && R.s.d.name === 'FM6' && Math.round(v * 127 / 255) === 60) v = 122;   /* (HALO: a REL of 60 is the sound's own, not a place) */
   let l = R.P.locks.find(l => l.step === s && l.param === R.lockP);
-  if (!l) { if (R.P.locks.length >= 32) return; l = { step: s, param: R.lockP, value: v }; R.P.locks.push(l); }
+  if (!l) { if (R.P.locks.length >= LOCKS_MAX) return; l = { step: s, param: R.lockP, value: v, mo: R.lockP >= LK_GLISS || R.P.locks.some(l => l.param === R.lockP && l.mo) ? 1 : 0 }; R.P.locks.push(l); }
   l.value = v; drawRoll();
 }
 /* the notes selected: their values */
@@ -2682,7 +2691,7 @@ words({
   calOk: 'calibration: ', learnt: 'MIDI LEARN: ', ccs: ' CC(s) learnt',
   setHelps: { LIGHTS: 'How strong the backlight is.', KEYS: 'Which keys are lit.', NOTES: 'The keys light up when the sequencer plays them.', 'KNOB ACCEL': 'A knob turned fast goes further.',
     'SPEAKER LOWCUT': 'The lows under 55 Hz cut, for the FM-1\'s own speaker. Never on USB.', 'USB AUDIO': 'MASTER: as heard. FULL: at full level, whatever the MASTER knob.', 'USB RATE': 'AUTO: the computer\'s.', 'FILTER RESO': 'The resonance of the tracks\' filters (LO CUT, HI CUT, FILTER).',
-    TRACK: 'Another track chosen while recording: STOP ends the take, KEEP goes on there.', START: 'NOTE: your first note starts the take. COUNT: a bar of clicks first.', 'DRUM PREVIEW': 'A PULSE sound is heard when it is chosen or turned.', MODE: 'On the REC screen, while the project is empty. FREE: your first take gives the tempo. TEMPO: at the tempo set.',
+    TRACK: 'Another track chosen while recording: STOP ends the take, KEEP goes on there.', WRITE: 'What a take writes. NOTES: no knobs. CHORDS: of OMNI, the black keys\' chords alone, without the HARP. MOTION: the knobs alone.', PASS: 'OVER: a take adds to the clip. REPLACE: it takes the place of what was there (on PULSE, sound by sound). ONCE: it ends by itself after one loop.', START: 'NOTE: your first note starts the take. COUNT: a bar of clicks first.', 'DRUM PREVIEW': 'A PULSE sound is heard when it is chosen or turned.', MODE: 'On the REC screen, while the project is empty. FREE: your first take gives the tempo. TEMPO: at the tempo set.',
     IN: 'TRACKS: a channel per track. SEL: all to the track chosen.', OUT: 'KEYS: the FM-1\'s keys. SEQ: the sequencer too.', BEND: 'The pitch bend\'s range, in semitones.',
     'FX CH': 'The channel of the punch-ins.', 'DR MAP': 'The drums\' notes: GM, or PADS (in order from 36).', REMOTE: 'The channel that presses the FM-1\'s buttons.', SYNC: 'INT: the FM-1\'s tempo. EXT: the MIDI clock received.', 'CLOCK OUT': 'The MIDI clock sent by USB, when SYNC is INT.',
     '2ND CORE': 'The second core plays its share of the sound. OFF: for a test.' }
@@ -2726,7 +2735,7 @@ const CHANS = ['OFF', ...[...Array(16)].map((_, k) => k > 9 && k < 15 ? '' : Str
 const MENU = [
   ['PANEL', [['LIGHTS', 1, ['OFF', 'LOW', 'MID', 'HIGH']], ['KEYS', 2, ['OFF', 'C KEYS', 'WHITE', 'ALL']], ['NOTES', 3, OFF_ON], ['KNOB ACCEL', 0, OFF_ON]]],
   ['AUDIO', [['SPEAKER LOWCUT', 4, OFF_ON], ['USB AUDIO', 5, ['MASTER', 'FULL']], ['USB RATE', 6, ['AUTO', '44.1k', '48k']], ['FILTER RESO', 7, ['OFF', ...[...Array(10)].map((_, k) => String(k + 1))]]]],
-  ['REC', [['TRACK', 47, ['STOP', 'KEEP']], ['START', 48, ['NOTE', 'COUNT']], ['DRUM PREVIEW', 8, OFF_ON], ['MODE', 46, ['FREE', 'TEMPO']]]],
+  ['REC', [['TRACK', 47, ['STOP', 'KEEP']], ['WRITE', 72, ['ALL', 'NOTES', 'CHORDS', 'MOTION']], ['PASS', 73, ['OVER', 'REPLACE', 'ONCE']], ['START', 48, ['NOTE', 'COUNT']], ['DRUM PREVIEW', 8, OFF_ON], ['MODE', 46, ['FREE', 'TEMPO']]]],
   ['MIDI', [['IN', 32, ['OFF', 'TRACKS', 'SEL']], ['OUT', 34, ['OFF', 'KEYS', 'SEQ']], ['BEND', 39, ['', ...[...Array(12)].map((_, k) => (k + 1) + ' ST')]]]],
   ['MIDI 2', [['FX CH', 38, CHANS], ['DR MAP', 36, ['GM', 'PADS']], ['REMOTE', 37, CHANS]]],
   ['SYNC', [['SYNC', 33, ['INT', 'EXT']], ['CLOCK OUT', 35, ['OFF', 'USB']]]],

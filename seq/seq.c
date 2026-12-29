@@ -276,7 +276,7 @@ SEQ_COLD void seq_locks_put(seq_t *s, int trk, int pat, const uint8_t *lk, int n
     seq_pat *p = &s->t[trk].pat[pat];
     p->nlock = 0; seq_room(s, p, p->n, n < SEQ_LOCKS ? n : SEQ_LOCKS);
     for (int i = 0; i < n && p->nlock < p->lcap; i++)
-        if (lk[3 * i] < p->steps && lk[3 * i + 1] < SEQ_LK_END) { seq_lock *l = &p->lk[p->nlock++]; l->step = lk[3 * i]; l->param = lk[3 * i + 1]; l->value = lk[3 * i + 2]; }
+        if (lk[3 * i] < p->steps && (lk[3 * i + 1] & ~SEQ_LK_MOVE) < SEQ_LK_END) { seq_lock *l = &p->lk[p->nlock++]; l->step = lk[3 * i]; l->param = lk[3 * i + 1]; l->value = lk[3 * i + 2]; }
 }
 void seq_lock_set(seq_t *s, int trk, int step, int param, int value)
 {
@@ -300,6 +300,35 @@ int seq_lock_get(const seq_t *s, int trk, int step, int param)
     const seq_pat *p = &s->t[trk].pat[s->t[trk].cur];
     for (int i = 0; i < p->nlock; i++) if (p->lk[i].step == step && p->lk[i].param == param) return p->lk[i].value;
     return -1;
+}
+SEQ_COLD int seq_move_get(const seq_pat *p, int step, int param, int *n)
+{
+    int best = 256, v = -1, c = 0;
+    for (int i = 0; i < p->nlock; i++) if (p->lk[i].param == (param | SEQ_LK_MOVE) && p->lk[i].step < p->steps) {
+        int d = (step - p->lk[i].step + p->steps) % p->steps; c++;
+        if (d < best) { best = d; v = p->lk[i].value; }
+    }
+    if (n) *n = c;
+    return v;
+}
+SEQ_COLD int seq_move_put(seq_t *s, int trk, int step, int param, int was, int value, int from)
+{
+    seq_pat *p = cur(s, trk); int n, k = param | SEQ_LK_MOVE, st = p->steps;
+    if (step < 0 || step >= st) return 1;
+    seq_move_get(p, step, param, &n);
+    if (seq_lock_get(s, trk, step, param) >= 0) seq_lock_set(s, trk, step, param, -1);   /* (a lock there: the hand's now) */
+    if (!n && step && was >= 0 && was != value) seq_lock_set(s, trk, 0, k, was);
+    if (from >= 0) for (int i = (from + 1) % st, g = 0; i != step && g < st; i = (i + 1) % st, g++) if (from != step) seq_lock_set(s, trk, i, k, -1);
+    /* the value it has there anyway: no point */
+    int old = seq_lock_get(s, trk, step, k), best = 256, held = -1;
+    for (int i = 0; i < p->nlock; i++) if (p->lk[i].param == k && p->lk[i].step < st && p->lk[i].step != step) {
+        int d = (step - p->lk[i].step + st) % st;
+        if (d < best) { best = d; held = p->lk[i].value; }
+    }
+    if (held == value) { if (old >= 0) seq_lock_set(s, trk, step, k, -1); return 1; }
+    if (old < 0 && p->nlock >= SEQ_LOCKS) return 0;
+    seq_lock_set(s, trk, step, k, value);
+    return seq_lock_get(s, trk, step, k) == value;
 }
 SEQ_COLD static void step_set(seq_t *s, int trk, int step, int cond, int rat)
 {
@@ -386,14 +415,14 @@ SEQ_COLD int seq_ev_move(seq_t *s, int trk, int i, int dsteps, int copy)
     if (!d || t < 0 || t >= end || (copy && !seq_room(s, p, p->n + 1, p->nlock)) || from < 0) return -1;
     int to = step_of(p, (uint32_t)t), alone = 1, theirs = 0;
     for (int j = 0; j < p->n; j++) if (j != i && step_of(p, p->ev[j].tick) == from) alone = 0;
-    for (int j = 0; j < p->nlock; j++) if (p->lk[j].step == to) theirs = 1;
+    for (int j = 0; j < p->nlock; j++) if (p->lk[j].step == to && !(p->lk[j].param & SEQ_LK_MOVE)) theirs = 1;
     edit(s, trk, s->t[trk].cur);
     if (!copy) remove_at(p, i);
     e.tick = (uint16_t)t;
     int at = insert_i(s, p, e);
     if (!theirs && (alone || copy)) {
         int n = p->nlock;
-        for (int j = 0; j < n; j++) if (p->lk[j].step == from) {
+        for (int j = 0; j < n; j++) if (p->lk[j].step == from && !(p->lk[j].param & SEQ_LK_MOVE)) {   /* (the clip's motion stays where it is) */
             if (!copy) p->lk[j].step = (uint8_t)to;
             else if (seq_room(s, p, p->n, p->nlock + 1)) { p->lk[p->nlock] = p->lk[j]; p->lk[p->nlock].step = (uint8_t)to; p->nlock++; }
         }
@@ -656,6 +685,7 @@ static void all_off(seq_t *s, int trk)
 }
 void seq_play(seq_t *s, int on)
 {
+    if (!on && s->recording) seq_record(s, 0, s->rec_trk);
     for (int t = 0; t < SEQ_NTRK; t++) all_off(s, t);
     s->pos = 0; s->tick = 0; s->fill_bar = on && s->fill_bar == 1u;   /* (asked for while stopped: the first bar's) */
     for (int t = 0; t < SEQ_NTRK; t++) {
@@ -759,6 +789,16 @@ static int slid_into(const seq_pat *p, int i, uint32_t len)
     }
     return 0;
 }
+/* where the event e plays, in the pattern; sw: its swing */
+static uint32_t heard_at(const seq_t *s, int trk, const seq_ev *e, uint32_t len, uint32_t *sw)
+{
+    const seq_track *k = &s->t[trk];
+    *sw = (uint32_t)s->swing + k->swing; if (*sw > 100) *sw = 100;
+    if (trk == s->nsw_trk && e->note < 16 && s->nsw[e->note]) *sw = s->nsw[e->note] - 1u;   /* the sound's own */
+    if (DIV_NUM[k->div < SEQ_NDIV ? k->div : SEQ_DIV_16] == 3) *sw = 0;   /* (triplets are never swung) */
+    return eff_tick(e, (e->ratchet & SEQ_FREE) ? 0u : k->quant, k->qgrid, len, *sw);
+}
+static int rec_slot(const seq_t *s, int note) { return s->rec_pass == SEQ_REPLACE && s->rec_trk == s->nsw_trk ? note & 15 : 0; }   /* (REPLACE: a drum its own hits) */
 /* the notes of track t in absolute ticks [a, b), b - a below the pattern's length */
 static void play_range(seq_t *s, int trk, uint32_t a, uint32_t b)
 {
@@ -775,7 +815,14 @@ static void play_range(seq_t *s, int trk, uint32_t a, uint32_t b)
         int step = (int)(((b - 1u) - k->origin) % len / SEQ_TPS);
         if (step != k->lock_step) {
             seq_lock here[SEQ_LOCKS]; int n = 0;
-            for (int i = 0; i < p->nlock; i++) if (p->lk[i].step == step) here[n++] = p->lk[i];
+            for (int i = 0; i < p->nlock; i++) {               /* the motion's value now, a point's of its own param; a plain lock over it */
+                seq_lock l = p->lk[i]; int mv = l.param & SEQ_LK_MOVE, j = 0;
+                if (l.step >= p->steps || (!mv && l.step != step)) continue;
+                while (j < n && ((here[j].param ^ l.param) & ~SEQ_LK_MOVE)) j++;
+                if (j == n) here[n++] = l;
+                else if (!mv) here[j] = l;
+                else if ((here[j].param & SEQ_LK_MOVE) && (step - l.step + p->steps) % p->steps < (step - here[j].step + p->steps) % p->steps) here[j] = l;
+            }
             if (n || k->lock_step >= 0) { if (s->locks) s->locks(s, trk, here, n); }
             k->lock_step = (int16_t)(n ? step : -1);
         }
@@ -790,11 +837,14 @@ static void play_range(seq_t *s, int trk, uint32_t a, uint32_t b)
     for (int i = 0; i < p->n; i++) {
         const seq_ev *e = &p->ev[i];
         if (e->tick >= len) continue;                    /* past a shortened end: kept, not played */
-        uint32_t sw = (uint32_t)s->swing + k->swing; if (sw > 100) sw = 100;
-        if (trk == s->nsw_trk && e->note < 16 && s->nsw[e->note]) sw = s->nsw[e->note] - 1u;   /* the sound's own */
-        if (DIV_NUM[k->div < SEQ_NDIV ? k->div : SEQ_DIV_16] == 3) sw = 0;   /* (triplets are never swung) */
-        uint32_t et = eff_tick(e, (e->ratchet & SEQ_FREE) ? 0u : k->quant, k->qgrid, len, sw), d = (et + len - r) % len, t = a + d;
+        uint32_t sw, et = heard_at(s, trk, e, len, &sw), d = (et + len - r) % len, t = a + d;
         if (t >= b) continue;
+        if (s->recording && trk == s->rec_trk) {         /* a note of this pass, heard when it was played; one the take replaces */
+            int was = 0, z = rec_slot(s, e->note);
+            for (int j = 0; j < 8; j++) if (s->rec_new[j].on && s->rec_new[j].note == e->note && s->rec_new[j].at == t) { s->rec_new[j].on = 0; was = 1; }
+            if (was) continue;
+            if (s->rec_pass == SEQ_REPLACE && ((s->rec_got >> z) & 1u) && (int32_t)(t - s->rec_end[z]) < 0) { remove_at(&k->pat[k->cur], i--); continue; }
+        }
         int32_t off = (int32_t)(step_of(p, e->tick) * SEQ_TPS) - (int32_t)et;   /* (its step, from where it plays: nudged, swung) */
         if (off > (int32_t)len / 2) off -= (int32_t)len; else if (off < -(int32_t)len / 2) off += (int32_t)len;
         if (!cond_ok(s, trk, e->cond, t + (uint32_t)off, loop + (r + d >= len))) continue;
@@ -990,11 +1040,54 @@ void seq_advance_by(seq_t *s, uint64_t inc)
 }
 
 /* ---------------------------------------------------------------- live recording */
+static void rec_write(seq_t *s, int i, uint32_t now, int closing)   /* the key held[i], let go now, into the clip */
+{
+    s->held[i].on = 0;
+    seq_track *k = &s->t[s->rec_trk];
+    uint32_t len = plen(k), st = s->held[i].start; int note = s->held[i].note;
+    int64_t rel = (int64_t)st - (int64_t)k->origin;
+    uint32_t local = (uint32_t)(((rel % (int64_t)len) + (int64_t)len) % (int64_t)len);
+    uint32_t l = (int32_t)(now - st) > 0 ? now - st : 0; if (l < SEQ_TPS / 8) l = SEQ_TPS / 8; if (l > len - 1) l = len - 1;
+    seq_ev e = { (uint16_t)local, (uint16_t)l, (uint8_t)note, s->held[i].vel, SEQ_ALWAYS, (uint8_t)(s->rec_free ? 1 | SEQ_FREE : 1) };
+    seq_pat *p = &k->pat[k->cur];
+    /* the same note played again within half a step of one already there (a loop played over and over):
+     * it takes that one's place, as a step holds a note once; the take goes on adding the other notes.
+     * closing (REC off, the key still down): the one there is kept, it was whole */
+    for (int j = p->n - 1; j >= 0; j--) {
+        if (p->ev[j].note != note) continue;
+        uint32_t dt = (p->ev[j].tick + len - local) % len; if (dt > len / 2u) dt = len - dt;
+        if (dt < SEQ_TPS / 2u) { if (closing && p->ev[j].len >= l) return; remove_at(p, j); }
+    }
+    if (!insert(s, p, e) || closing) return;
+    /* pulled ahead of now (QUANT, SWING): it has been heard, not a second time on this pass */
+    uint32_t sw, r = (now - k->origin) % len, d = (heard_at(s, s->rec_trk, &e, len, &sw) + len - r) % len;
+    if (d < len / 2u && d <= 2u * SEQ_TPS + seq_qgrid_ticks[k->qgrid < SEQ_NQGRID ? k->qgrid : 0]) {
+        int j = 0; while (j < 7 && s->rec_new[j].on && (int32_t)(s->rec_new[j].at - now) >= 0) j++;
+        s->rec_new[j].on = 1; s->rec_new[j].note = (uint8_t)note; s->rec_new[j].at = now + d;
+    }
+}
 void seq_record(seq_t *s, int on, int trk)
 {
-    if (on && !s->recording) { s->rec_trk = trk; edit(s, trk, s->t[trk].cur); }   /* the whole take: one undo */
+    if (on && !s->recording) { s->rec_trk = trk; s->rec_got = 0; memset(s->rec_new, 0, sizeof s->rec_new); edit(s, trk, s->t[trk].cur); }   /* the whole take: one undo */
+    if (!on) {                                           /* the keys still down: written as long as they lasted */
+        if (s->recording && s->playing) for (int i = 0; i < SEQ_HELD; i++) if (s->held[i].on) {
+            uint32_t now = local_of(&s->t[s->rec_trk], s->tick);
+            if (s->rec_pass == SEQ_ONCE && s->rec_got && (int32_t)(now - s->rec_end[0]) > 0) now = s->rec_end[0];
+            rec_write(s, i, now, 1);
+        }
+        memset(s->held, 0, sizeof s->held);
+    }
     s->recording = on;
-    if (!on) memset(s->held, 0, sizeof s->held);
+}
+int seq_rec_done(const seq_t *s)
+{
+    return s->recording && s->playing && s->rec_pass == SEQ_ONCE && s->rec_got && (int32_t)(local_of(&s->t[s->rec_trk], s->tick) - s->rec_end[0]) >= 0;
+}
+void seq_rec_begin(seq_t *s, int note, uint32_t at)
+{
+    uint32_t len = plen(&s->t[s->rec_trk]); int z = rec_slot(s, note);
+    if (s->rec_pass == SEQ_OVER || (s->rec_pass == SEQ_ONCE && s->rec_got)) return;
+    s->rec_got |= (uint16_t)(1u << z); s->rec_end[z] = at + len;   /* (REPLACE: a loop after the last note, what was played there stays) */
 }
 void seq_key(seq_t *s, int note, int vel, int down, uint32_t latency_frames)
 {
@@ -1003,28 +1096,15 @@ void seq_key(seq_t *s, int note, int vel, int down, uint32_t latency_frames)
     uint32_t lat = (uint32_t)((float)latency_frames * tick_per_frame(s) + 0.5f);
     uint32_t now = local_of(&s->t[s->rec_trk], s->tick > lat ? s->tick - lat : 0);
     if (down) {
+        if (s->rec_pass == SEQ_ONCE && s->rec_got && (int32_t)(now - s->rec_end[0]) >= 0) return;   /* (its loop is over) */
         for (int i = 0; i < SEQ_HELD; i++)
-            if (!s->held[i].on) { s->held[i].on = 1; s->held[i].note = (uint8_t)note; s->held[i].vel = (uint8_t)vel; s->held[i].start = now; return; }
+            if (!s->held[i].on) { s->held[i].on = 1; s->held[i].note = (uint8_t)note; s->held[i].vel = (uint8_t)vel; s->held[i].start = now; seq_rec_begin(s, note, now); break; }
+        if (s->rec_pass != SEQ_REPLACE) return;
+        /* REPLACE: what the clip has just played between when the note was heard and now, too */
+        seq_track *k = &s->t[s->rec_trk]; seq_pat *p = &k->pat[k->cur];
+        uint32_t len = plen(k), gone = local_of(k, s->tick) - now, r = (now - k->origin) % len, sw; int z = rec_slot(s, note);
+        for (int i = p->n - 1; i >= 0; i--) if (p->ev[i].tick < len && rec_slot(s, p->ev[i].note) == z && (heard_at(s, s->rec_trk, &p->ev[i], len, &sw) + len - r) % len < gone) remove_at(p, i);
         return;
     }
-    for (int i = 0; i < SEQ_HELD; i++) {
-        if (!s->held[i].on || s->held[i].note != note) continue;
-        s->held[i].on = 0;
-        seq_track *k = &s->t[s->rec_trk];
-        uint32_t len = plen(k), st = s->held[i].start;
-        int64_t rel = (int64_t)st - (int64_t)k->origin;
-        uint32_t local = (uint32_t)(((rel % (int64_t)len) + (int64_t)len) % (int64_t)len);
-        uint32_t l = now - st; if (l < SEQ_TPS / 8) l = SEQ_TPS / 8; if (l > len - 1) l = len - 1;
-        seq_ev e = { (uint16_t)local, (uint16_t)l, (uint8_t)note, s->held[i].vel, SEQ_ALWAYS, (uint8_t)(s->rec_free ? 1 | SEQ_FREE : 1) };
-        seq_pat *p = &k->pat[k->cur];
-        /* the same note played again within half a step of one already there (a loop played over and over):
-         * it takes that one's place, as a step holds a note once; the take goes on adding the other notes */
-        for (int j = p->n - 1; j >= 0; j--) {
-            if (p->ev[j].note != note) continue;
-            uint32_t dt = (p->ev[j].tick + len - local) % len; if (dt > len / 2u) dt = len - dt;
-            if (dt < SEQ_TPS / 2u) remove_at(p, j);
-        }
-        insert(s, p, e);
-        return;
-    }
+    for (int i = 0; i < SEQ_HELD; i++) if (s->held[i].on && s->held[i].note == note) { rec_write(s, i, now, 0); return; }
 }

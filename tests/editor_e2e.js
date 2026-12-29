@@ -149,8 +149,8 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   { const same = await pg.evaluate(async () => { const s0 = R.insp.querySelector('select'); await live(5, 2); await new Promise(r => setTimeout(r, 1500));
       const s1 = R.insp.querySelector('select'), playing = LV && LV.playing; await live(5, 2); return !!s0 && s0 === s1 && s0.isConnected; });
     check(same, 'SEQ: the inspector\'s lists stay while it plays'); }
-  await pg.evaluate(() => { const n = R.P.notes[0]; snapshot(); n.cond = 0x45; n.rat = 3 | SEQ_ACCENT; R.P.locks = [{ step: 1, param: 48, value: 99 }]; rollSend(true); }); await pg.waitForTimeout(900);
-  P = await pg.evaluate(async () => await patRead(R.t, 5)); check(P.notes.some(n => n.cond === 0x45 && n.rat === (3 | 0x20)) && P.locks.length === 1 && P.locks[0].value === 99, 'SEQ: condition, ratchet, accent and a lock on the FM-1');
+  await pg.evaluate(() => { const n = R.P.notes[0]; snapshot(); n.cond = 0x45; n.rat = 3 | SEQ_ACCENT; R.P.locks = [{ step: 1, param: 48, value: 99 }, { step: 0, param: 49, value: 30, mo: 1 }]; rollSend(true); }); await pg.waitForTimeout(900);
+  P = await pg.evaluate(async () => await patRead(R.t, 5)); check(P.notes.some(n => n.cond === 0x45 && n.rat === (3 | 0x20)) && P.locks.length === 2 && P.locks[0].value === 99 && !P.locks[0].mo && P.locks[1].param === 49 && P.locks[1].mo === 1, 'SEQ: condition, ratchet, accent and a lock on the FM-1');
   await pg.evaluate(() => { R.lockP = 50; rollLoad(); }); await pg.waitForTimeout(700);
   check(await pg.evaluate(() => R.lockP === 48 && [...document.querySelectorAll('#tab_seq select option')].some(o => o.textContent === '● LEVEL · 1')), 'SEQ: the locked value shown and marked in the list (MOTION REC)');
   /* the inspector's own lists, as a hand uses them,
@@ -275,7 +275,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   const rk = await pg.evaluate(async () => { await homeRead(); const s = SET.ctl.find(x => x[0] === 47)[1]; const v0 = s.value; await homeSet(47, 1); const v1 = s.value; await homeSet(47, 0); return [v0, v1, s.value].join(','); });
   check(rk === '0,1,0', 'SETTINGS: REC when the track changes: STOP, then KEEP, then STOP (' + rk + ')');
   { const r = await pg.evaluate(() => [[...document.querySelectorAll('#tab_settings h3')].map(h => h.textContent).join(), document.querySelectorAll('#tab_settings select').length, SET.ctl.filter(([, s]) => s.selectedIndex < 0).length, [...document.querySelectorAll('#tab_settings .pgroup')].filter(g => !g.lastChild.textContent).length]);
-    check(r.join('|') === 'PANEL,AUDIO,REC,MIDI,MIDI 2,SYNC,LOAD,SYSTEM|21|0|0', 'SETTINGS: the MENU\'s sections, each setting at a choice it has, each explained (' + r.join('|') + ')'); }
+    check(r.join('|') === 'PANEL,AUDIO,REC,MIDI,MIDI 2,SYNC,LOAD,SYSTEM|23|0|0', 'SETTINGS: the MENU\'s sections, each setting at a choice it has, each explained (' + r.join('|') + ')'); }
   await pg.evaluate(() => homeSet(4, 1)); await pg.waitForTimeout(300); check(await pg.evaluate(() => HOME.r[4] === 1), 'SETTINGS: SPEAKER LOWCUT on'); await pg.evaluate(() => homeSet(4, 0));
   /* LIBRARY, KITS */
   await tab('library'); await pg.waitForTimeout(1500); await shot('library');

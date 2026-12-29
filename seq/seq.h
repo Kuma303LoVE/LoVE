@@ -8,7 +8,7 @@
  *   - undo / redo of every edit (a take, a step, a clear, a length), SEQ_UNDO deep;
  *   - live recording: a note is written where it was heard (the output's delay taken off), its length when the
  *     key is released; recording over a loop adds to it (overdub), a note played again where it already is
- *     takes its place;
+ *     takes its place; or the take replaces what was there (rec_pass), or lasts one loop;
  *   - per step: its note, velocity and nudge, parameter locks (a sound parameter another value for that step only), a
  *     condition (only in a fill, never in a fill, a chance, or 1 in 2 / 3 / 4 loops), ratchets (2 to 4 hits in the
  *     step); fills (now, or for the next bar); swing (all, a track's, a drum's own);
@@ -27,7 +27,7 @@
 #define SEQ_PATEV 128                    /* events a pattern */
 #define SEQ_UNDO 4                        /* a whole scene in one gesture: each track's */
 #define SEQ_HELD 18                      /* notes held at once while recording (HALO's 12 voices, OMNI's chord and its strings) */
-#define SEQ_LOCKS 32                     /* parameter locks a pattern */
+#define SEQ_LOCKS 64                     /* parameter locks a pattern, its motion's points among them */
 #define SEQ_SONG 96                      /* song entries */
 
 /* a step's condition (seq_ev.cond) */
@@ -47,7 +47,12 @@ typedef struct { uint16_t tick, len; uint8_t note, vel, cond, ratchet; } seq_ev;
 typedef struct { uint8_t step, param, value; } seq_lock;                      /* value 0..255 = 0..1 */
 /* a lock's param: the sound's values (engine.h SP_*, below 48), then the track's mix (LEVEL, PAN, the
  * CHO DLY REV sends, the track's filter: 0..255 over 0..1, the filter -1..1) */
-enum { SEQ_LK_LEVEL = 48, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_LCUT, SEQ_LK_END };
+enum { SEQ_LK_LEVEL = 48, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK_FILT, SEQ_LK_LCUT,
+       SEQ_LK_GLISS, SEQ_LK_END = SEQ_LK_GLISS + 5 };   /* (OMNI's GLISS and its RATE NOTCH SPREAD MODE: as they are, no scale) */
+/* + a lock's param: a point of the clip's motion (a knob's moves recorded). It holds from its step up to the param's next
+ * point, round the loop; a plain lock is its own step's alone, and goes over it there */
+#define SEQ_LK_MOVE 0x80
+enum { SEQ_OVER, SEQ_REPLACE, SEQ_ONCE, SEQ_NPASS };   /* rec_pass: a take adds to the clip; takes the place of what was there (a drum: its own hits); lasts one loop from its first note */
 /* A pattern: its events sorted by tick (n of them, at most SEQ_PATEV), its locks (nlock, at most SEQ_LOCKS); made: a
  * clip made on CLIPS, kept though empty. ev and lk point into the sequencer's pools (seq_t.evp, lkp):
  * room for ecap events and lcap locks, the patterns' rooms one after the other in the order of seq_t.t[].pat[] (no gap);
@@ -56,7 +61,7 @@ enum { SEQ_LK_LEVEL = 48, SEQ_LK_PAN, SEQ_LK_CHO, SEQ_LK_DLY, SEQ_LK_REV, SEQ_LK
 typedef struct { seq_ev *ev; seq_lock *lk; uint16_t n, steps; uint8_t nlock, made, ecap, lcap; } seq_pat;
 typedef struct { seq_pat h; seq_ev ev[SEQ_PATEV]; seq_lock lk[SEQ_LOCKS]; } seq_patbuf;
 #define SEQ_POOLEV (8 * SEQ_NTRK * SEQ_PATEV)  /* every event of the 8 patterns a track had, full: what fitted before fits */
-#define SEQ_POOLLK (8 * SEQ_NTRK * SEQ_LOCKS)
+#define SEQ_POOLLK 1024                  /* (shared too: 32 for each of those 32 patterns) */
 typedef struct { uint8_t note, on; uint32_t end; } seq_play_note;              /* a note sounding: its end, absolute */
 
 typedef struct {
@@ -111,6 +116,10 @@ typedef struct seq {
     uint8_t nsw[16];
     int8_t nsw_trk;
     uint8_t batch, batch_done;           /* batch: the edits until it is cleared count as one undo; batch_done: the tracks kept (bits) */
+    uint8_t rec_pass;                    /* SEQ_OVER.. */
+    uint16_t rec_got;                    /* the take has begun (REPLACE on the drums: a bit a sound) */
+    uint32_t rec_end[16];                /* REPLACE: up to there what was in the clip goes; ONCE: the take ends there ([0]); the track's ticks */
+    struct { uint8_t on, note; uint32_t at; } rec_new[8];   /* notes just written a little ahead of now (QUANT, SWING): heard already, not again on this pass */
     uint8_t rec_free;                    /* what seq_key records now is SEQ_FREE (the arp, a roll) */
     void (*note_on)(struct seq *, int trk, int note, int vel);
     void (*note_off)(struct seq *, int trk, int note);
@@ -152,10 +161,15 @@ void seq_mute(seq_t *s, int trk, int on);                /* by hand; 0: it sound
 extern const uint16_t seq_qgrid_ticks[SEQ_NQGRID];
 extern const char *const seq_qgrid_name[SEQ_NQGRID];
 void seq_record(seq_t *s, int on, int trk);              /* a take starts (one undo step) / ends */
+int seq_rec_done(const seq_t *s);                        /* ONCE: its loop is over (the caller ends the take) */
+void seq_rec_begin(seq_t *s, int note, uint32_t at);     /* the take's first note (or knob) at that tick of the track's */
 void seq_key(seq_t *s, int note, int vel, int down, uint32_t latency_frames);   /* writes it if recording */
 /* per step (the current pattern): locks, condition, ratchet (undoable edits) */
 void seq_lock_set(seq_t *s, int trk, int step, int param, int value);   /* value -1: that lock removed */
 int seq_lock_get(const seq_t *s, int trk, int step, int param);         /* -1: none */
+int seq_move_get(const seq_pat *p, int step, int param, int *n);        /* the motion's value at the step, -1 none; n: how many points it has */
+int seq_move_put(seq_t *s, int trk, int step, int param, int was, int value, int from);   /* a point; was: the value before the first one (it is the loop's start's, -1 none);
+                                                                                           * from: the step of the same gesture's last point, those between them go (-1 none). 0: full */
 void seq_step_cond(seq_t *s, int trk, int step, int cond);
 void seq_step_ratchet(seq_t *s, int trk, int step, int n);
 int seq_hit_find(const seq_t *s, int trk, int step, int note);         /* a sound of a step: its event, -1 */
