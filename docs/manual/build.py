@@ -19,8 +19,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "build", "manual")
 
-L = dict(file="LoVE-manual-EN-beta6.2-ed41.pdf", title="Manual", sub="A 4-track live groovebox<br>for the M-VAVE FM-1",
-         toc="Contents", ed="LoVE 0.9 · BETA 6.2 · EDITION 41 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
+L = dict(file="LoVE-manual-EN-beta6.3-ed42.pdf", title="Manual", sub="A 4-track live groovebox<br>for the M-VAVE FM-1",
+         toc="Contents", ed="LoVE 0.9 · BETA 6.3 · EDITION 42 · DECEMBER 2026", foot="LoVE · manual", chap="CHAPTER", annex="APPENDIX",
          fork="A MODIFIED FORK OF SLOOP 3 · GPL-3.0",
          nobank="*List to come.*")
 LANG, TEXT = "en", os.path.join(HERE, "en.md")
