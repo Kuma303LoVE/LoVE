@@ -6,7 +6,7 @@ words({
   calOk: 'calibration: ', learnt: 'MIDI LEARN: ', ccs: ' CC(s) learnt',
   setHelps: { LIGHTS: 'How strong the backlight is.', KEYS: 'Which keys are lit.', NOTES: 'The keys light up when the sequencer plays them.', 'KNOB ACCEL': 'A knob turned fast goes further.',
     'SPEAKER LOWCUT': 'The lows under 55 Hz cut, for the FM-1\'s own speaker. Never on USB.', 'USB AUDIO': 'MASTER: as heard. FULL: at full level, whatever the MASTER knob.', 'USB RATE': 'AUTO: the computer\'s.', 'FILTER RESO': 'The resonance of the tracks\' filters (LO CUT, HI CUT, FILTER).',
-    TRACK: 'Another track chosen while recording: STOP ends the take, KEEP goes on there.', START: 'NOTE: your first note starts the take. COUNT: a bar of clicks first.', 'DRUM PREVIEW': 'A PULSE sound is heard when it is chosen or turned.', MODE: 'On the REC screen, while the project is empty. FREE: your first take gives the tempo. TEMPO: at the tempo set.',
+    TRACK: 'Another track chosen while recording: STOP ends the take, KEEP goes on there.', WRITE: 'What a take writes. NOTES: no knobs. CHORDS: of OMNI, the black keys\' chords alone, without the HARP. MOTION: the knobs alone.', PASS: 'OVER: a take adds to the clip. REPLACE: it takes the place of what was there (on PULSE, sound by sound). ONCE: it ends by itself after one loop.', START: 'NOTE: your first note starts the take. COUNT: a bar of clicks first.', 'DRUM PREVIEW': 'A PULSE sound is heard when it is chosen or turned.', MODE: 'On the REC screen, while the project is empty. FREE: your first take gives the tempo. TEMPO: at the tempo set.',
     IN: 'TRACKS: a channel per track. SEL: all to the track chosen.', OUT: 'KEYS: the FM-1\'s keys. SEQ: the sequencer too.', BEND: 'The pitch bend\'s range, in semitones.',
     'FX CH': 'The channel of the punch-ins.', 'DR MAP': 'The drums\' notes: GM, or PADS (in order from 36).', REMOTE: 'The channel that presses the FM-1\'s buttons.', SYNC: 'INT: the FM-1\'s tempo. EXT: the MIDI clock received.', 'CLOCK OUT': 'The MIDI clock sent by USB, when SYNC is INT.',
     '2ND CORE': 'The second core plays its share of the sound. OFF: for a test.' }
@@ -50,7 +50,7 @@ const CHANS = ['OFF', ...[...Array(16)].map((_, k) => k > 9 && k < 15 ? '' : Str
 const MENU = [
   ['PANEL', [['LIGHTS', 1, ['OFF', 'LOW', 'MID', 'HIGH']], ['KEYS', 2, ['OFF', 'C KEYS', 'WHITE', 'ALL']], ['NOTES', 3, OFF_ON], ['KNOB ACCEL', 0, OFF_ON]]],
   ['AUDIO', [['SPEAKER LOWCUT', 4, OFF_ON], ['USB AUDIO', 5, ['MASTER', 'FULL']], ['USB RATE', 6, ['AUTO', '44.1k', '48k']], ['FILTER RESO', 7, ['OFF', ...[...Array(10)].map((_, k) => String(k + 1))]]]],
-  ['REC', [['TRACK', 47, ['STOP', 'KEEP']], ['START', 48, ['NOTE', 'COUNT']], ['DRUM PREVIEW', 8, OFF_ON], ['MODE', 46, ['FREE', 'TEMPO']]]],
+  ['REC', [['TRACK', 47, ['STOP', 'KEEP']], ['WRITE', 72, ['ALL', 'NOTES', 'CHORDS', 'MOTION']], ['PASS', 73, ['OVER', 'REPLACE', 'ONCE']], ['START', 48, ['NOTE', 'COUNT']], ['DRUM PREVIEW', 8, OFF_ON], ['MODE', 46, ['FREE', 'TEMPO']]]],
   ['MIDI', [['IN', 32, ['OFF', 'TRACKS', 'SEL']], ['OUT', 34, ['OFF', 'KEYS', 'SEQ']], ['BEND', 39, ['', ...[...Array(12)].map((_, k) => (k + 1) + ' ST')]]]],
   ['MIDI 2', [['FX CH', 38, CHANS], ['DR MAP', 36, ['GM', 'PADS']], ['REMOTE', 37, CHANS]]],
   ['SYNC', [['SYNC', 33, ['INT', 'EXT']], ['CLOCK OUT', 35, ['OFF', 'USB']]]],

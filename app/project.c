@@ -472,7 +472,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
             uint32_t ra = r8(&r), rn = ra & 7u; p->ev[e].ratchet = (uint8_t)((rn < 1 ? 1 : rn > 4 ? 4 : rn) | (ra & 0x70u));   /* (+ ACCENT, SLIDE) */
             if ((e & 31) == 31) PY();
         }
-        for (int l = 0; l < p->nlock; l++) { p->lk[l].step = (uint8_t)r8(&r); p->lk[l].param = (uint8_t)(r8(&r) & 63u); p->lk[l].value = (uint8_t)r8(&r); }
+        for (int l = 0; l < p->nlock; l++) { p->lk[l].step = (uint8_t)r8(&r); p->lk[l].param = (uint8_t)(r8(&r) & (63u | SEQ_LK_MOVE)); p->lk[l].value = (uint8_t)r8(&r); }
         /* kept sorted, as the sequencer needs (a foreign file might not be) */
         for (int a = 1; a < p->n; a++) { seq_ev ea = p->ev[a]; int b = a; while (b > 0 && p->ev[b - 1].tick > ea.tick) { p->ev[b] = p->ev[b - 1]; b--; } p->ev[b] = ea; }
     }
@@ -579,7 +579,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
                 uint32_t ra = r8(&r), rn = ra & 7u; k->ev[e].ratchet = (uint8_t)((rn < 1 ? 1 : rn > 4 ? 4 : rn) | (ra & 0x70u));
                 if ((e & 31) == 31) PY();
             }
-            for (int l = 0; l < k->nlock; l++) { k->lk[l].step = (uint8_t)r8(&r); k->lk[l].param = (uint8_t)(r8(&r) & 63u); k->lk[l].value = (uint8_t)r8(&r); }
+            for (int l = 0; l < k->nlock; l++) { k->lk[l].step = (uint8_t)r8(&r); k->lk[l].param = (uint8_t)(r8(&r) & (63u | SEQ_LK_MOVE)); k->lk[l].value = (uint8_t)r8(&r); }
             for (int a = 1; a < k->n; a++) { seq_ev ea = k->ev[a]; int b = a; while (b > 0 && k->ev[b - 1].tick > ea.tick) { k->ev[b] = k->ev[b - 1]; b--; } k->ev[b] = ea; }
             if (x && x->keep) x->keep_got[t] = 1;
         }

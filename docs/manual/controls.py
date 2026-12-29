@@ -130,7 +130,7 @@ OTHERS = [("ALGORITHM", "turned: chooses the track; on the CLIPS screen, right: 
           ("PRESETS", "turned: chooses the sound in the SOUNDS list"),
           ("SELECT", "turned: next or previous page; on the CLIPS screen: the scenes; on the TRACKS screen: the tempo"),
           ("KNOB 1–4", "the four values shown"),
-          ("PLAY", "play and stop"), ("REC", "record; held 2 s: erases the track's clip"),
+          ("PLAY", "play and stop"), ("REC", "record; held 2 s: erases the track's clip; held + KNOB 1 and 2: what a take writes (WRITE), over the clip or in its place (PASS)"),
           ("OCT− OCT+", "the keyboard's octave; on PULSE, held: soft or hard hits")]
 
 T = dict(tap="TAPPED", hold="HELD", drums="ON PULSE", go="GET THERE", tapped="tapped", until="to", other="ENCODERS AND OTHER BUTTONS", at=": ")

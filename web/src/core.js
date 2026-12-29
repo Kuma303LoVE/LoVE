@@ -305,7 +305,7 @@ async function retryBusy(fn, tries = 40) {
     const busy = (/busy/i.test(e.message) || e.message === L('err')[2]), gone = e.message === L('timeout') && out && lost++ < 2;
     if (i >= tries || !(busy || gone)) throw e; await sleep(gone ? 600 : 250); } }
 }
-/* a pattern: its notes (tick, len, note, vel, cond, ratchet), its locks */
+/* a pattern: its notes (tick, len, note, vel, cond, ratchet), its locks (mo 1: a point of its motion, held up to the value's next one) */
 async function patRead(t, pt = 255) {
   const P = { t, pt, steps: 16, bpm: 120, notes: [], locks: [] }; let first = 0, total = 1;
   while (first < total) {
@@ -313,7 +313,7 @@ async function patRead(t, pt = 255) {
     P.pt = b[1]; P.steps = u16(b, 2); P.bpm = u16(b, 4) || P.bpm; total = u16(b, 6); const cnt = b[10];
     for (let i = 0; i < cnt; i++, o += 8) P.notes.push({ at: u16(b, o), len: u16(b, o + 2), note: b[o + 4], vel: b[o + 5], cond: b[o + 6], rat: b[o + 7] });
     first += cnt;
-    if (first >= total) for (let i = b[o++] || 0; i > 0; i--, o += 3) P.locks.push({ step: b[o], param: b[o + 1], value: b[o + 2] });
+    if (first >= total) for (let i = b[o++] || 0; i > 0; i--, o += 3) P.locks.push({ step: b[o], param: b[o + 1] & 127, value: b[o + 2], mo: b[o + 1] >> 7 });
     if (!cnt) break;
   }
   return P;
@@ -327,12 +327,18 @@ async function patWrite(t, pt, steps, notes) {
   } while (i < ns.length);
   return tot;
 }
+const LOCKS_MAX = 64;                                   /* a pattern's room (seq/seq.h SEQ_LOCKS) */
 async function locksWrite(t, pt, locks) {
-  const raw = [t, pt, Math.min(32, locks.length)]; for (const l of locks.slice(0, 32)) raw.push(l.step, l.param, l.value);
+  const raw = [t, pt, Math.min(LOCKS_MAX, locks.length)]; for (const l of locks.slice(0, LOCKS_MAX)) raw.push(l.step, l.param | (l.mo ? 128 : 0), l.value);
   return ask(ED.LOCKS, raw);
 }
 const SEQ_SLIDE = 0x10, SEQ_ACCENT = 0x20;
-const LK_MIX = ['LEVEL', 'PAN', 'CHORUS', 'DELAY', 'REVERB', 'FILTER', 'LO CUT'];   /* locks 48..54 (fw/main.c LK_NAME) */
+const LK_MIX = ['LEVEL', 'PAN', 'CHORUS', 'DELAY', 'REVERB', 'FILTER', 'LO CUT',   /* locks 48..54 (fw/main.c LK_NAME) */
+  'GLISS', 'GLISS RATE', 'GLISS NOTCH', 'GLISS SPREAD', 'GLISS MODE'];                       /* 55..59: OMNI's, written with its chords; their values as they are */
+const LK_GLISS = 55, GLISS_VALS = [
+  ['OFF', 'SLIDE', 'SLOW', 'SLOWER', 'XSLOW', '1 BY 1', 'CROSS', 'CO+DI', 'GATHER', 'BLOOM', 'DIVE', 'STEPS', 'SCOOP', 'RISE', 'FALL', 'OPEN', 'MEET'],
+  ['1/32', '16T', '1/16', '8T', '1/8', '4T', '1/4', '1/2', '1BAR', '2BAR', '4BAR'], ['OFF', '2', '3', '4'], ['-4', '-3', '-2', '-1', '0', '+1', '+2', '+3', '+4'], ['LINK', 'STRIKE', 'LEGATO']];
+const lockMax = k => k < LK_GLISS ? 255 : GLISS_VALS[k - LK_GLISS].length - 1;
 /* ---------------------------------------------------------------- the values as the FM-1 writes them. Every one of them, of each engine, is held
  * against the firmware's own words: tests/values_test.js */
 const pct7 = v => Math.floor((v * 100 + 63) / 127);     /* a value kept 0..127, as a percent */
@@ -390,6 +396,7 @@ function valText(s, k, x) {
 }
 /* a step's lock (0..255) on value k, or on the mix */
 function lockText(s, k, v) {
+  if (k >= LK_GLISS) return GLISS_VALS[k - LK_GLISS][v] || String(v);
   const x = v / 255;
   if (k < 48) { const d = s.d.p[k]; return valText(s, k, Math.floor(d.min + x * (d.max - d.min) + 0.5)); }
   return k === 49 ? panText(x) : k === 53 ? filtText(2 * x - 1) : String(Math.floor(x * 100 + 0.5));

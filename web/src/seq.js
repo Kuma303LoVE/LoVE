@@ -99,7 +99,7 @@ function drawSeqTools() {
   const ln = select([[24, '1/64'], [48, '1/32'], [96, '1/16'], [192, '1/8'], [384, '1/4'], [768, '1/2'], [1536, '1']], R.len, v => R.len = +v);
   const vl = el('input', 'num'); vl.type = 'number'; vl.min = 1; vl.max = 127; vl.value = R.vel; vl.onchange = () => R.vel = clamp(+vl.value || 100, 1, 127);
   const nl = {}; if (R.P) for (const l of R.P.locks) nl[l.param] = (nl[l.param] || 0) + 1;   /* MOTION REC: what was recorded, by value */
-  const lockItems = [...LK_MIX.map((n, i) => [48 + i, n])];
+  const lockItems = LK_MIX.map((n, i) => [48 + i, n]).filter(i => i[0] < LK_GLISS || R.t === 1);
   if (R.s) R.s.d.p.forEach((p, k) => { const g = groupOf(R.s, k); if (p.name && p.max > p.min && g >= 0) lockItems.push([k, (g ? L('g')[g].toUpperCase() + ' ' : '') + lockName(k)]); });   /* (three have a RATE: which) */
   for (const it of lockItems) if (nl[it[0]]) it[1] = '● ' + it[1] + ' · ' + nl[it[0]];
   const lk = select(lockItems, R.lockP, v => { R.lockP = +v; drawRoll(); });
@@ -124,7 +124,7 @@ function drawSeqTools() {
     button(L('right'), ed(() => { const T2 = R.P.steps * 96; for (const n of S()) n.at = (n.at + 96) % T2; if (!R.sel.size) for (const l of R.P.locks) l.step = (l.step + 1) % R.P.steps; }, true), 'sm'),
     ...(drumT() ? [] : [button(L('tDn'), ed(() => { for (const n of S()) n.note = clamp(n.note - 1, 0, 127); }), 'sm'), button(L('tUp'), ed(() => { for (const n of S()) n.note = clamp(n.note + 1, 0, 127); }), 'sm'),
       button(L('oDn'), ed(() => { for (const n of S()) n.note = clamp(n.note - 12, 0, 127); }), 'sm'), button(L('oUp'), ed(() => { for (const n of S()) n.note = clamp(n.note + 12, 0, 127); }), 'sm')]),
-    button(L('double'), ed(() => { const s0 = R.P.steps; if (s0 * 2 > 128) return; R.P.steps = s0 * 2; R.P.notes.push(...R.P.notes.map(n => ({ ...n, at: n.at + s0 * 96 }))); R.P.locks.push(...R.P.locks.map(l => ({ ...l, step: l.step + s0 }))); R.P.notes = R.P.notes.slice(0, 128); R.P.locks = R.P.locks.slice(0, 32); }, true), 'sm'),
+    button(L('double'), ed(() => { const s0 = R.P.steps; if (s0 * 2 > 128) return; R.P.steps = s0 * 2; R.P.notes.push(...R.P.notes.map(n => ({ ...n, at: n.at + s0 * 96 }))); R.P.locks.push(...R.P.locks.map(l => ({ ...l, step: l.step + s0 }))); R.P.notes = R.P.notes.slice(0, 128); R.P.locks = R.P.locks.slice(0, LOCKS_MAX); }, true), 'sm'),
     button(L('quant'), ed(() => { const g = Math.max(24, R.grid); for (const n of S()) n.at = Math.min(R.P.steps * 96 - g, Math.round(n.at / g) * g); }), 'sm'),
     button(L('human'), ed(() => { for (const n of S()) { n.vel = clamp(n.vel + Math.round((Math.random() - 0.5) * 24), 1, 127); n.at = clamp(n.at + Math.round((Math.random() - 0.5) * 8), 0, R.P.steps * 96 - 1); } }), 'sm'));
   T.append(row, row2);
@@ -174,10 +174,12 @@ function drawRoll() {
   /* the locks of the value chosen */
   g.fillStyle = T.tile; g.fillRect(X0, G.ky, G.W - X0 - 4, KH);
   g.fillStyle = T.second; g.fillText(lockName(R.lockP).slice(0, 8), 4, G.ky + 14);
-  g.fillText(R.P.locks.length + '/32', 4, G.ky + KH - 6);   /* (the pattern's room: 32 locks) */
+  g.fillText(R.P.locks.length + '/' + LOCKS_MAX, 4, G.ky + KH - 6);
   for (let s = 0; s < steps; s++) { g.fillStyle = T.line; g.fillRect(X0 + s * G.sw + 1, G.ky, G.sw - 2, KH); }
+  const pts = R.P.locks.filter(l => l.param === R.lockP && l.mo && l.step < steps).sort((a, b) => a.step - b.step); g.fillStyle = col + '44';   /* the motion: each point held up to the next, round the loop */
+  for (let s = 0; s < steps && pts.length; s++) { const l = pts.filter(p => p.step <= s).pop() || pts[pts.length - 1], h = Math.max(2, l.value / lockMax(l.param) * (KH - 4)); g.fillRect(X0 + s * G.sw + 2, G.ky + KH - h, G.sw - 4, h); }
   for (const l of R.P.locks) if (l.param === R.lockP) {
-    const h = l.value / 255 * (KH - 4), x = X0 + l.step * G.sw; g.fillStyle = col; g.fillRect(x + 2, G.ky + KH - h, G.sw - 4, h);
+    const h = l.value / lockMax(l.param) * (KH - 4), x = X0 + l.step * G.sw; g.fillStyle = col; g.fillRect(x + 2, G.ky + KH - h, G.sw - 4, h);
     if (G.sw >= 22) { const t = lockVal(l.param, l.value); g.fillStyle = T.value; g.fillText(t.slice(0, 6), x + 3, Math.max(G.ky + 11, G.ky + KH - h - 3)); }
   }
   const others = new Set(R.P.locks.filter(l => l.param !== R.lockP).map(l => l.step)); g.fillStyle = col + '66';
@@ -314,7 +316,7 @@ function rollKey(ev) {
   if (mod && (k === 'x' || k === 'X')) { if (selCopy()) ed(() => { R.P.notes = R.P.notes.filter(n => !R.sel.has(n)); R.sel.clear(); }); return; }
   if (mod && (k === 'v' || k === 'V')) { if (R.nclip) ed(() => selPaste(R.ins)); return; }
   if (mod && (k === 'd' || k === 'D')) { if (S.length && selCopy()) ed(() => selPaste(Math.min(...S.map(n => n.at)) + R.nclip.span));
-    else { const s0 = R.P.steps; if (s0 * 2 <= 128) ed(() => { R.P.steps = s0 * 2; R.P.notes.push(...R.P.notes.map(n => ({ ...n, at: n.at + s0 * 96 }))); R.P.locks.push(...R.P.locks.map(l => ({ ...l, step: l.step + s0 }))); R.P.notes = R.P.notes.slice(0, 128); R.P.locks = R.P.locks.slice(0, 32); drawSeqTools(); }, true); else ev.preventDefault(); } return; }
+    else { const s0 = R.P.steps; if (s0 * 2 <= 128) ed(() => { R.P.steps = s0 * 2; R.P.notes.push(...R.P.notes.map(n => ({ ...n, at: n.at + s0 * 96 }))); R.P.locks.push(...R.P.locks.map(l => ({ ...l, step: l.step + s0 }))); R.P.notes = R.P.notes.slice(0, 128); R.P.locks = R.P.locks.slice(0, LOCKS_MAX); drawSeqTools(); }, true); else ev.preventDefault(); } return; }
   if (mod && (k === 'u' || k === 'U')) { ed(() => { const g = Math.max(24, R.grid); for (const n of (S.length ? S : R.P.notes)) n.at = Math.min(R.P.steps * 96 - g, Math.round(n.at / g) * g); R.P.notes.sort((a, b) => a.at - b.at); }); return; }
   if (!S.length || !/^Arrow/.test(k) || mod) return;
   const T = R.P.steps * 96, g = gridT();
@@ -333,7 +335,7 @@ function velAt(x, y, G) {
 }
 /* the pattern shown read again: what the FM-1 wrote in it since (REC, MOTION REC, its keys), what is selected kept.
  * Nothing moves when it is the same; a touch here meanwhile wins */
-const patSame = (a, b) => { const s = p => JSON.stringify([p.steps, p.notes.map(n => [n.at, n.note, n.len, n.vel, n.cond || 0, n.rat || 1].join()).sort(), p.locks.map(l => [l.step, l.param, l.value].join()).sort()]); return s(a) === s(b); };
+const patSame = (a, b) => { const s = p => JSON.stringify([p.steps, p.notes.map(n => [n.at, n.note, n.len, n.vel, n.cond || 0, n.rat || 1].join()).sort(), p.locks.map(l => [l.step, l.param, l.value, l.mo || 0].join()).sort()]); return s(a) === s(b); };
 async function rollPeek() {
   const Q = R.P, ed = R.ed; if (!Q || !info || R.drag || rollDue) return;
   try { await rollWr; const P = await patRead(Q.t, Q.pt); if (R.P !== Q || R.ed !== ed || R.drag || patSame(P, Q)) return;
@@ -342,10 +344,10 @@ async function rollPeek() {
 }
 function lockAt(x, y, G) {
   const s = Math.floor((x - X0) / G.sw); if (s < 0 || s >= R.P.steps) return;
-  let v = clamp(Math.round((G.ky + KH - y) / (KH - 4) * 255), 0, 255);
+  let v = clamp(Math.round((G.ky + KH - y) / (KH - 4) * lockMax(R.lockP)), 0, lockMax(R.lockP));
   if (R.lockP === 11 && R.s && R.s.d.name === 'FM6' && Math.round(v * 127 / 255) === 60) v = 122;   /* (HALO: a REL of 60 is the sound's own, not a place) */
   let l = R.P.locks.find(l => l.step === s && l.param === R.lockP);
-  if (!l) { if (R.P.locks.length >= 32) return; l = { step: s, param: R.lockP, value: v }; R.P.locks.push(l); }
+  if (!l) { if (R.P.locks.length >= LOCKS_MAX) return; l = { step: s, param: R.lockP, value: v, mo: R.lockP >= LK_GLISS || R.P.locks.some(l => l.param === R.lockP && l.mo) ? 1 : 0 }; R.P.locks.push(l); }
   l.value = v; drawRoll();
 }
 /* the notes selected: their values */

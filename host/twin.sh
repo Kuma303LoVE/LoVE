@@ -100,6 +100,7 @@ run record-reboot reboot $O/record/flash.bin
 same record record-reboot
 run recsave recsave -                    # REC armed, SAVE > PROJECT still saves
 run freetake freetake -                  # the free take: REC pressed late on the "1", every hit on its step
+run recmodes recmodes -                  # WRITE and PASS, the motion held, GLISS in a clip, OMNI's echo
 run quantrec quantrec -                  # REC's grid, the take kept as played
 run chordrec chordrec -                  # a SEL chord recorded whole, STRUM both ways
 run groove groove -                      # motion rec as locks, faders taken over softly, SAVE flashes while unsaved, GLUE COLOUR DUCK from the editor

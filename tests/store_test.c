@@ -337,13 +337,13 @@ static void max_tests(void)
         /* 8 patterns a track, full, each its own sound; the 8 others untouched */
         seq_pat *pt = &Q1.t[t].pat[i]; if (i >= 8) { ps_copy(&P1, t, 0, i); continue; }
         pt->steps = SEQ_MAXSTEPS; uint32_t tick = 0;
-        int full = seq_room(&Q1, pt, SEQ_PATEV, SEQ_LOCKS);
+        int full = seq_room(&Q1, pt, SEQ_PATEV, SEQ_POOLLK / 32);
         for (int e = 0; full && e < SEQ_PATEV; e++) {
             seq_ev *v = &pt->ev[e]; tick += prnd() % 95u;
             v->tick = (uint16_t)tick; v->len = (uint16_t)(prnd() & 0xFFFFu); v->note = (uint8_t)(prnd() % 128u); v->vel = (uint8_t)(1u + prnd() % 127u);
             v->cond = (uint8_t)(prnd() % 200u); v->ratchet = (uint8_t)((1u + prnd() % 4u) | (prnd() & 0x30u));
         }
-        pt->n = full ? SEQ_PATEV : 0; pt->nlock = full ? SEQ_LOCKS : 0;
+        pt->n = full ? SEQ_PATEV : 0; pt->nlock = full ? SEQ_POOLLK / 32 : 0;
         for (int l = 0; l < pt->nlock; l++) { pt->lk[l].step = (uint8_t)(prnd() % 128u); pt->lk[l].param = (uint8_t)(prnd() % 64u); pt->lk[l].value = (uint8_t)prnd(); }
         gb_patch lp = S1.trk[t].patch; lp.engine = (uint8_t)(prnd() % 8u); float own[GB_NPARAM]; for (int k = 0; k < GB_NPARAM; k++) own[k] = (float)(prnd() % 256u) / 255.0f;
         for (int k = 0; k < 16; k++) { lp.dtune[k] = (int8_t)(prnd() % 16u) - 8; lp.ddec[k] = (int8_t)(prnd() % 8u) - 4; for (int j = 1; j < GB_DV_N; j++) lp.dv[k][j] = (uint8_t)(1 + prnd() % 3u); lp.dv[k][0] = (uint8_t)(prnd() % 6u); for (int j = 0; j < GB_DY_N; j++) lp.dy[k][j] = (int8_t)(1 + prnd() % 3u); }
