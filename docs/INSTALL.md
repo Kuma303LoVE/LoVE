@@ -6,8 +6,8 @@ You need an M-VAVE FM-1, a USB **data** cable, a computer, and about ten minutes
 >
 > **Which memory chip?** Newer FM-1s (logo under the screen) have another chip than the older ones,
 > [says Adafruit](https://learn.adafruit.com/fm-1-firmware-flasher). M-Flasher shows its number: `0xB36014` is the newer one,
-> `0x856014` the older one. With the newer chip, m-bootloader 2.4 runs on one unit, but another did not start after it was
-> installed: LoVE does not need m-bootloader, M-Flasher is enough.
+> `0x856014` the older one. LoVE does not need m-bootloader. If you install it on the newer chip, take 2.4 or 3.0,
+> [confirmed on it](https://github.com/jvitkauskas/m-bootloader/issues/41), not an older version.
 
 ## 1. Back up (do not skip this)
 
@@ -17,7 +17,7 @@ You need an M-VAVE FM-1, a USB **data** cable, a computer, and about ten minutes
 
 ## 2. Install
 
-**A safety net (with the newer chip, read the note above first):** M-Flasher can also install **m-bootloader**. It adds a rescue menu that opens
+**A safety net:** M-Flasher can also install **m-bootloader**. It adds a rescue menu that opens
 even when a firmware does not start. Without it, an FM-1 whose firmware is broken may not get back to download mode from its keys.
 
 1. In M-Flasher, choose **Install firmware (.fwsc)** and pick the `LoVE-….fwsc` file of the
