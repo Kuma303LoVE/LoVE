@@ -162,7 +162,7 @@ static const uint8_t PAD_MODEL[16] = { 0, 0, 1, 2, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3,
     P(TRACKS, "TRACKS") P(SND, "SOUNDS")                        /* HOME; PRESETS */ \
     P(OSC, "") P(FILTER, "") P(AFLT, "FILTER") P(VOICE, "VOICE") P(VOICE2, "VOICE 2")   /* EDIT: the synths (AFLT: ACID) */ \
     P(DSOUND, "SOUND") P(DSHAPE, "SOURCE") P(DMOTION, "HIT") P(DMIX, "MIX")             /* EDIT: PULSE, the sound chosen */ \
-    P(NOTES, "NOTES") P(PAT, "PATTERN") P(GRID, "GRID") P(GROOVE, "SWING")              /* SEQ (GRID, SWING: PULSE) */ \
+    P(NOTES, "NOTES") P(NOTES2, "NOTES 2") P(PAT, "PATTERN") P(GRID, "GRID") P(GROOVE, "SWING")              /* SEQ (GRID, SWING: PULSE) */ \
     P(HADSR, "ADSR") P(ENV, "ENV") P(ENVDEST, "ENV DEST") P(DAMP, "AMP")                /* ENV (ADSR: HALO; AMP: PULSE) */ \
     P(LFO, "LFO") P(LFO2, "LFO 2") P(LFODEST, "LFO DEST") P(DFILT, "FILTER")            /* LFO (FILTER: PULSE) */ \
     P(SEL, "SEL") P(SEL2, "SEL 2") P(KIT, "KIT")                                        /* SEL (KIT: PULSE), then HALO's two split keyboards */ \
@@ -175,11 +175,12 @@ static const uint8_t PAD_MODEL[16] = { 0, 0, 1, 2, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3,
 #define P_ENUM(id, name) PG_##id,
 #define P_NAME(id, name) name,
 enum { PAGES(P_ENUM) PG_NPG };
+#define IS_NOTES(pg) ((pg) == PG_NOTES || (pg) == PG_NOTES2)   /* the piano roll, its two pages */
 static const char *const PG_NAME[PG_NPG] = { PAGES(P_NAME) };
 /* each button's pages, in order, those that go together side by side: the button tapped again, the next; SELECT, the previous / next
  * (it stops at the ends). One button = one domain, no page reached two ways. A track shows those it has: pg_on */
 static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VOICE2 }, GRP_DEDIT[4] = { PG_DSOUND, PG_DSHAPE, PG_DMOTION, PG_DMIX },
-                     GRP_SEQ[2] = { PG_NOTES, PG_PAT }, GRP_DGRID[3] = { PG_GRID, PG_PAT, PG_GROOVE },
+                     GRP_SEQ[3] = { PG_NOTES, PG_NOTES2, PG_PAT }, GRP_DGRID[3] = { PG_GRID, PG_PAT, PG_GROOVE },
                      GRP_ENV[3] = { PG_HADSR, PG_ENV, PG_ENVDEST }, GRP_DENV[1] = { PG_DAMP },
                      GRP_LFO[3] = { PG_LFO, PG_LFO2, PG_LFODEST }, GRP_DLFO[1] = { PG_DFILT },
                      GRP_SEL[10] = { PG_SEL, PG_SEL2, PG_OMNI, PG_OMNI2, PG_OMNI3, PG_GLISS, PG_STRUM, PG_STRUM2, PG_SPLIT, PG_SPLIT2 }, GRP_DSEL[2] = { PG_KIT, PG_ENV },
@@ -788,13 +789,20 @@ static int ac_on(gb_owner o, int n, float vel)
     ac[ac_n].o = o; ac[ac_n].n = (uint8_t)n; ac[ac_n].m = (uint8_t)m; ac[ac_n++].v = (uint8_t)(vel * 127.0f + 0.5f);
     return m;
 }
+/* a step's decay (DEC, and SUS where the sound has one: the level held), by engine: once the step is over the note still sounds: the lock
+ * stays till the track's next note. dl: 1..127 locked on this step (its value), 255 staying */
+RAMCONST static const uint8_t DEC_K[2][ENG_N] = { { [ENG_FM6] = SP_X1, [ENG_DRUM] = SP_E2, [ENG_SAMPLE] = SP_DEC, [ENG_SLICE] = SP_E6, [ENG_ACID] = SP_E3 },
+                                              { [ENG_FM6] = SP_X2, [ENG_DRUM] = SP_E2, [ENG_SAMPLE] = SP_SUS, [ENG_SLICE] = SP_E6, [ENG_ACID] = SP_E3 } };
+static uint8_t dl[NTRK];
+__attribute__((noinline)) static void dec_swap(int t, float *to, const float *from) { int e = S.trk[t].patch.engine, a = DEC_K[0][e], b = DEC_K[1][e]; to[a] = from[a]; to[b] = from[b]; }
 static void play_on(gb_owner o, int t, int n, float vel)
 {
+    if (dl[t] == 255) { dl[t] = 0; dec_swap(t, S.trk[t].patch.p, base[t]); }
     if (t == 2) n = ac_on(o, n, vel);
     int c = kit_cell(t, n);
     if (c >= 0) {
         int kit = dust_kit(&S.trk[t].patch);
-        slc_cells[c].pitch = kit ? kpit[c] : 0; slc_cells[c].dec = kit ? kdec[c] : 0; slc_cells[c].trig = kit ? (kply[c] > 3 ? 3 : kply[c]) : 0;
+        slc_cells[c].pitch = kit ? kpit[c] : 0; slc_cells[c].dec = dl[t] ? dl[t] : kit ? kdec[c] : 0; slc_cells[c].trig = kit ? (kply[c] > 3 ? 3 : kply[c]) : 0;
         if (kit) {
             vel *= (float)kvol[c] * 0.01f;
             if (kply[c] == 4) {                          /* TOGGLE: the second tap stops it */
@@ -890,14 +898,15 @@ static void sq_locks(seq_t *s, int t, const seq_lock *lk, int n)
 {
     (void)s;
     if (t >= NTRK) return;
-    float *p = S.trk[t].patch.p;
+    float *p = S.trk[t].patch.p, was[GB_NPARAM]; int dk = DEC_K[0][S.trk[t].patch.engine], had = dl[t];
+    dec_swap(t, was, p); dl[t] = 0;
     for (int i = 0; i < GB_NPARAM; i++) p[i] = base[t][i];                /* the sound's own values back */
     mix_back(t);
     if (t == 1) gl_has = 0;
     for (int i = 0; i < n; i++) {
         int pi = lk[i].param & ~SEQ_LK_MOVE;
         if ((lk[i].param & SEQ_LK_MOVE) && mo_is_off(t, pi)) continue;
-        if (pi < GB_NPARAM) p[pi] = (float)lk[i].value * (1.0f / 255.0f);
+        if (pi < GB_NPARAM) { p[pi] = (float)lk[i].value * (1.0f / 255.0f); if (lk[i].param == dk && t != MIDI_DRUM_TRACK) dl[t] = (uint8_t)(lk[i].value >> 1 | 1); }
         else if (pi >= SEQ_LK_GLISS) { if (t == 1) gl_has = 1; }
         else if (pi >= SEQ_LK_LEVEL) {
             int k = pi - SEQ_LK_LEVEL;
@@ -906,6 +915,7 @@ static void sq_locks(seq_t *s, int t, const seq_lock *lk, int n)
             sm_set(m, mix_val(k, lk[i].value));
         }
     }
+    if (had && !dl[t]) { dec_swap(t, p, was); dl[t] = 255; }
 }
 static void base_from_sound(void) { for (int t = 0; t < NTRK; t++) { mix_held[t] = 0; for (int i = 0; i < GB_NPARAM; i++) base[t][i] = S.trk[t].patch.p[i]; } }   /* (another project: no lock holds its mix yet) */
 COLD static int lock_own(int t, int k)                     /* a lock's starting value: the track's own */
@@ -1545,33 +1555,31 @@ COLD static void knob_reduce(ui_view *v, int i)          /* what GLUE and the li
     char b[10], *p = b; int x = gr_db10(); if (x) *p++ = '-'; p = put_u(p, (uint32_t)x / 10u); if (x) { *p++ = '.'; p = put_u(p, (uint32_t)x % 10u); } put_s(p, "dB")[0] = 0;
     knob(v, i, "REDUCE", b, x > 120 ? 100 : x * 100 / 120, 0);
 }
-/* PROB, a step's chance, in notches: 100 90 70 50 30 10 %, 1 OF 2, 2 OF 2 (GRID's KNOB 4, NOTES' sheet). The step has one
- * condition: FILL and PROB take each other's place, and the one there is shown as it is */
-static const uint8_t DG_PR[8] = { SEQ_ALWAYS, SEQ_CHANCE + 9, SEQ_CHANCE + 7, SEQ_CHANCE + 5, SEQ_CHANCE + 3, SEQ_CHANCE + 1, SEQ_CYCLE + 16, SEQ_CYCLE + 17 };
-COLD static int prob_at(int c) { int i = 0; while (i < 8 && DG_PR[i] != c) i++; return i; }   /* (8: another condition) */
-COLD static void knob_prob(ui_view *v, int kn, int c) { char b[12]; int i = prob_at(c); *cond_name(b, c) = 0; knob(v, kn, "PROB", c ? b : "100%", i < 8 ? i * 100 / 7 : 0, 0); }
+/* PROB, when a step plays, one knob everywhere (GRID, NOTES): 100 90 70 50 30 10 %, 1 OF 2, 2 OF 2, FILL, NO FILL; another
+ * condition (OCT+ on a step held: 1 OF 3..) is shown as it is */
+static const uint8_t PROB[10] = { SEQ_ALWAYS, SEQ_CHANCE + 9, SEQ_CHANCE + 7, SEQ_CHANCE + 5, SEQ_CHANCE + 3, SEQ_CHANCE + 1, SEQ_CYCLE + 16, SEQ_CYCLE + 17, SEQ_FILL, SEQ_NOFILL };
+#define NPROB ((int)sizeof PROB)
+COLD static int prob_at(int c) { int i = 0; while (i < NPROB && PROB[i] != c) i++; return i; }   /* (NPROB: another condition) */
+COLD static void knob_prob(ui_view *v, int kn, int c) { char b[12]; int i = prob_at(c); *cond_name(b, c) = 0; knob(v, kn, "PROB", c ? b : "100%", i < NPROB ? i * 100 / (NPROB - 1) : 0, 0); }
 COLD static void step_prob(int st, int d)
 {
     int c = 0, i; seq_step_info(&Q, trk, st, &c, 0); i = prob_at(c);
-    seq_step_cond(&Q, trk, st, DG_PR[i >= 8 ? 0 : clampi(i + (d > 0 ? 1 : -1), 0, 7)]);
+    seq_step_cond(&Q, trk, st, PROB[i >= NPROB ? 0 : clampi(i + (d > 0 ? 1 : -1), 0, NPROB - 1)]);
 }
 /* the sheet of a hit (GRID) or a note (NOTES), OCT+ held: KNOB 1 its line, KNOB 2 the line's value (has: there is one), OCT+ does what it says */
-/* (a line is known by its first letter, k: Slide Ratch Nudge Fill Prob Move Copy Delete; row: the names, n of them) */
+/* (a line is known by its first letter, k: Ratch Nudge Move Copy Delete; row: the names, n of them) */
 COLD static void sheet_view(ui_view *v, const char *const *row, int n, int r, int st, int steps, int has)
 {
-    int nd = 0, c = 0, rat = 1, k = row[r][0];
+    int nd = 0, rat = 1, k = row[r][0];
     *put_u(put_s(v->title, "STEP "), (uint32_t)st + 1u) = 0;
-    seq_step_get(&Q, trk, st, 0, 0, &nd); seq_step_info(&Q, trk, st, &c, 0);
+    seq_step_get(&Q, trk, st, 0, 0, &nd);
     knob(v, 0, "LINE", row[r], r * 100 / (n - 1), 0);
     if (!has) knob(v, 1, row[r], "--", -1, 0);
-    else if (k == 'S') knob_on(v, 1, "SLIDE", (seq_step_flags(&Q, trk, st) & SEQ_SLIDE) != 0);
     else if (k == 'R') { seq_hit_get(&Q, trk, st, last_note & 15, 0, &rat); knob_rat(v, 1, rat); }
     else if (k == 'N') knob_nudge(v, 1, nd);
-    else if (k == 'F') knob(v, 1, "FILL", c == SEQ_FILL ? "FILL" : c == SEQ_NOFILL ? "NO FILL" : "NORMAL", c == SEQ_FILL ? 50 : c == SEQ_NOFILL ? 100 : 0, 0);
-    else if (k == 'P') knob_prob(v, 1, c);
     else if (k == 'M') knob_step(v, 1, st, steps);
     else { knob(v, 1, row[r], "OCT+", -1, 1); v->knob[1].btn = 1; }
-    knob(v, 2, "OCT+", k == 'S' || k == 'F' ? "CHANGE" : k == 'C' || k == 'D' ? row[r] : "--", -1, 0); knob(v, 3, "OCT-", "CLOSE", -1, 0);
+    knob(v, 2, "OCT+", k == 'C' || k == 'D' ? row[r] : "--", -1, 0); knob(v, 3, "OCT-", "CLOSE", -1, 0);
     v->knob[2].btn = v->knob[3].btn = 1;
 }
 /* FX > DIST: the track's own; FX > CHORUS: the one
@@ -1665,14 +1673,16 @@ COLD static void step_tiles(ui_view *v)                  /* the 16 steps of the 
 /* ---------------------------------------------------------------- NOTES (SEQ tapped twice, a synth track):
  * the pattern as a piano roll and one step edited. The keys write the step edited (the keys held together: a chord,
  * POLY; one note otherwise), and when they are all let go it moves on to the next step. KNOB 1 goes note by note (a
- * chord's notes, then the next step, the empty ones too), 2 its pitch, 3 its length in steps, 4 its force (FORCE);
- * PRESETS the zoom (8 16 32 64 steps shown); OCT+ held the note's sheet (SLIDE NUDGE FILL PROB MOVE COPY DELETE: KNOB 1 the
- * row, KNOB 2 its value, OCT+ tapped does it, OCT- closes); OCT+ tapped, the octave */
+ * chord's notes, then the next step, the empty ones too), 2 its pitch, 3 its length in steps, 4 its force (FORCE); NOTES 2:
+ * 2 its step's own DECAY (dec_turn), 3 RATCH (below x1: SLIDE), 4 PROB, as on PULSE's GRID. PRESETS the zoom (8 16 32 64
+ * steps shown); OCT+ held the note's sheet (NUDGE MOVE COPY DELETE: KNOB 1 the row, KNOB 2 its value, OCT+ tapped does it,
+ * OCT- closes); OCT+ tapped, the octave. NE_KN: what each knob of the two pages turns (Step Note Len Force, Decay Ratch Prob) */
+static const char NE_KN[2][5] = { "SNLF", "SDRP" };
 static int ne_step, ne_sub, ne_n, ne_wrote;
 static const uint8_t NE_ZOOM[4] = { 8, 16, 32, 64 };
-static int ne_zoom = 1, ne_sheet, ne_row = 4;
+static int ne_zoom = 1, ne_sheet, ne_row = 1;
 static uint32_t t_octup;
-static const char *const NE_ROW[7] = { "SLIDE", "NUDGE", "FILL", "PROB", "MOVE", "COPY", "DELETE" };
+static const char *const NE_ROW[4] = { "NUDGE", "MOVE", "COPY", "DELETE" };
 static uint8_t ne_buf[4];
 static int ev_step(const seq_pat *p, uint32_t tick)          /* (as the sequencer: the nearest step) */
 {
@@ -1695,34 +1705,25 @@ COLD static void ne_follow(int at)                             /* the note edite
     if (ne_step < 0) ne_step = 0;
     for (int i = 0; i < at; i++) if (ev_step(p, p->ev[i].tick) == ne_step) ne_sub++;
 }
-COLD static void step_fill(int st, int d)                  /* step st: always, only in a FILL, not in a FILL (d 0: the next of the three, said) */
-{
-    static const uint8_t F[3] = { SEQ_ALWAYS, SEQ_FILL, SEQ_NOFILL }; int c = 0, i;
-    seq_step_info(&Q, trk, st, &c, 0); i = c == SEQ_FILL ? 1 : c == SEQ_NOFILL ? 2 : 0;
-    if (d && clampi(i + d, 0, 2) == i) return;                /* (at its end: PROB's chance stays) */
-    i = d ? clampi(i + d, 0, 2) : (i + 1) % 3; seq_step_cond(&Q, trk, st, F[i]);
-    if (!d) say(i == 1 ? "FILL: ONLY IN A FILL" : i == 2 ? "NO FILL: NOT IN A FILL" : "NORMAL");
-}
+COLD static void dec_go(int from, int to);
 COLD static void ne_sheet_do(void)                              /* OCT+ tapped in the sheet: the row done */
 {
     int sel = ne_sel();
     if (sel < 0) { say_bad("NO NOTE HERE"); return; }
     Q.batch = 0;
-    if (ne_row == 0) { int sl = seq_step_flags(&Q, trk, ne_step) & SEQ_SLIDE; seq_step_flag(&Q, trk, ne_step, SEQ_SLIDE, !sl); say(sl ? "SLIDE OFF" : "SLIDE ON: GLIDES TO THE NEXT"); }
-    else if (ne_row == 2) step_fill(ne_step, 0);
-    else if (ne_row == 5) {
-        int at = seq_ev_move(&Q, trk, sel, 0, 1);
+    if (ne_row == 2) {
+        int was = ne_step, at = seq_ev_move(&Q, trk, sel, 0, 1);
         if (at < 0) { say_bad("NO ROOM AFTER IT"); return; }
-        ne_follow(at); ne_row = 4; say("COPIED · KNOB 2 MOVES IT");
-    } else if (ne_row == 6) { seq_ev_del(&Q, trk, sel); if (ne_sub > 0) ne_sub--; ne_sheet = 0; say("NOTE DELETED"); }
+        ne_follow(at); dec_go(was, ne_step); ne_row = 1; say("COPIED · KNOB 2 MOVES IT");
+    } else if (ne_row == 3) { seq_ev_del(&Q, trk, sel); dec_go(ne_step, -1); if (ne_sub > 0) ne_sub--; ne_sheet = 0; say("NOTE DELETED"); }
 }
-COLD static int notes_on(void) { return sticky == PG_NOTES && !is_drum(trk) && hold_step < 0 && !Q.recording && !recording_armed && !ft_on && !countin; }
+COLD static int notes_on(void) { return IS_NOTES(sticky) && !is_drum(trk) && hold_step < 0 && !Q.recording && !recording_armed && !ft_on && !countin; }
 /* GRID: SEQ tapped on the drums: the white keys are the 16 steps of the page for the sound
  * picked (a black key, KNOB 1): set, or cleared, silently; KNOB 2 the step, 3 its hit (right set, left cleared), 4 its
- * level; OCT- / OCT+ tapped the page; OCT+ held the hit's sheet (RATCHET, NUDGE, FILL, MOVE, COPY, DELETE). Recording
+ * level; OCT- / OCT+ tapped the page; OCT+ held the hit's sheet (RATCHET, NUDGE, MOVE, COPY, DELETE). Recording
  * or armed, the keys play (and record) as on the other pages */
 static int dg_cur, dg_sheet, dg_row = 0;
-static const char *const DG_ROW[6] = { "RATCH", "NUDGE", "FILL", "MOVE", "COPY", "DELETE" };
+static const char *const DG_ROW[5] = { "RATCH", "NUDGE", "MOVE", "COPY", "DELETE" };
 COLD static int grid_on(void) { return sticky == PG_GRID && is_drum(trk) && !lay() && hold_step < 0 && !Q.recording && !recording_armed && !ft_on && !countin; }
 COLD static int dg_steps(void) { return Q.t[trk].pat[Q.t[trk].cur].steps; }
 COLD static void dg_fix(void) { int n = dg_steps(); if (dg_cur >= n) dg_cur = n - 1; if (dg_cur < 0) dg_cur = 0; page = dg_cur / 16; }
@@ -1735,14 +1736,61 @@ COLD static void dg_sheet_do(void)                              /* OCT+ tapped i
     int n = last_note & 15, i = seq_hit_find(&Q, trk, dg_cur, n);
     if (i < 0) { say_bad("NO HIT HERE"); return; }
     Q.batch = 0;
-    if (dg_row == 4) {
+    if (dg_row == 3) {
         if (dg_cur + 1 >= dg_steps() || seq_step_has(&Q, trk, dg_cur + 1, n) || seq_ev_move(&Q, trk, i, 0, 1) < 0) { say_bad("NO ROOM AFTER IT"); return; }
-        dg_cur++; dg_fix(); dg_row = 3; say("COPIED · KNOB 2 MOVES IT");
-    } else if (dg_row == 5) { seq_step_toggle(&Q, trk, dg_cur, n, 100); dg_sheet = 0; say("HIT DELETED"); }
-    else if (dg_row == 2) step_fill(dg_cur, 0);
+        dg_cur++; dg_fix(); dg_row = 2; say("COPIED · KNOB 2 MOVES IT");
+    } else if (dg_row == 4) { seq_step_toggle(&Q, trk, dg_cur, n, 100); dg_sheet = 0; say("HIT DELETED"); }
 }
 COLD static int force_of(int vel, int acc) { return acc ? 7 : vel7(vel); }
+/* how much of a note is filled on the piano roll, in NR_PROB's sevenths: a chance, 1 OF n; 7: a fill's (hollow); 0 always (whole) */
+COLD static int nr_chance(int c)
+{
+    int n = !c ? 0 : c < SEQ_CHANCE ? 7 : (c & 0xC0) == SEQ_CHANCE ? ((c & 15) * 7 + 5) / 10 : (7 + ((c >> 3) & 7) / 2) / clampi((c >> 3) & 7, 1, 7);
+    return (c && n < 1 ? 1 : c >= SEQ_CHANCE && n > 6 ? 6 : n) * NR_PROB;
+}
+/* DECAY, a step's own (NOTES 2): its note dies away in that time, whatever the sound holds: DEC_K's first value locked, its second
+ * (the level held) at nothing; turned back through the sound's own place, the sound's own again (--) */
+COLD static int dec_own(int n) { int e = S.trk[trk].patch.engine, c = kit_cell(trk, n); return c >= 0 && dust_kit(&S.trk[trk].patch) ? kdec[c] * 255 / 127 : lock_own(trk, DEC_K[0][e]); }
+COLD static void dec_put(int st, int x)                  /* x 0..255, -1 none */
+{
+    const uint8_t k[2] = { DEC_K[0][S.trk[trk].patch.engine], DEC_K[1][S.trk[trk].patch.engine] };
+    if (k[1] != k[0]) seq_lock_set(&Q, trk, st, k[1], x < 0 ? -1 : 2);
+    seq_lock_set(&Q, trk, st, k[0], x);
+    if (x >= 0 && seq_lock_get(&Q, trk, st, k[0]) < 0) { if (k[1] != k[0]) seq_lock_set(&Q, trk, st, k[1], -1); say_bad("NO ROOM: 64 LOCKS A CLIP"); }
+}
+COLD static void dec_turn(int st, int d)
+{
+    int e = S.trk[trk].patch.engine, was = seq_lock_get(&Q, trk, st, DEC_K[0][e]), sel = ne_sel(), own = dec_own(sel < 0 ? 60 : Q.t[trk].pat[Q.t[trk].cur].ev[sel].note), x = clampi((was < 0 ? own : was) + 5 * d, 2, 255);
+    if (e == ENG_FM6 && base[trk][SP_H_OFF] > 0.5f) { say_bad("ADSR IS OFF: ENV > MOTION"); return; }
+    if (was >= 0 && (was > own ? x <= own : was < own && x >= own)) { dec_put(st, -1); say("DECAY: THE SOUND'S OWN"); }
+    else dec_put(st, x);
+}
+COLD static void dec_go(int from, int to)                /* a note went from a step to another (to -1: erased): its DECAY with it */
+{
+    const uint8_t k[2] = { DEC_K[0][S.trk[trk].patch.engine], DEC_K[1][S.trk[trk].patch.engine] }; int x = seq_lock_get(&Q, trk, from, k[0]);
+    if (x < 0 || (k[1] != k[0] && seq_lock_get(&Q, trk, from, k[1]) != 2)) return;
+    if (to >= 0 && to != from) dec_put(to, x);
+    if (!ne_count(from)) dec_put(from, -1);
+}
 static const char *const FORCE[8] = { "GHOST", "LIGHT", "SOFT", "MEDIUM", "NORM", "STRONG", "HARD", "ACC" };
+COLD static void ne_knob(ui_view *v, int i, int k, const seq_ev *e)   /* one of NOTES' knobs (NE_KN) for note e, 0: none there */
+{
+    char b[24], *p;
+    if (!e) knob(v, i, k == 'N' ? "NOTE" : k == 'F' ? "FORCE" : k == 'P' ? "PROB" : k == 'L' ? "LEN" : k == 'R' ? "RATCH" : "DECAY", "--", -1, 0);
+    else if (k == 'N') knob_note(v, i, e->note);
+    else if (k == 'F') { int f = force_of(e->vel, e->ratchet & SEQ_ACCENT); knob(v, i, "FORCE", FORCE[f], f * 100 / 7, f == 7); }
+    else if (k == 'P') knob_prob(v, i, e->cond);
+    else if (k == 'L') {
+        const seq_track *t = &Q.t[trk]; int l10 = e->len * 10 / SEQ_TPS;
+        p = put_u(b, (uint32_t)l10 / 10u); if (l10 % 10) { *p++ = '.'; p = put_u(p, (uint32_t)l10 % 10u); } *p = 0;
+        knob(v, i, "LEN", b, e->len * 100 / (t->pat[t->cur].steps * SEQ_TPS), 0);
+    } else if (k == 'R') { int r = 1; seq_step_info(&Q, trk, ne_step, 0, &r); if (e->ratchet & SEQ_SLIDE) knob(v, i, "RATCH", "SLIDE", 0, 1); else knob_rat(v, i, r); }
+    else {
+        int dk = DEC_K[0][S.trk[trk].patch.engine], x = seq_lock_get(&Q, trk, ne_step, dk);
+        if (x >= 0) *lock_text(b, dk, x) = 0; else put_s(b, "--")[0] = 0;
+        knob(v, i, "DECAY", b, (x >= 0 ? x : dec_own(e->note)) * 100 / 255, 0);
+    }
+}
 /* ---------------------------------------------------------------- HOME: the menu's sections, the calibration */
 /* (0: the project, HOME held: its keys OPEN NEW SAVE) sorted: what the panel does, the sound, the
  * takes, the wires, the clock, the load, the machine; the setup pages GLO had: their page's knobs (HOME_PG) */
@@ -2119,7 +2167,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
             for (int i = 0; i < 16; i++) if (sc.hit & (1u << i)) { v->drum_lvl |= (uint32_t)dg_lvl(sc.vel[i]) << (2 * i); v->drum_rat |= (uint32_t)(sc.ratn[i] - 1) << (2 * i); }
             has = seq_hit_get(&Q, trk, dg_cur, n, &vv, 0);
             if (!grid_on()) steps_knobs(v);
-            else if (dg_sheet) sheet_view(v, DG_ROW, 6, dg_row, dg_cur, steps, has);
+            else if (dg_sheet) sheet_view(v, DG_ROW, 5, dg_row, dg_cur, steps, has);
             else {
                 knob_note(v, 0, n); knob_step(v, 1, dg_cur, steps);
                 knob(v, 2, "FORCE", has ? FORCE[vel7(vv)] : "OFF", has ? 16 + vel7(vv) * 14 : 0, 0);
@@ -2216,12 +2264,12 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
         }
     } else {
         v->page = UI_GENERIC;
-        if (pg == PG_NOTES && !is_drum(trk)) {
+        if (IS_NOTES(pg) && !is_drum(trk)) {
             v->page = UI_NOTES;
             const seq_pat *pp = &k->pat[k->cur];
             if (ne_step >= pp->steps) { ne_step = 0; ne_sub = 0; }
             int nv = NE_ZOOM[ne_zoom], first = ne_step / nv * nv, last = first + nv < pp->steps ? first + nv : pp->steps, sel = ne_sel();
-            p = put_s(v->title, "NOTES "); p = put_u(p, (uint32_t)first + 1u); *p++ = '-'; p = put_u(p, (uint32_t)last); *p = 0;
+            p = put_s(v->title, pg == PG_NOTES2 ? "NOTES 2 · " : "NOTES "); p = put_u(p, (uint32_t)first + 1u); *p++ = '-'; p = put_u(p, (uint32_t)last); *p = 0;
             int lo = 127, hi = 0, n = 0, sp = sel >= 0 ? pp->ev[sel].note : last_note;
             for (int i = 0; i < pp->n && n < UI_NOTES_MAX; i++) {
                 const seq_ev *e = &pp->ev[i]; int es = ev_step(pp, e->tick);
@@ -2234,7 +2282,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
                 ui_note *u = &v->nr[n++];
                 u->x = (uint8_t)(x < 0 ? 0 : x > 63 ? 63 : x); u->len = (uint8_t)(l < 1 ? 1 : l > 64 ? 64 : l); u->pitch = e->note;
                 u->flags = (uint8_t)((i == sel ? NR_SEL : 0) | ((e->ratchet & SEQ_ACCENT) ? NR_ACC : 0) | ((e->ratchet & SEQ_SLIDE) ? NR_SLIDE : 0) |
-                                     (e->vel < 50 ? NR_GHOST : e->vel < 85 ? NR_SOFT : 0));
+                                     (e->vel < 50 ? NR_GHOST : e->vel < 85 ? NR_SOFT : 0) | nr_chance(e->cond));
                 if (e->note < lo) lo = e->note;
                 if (e->note > hi) hi = e->note;
             }
@@ -2245,17 +2293,12 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
             v->nr_lo = (uint8_t)lo; v->nr_hi = (uint8_t)hi; v->nr_cur = (uint8_t)(ne_step - first); v->nr_cols = (uint8_t)nv; v->nr_bar = (uint8_t)seq_steps_per_bar(&Q, trk);
             int at = Q.playing ? (int)seq_step_of(&Q, trk) : -1;
             v->nr_play = (uint8_t)(at >= first && at < last ? (at - first) * 64 / nv : 255);
-            if (ne_sheet) sheet_view(v, NE_ROW, 7, ne_row, ne_step, pp->steps, sel >= 0);
+            if (ne_sheet) sheet_view(v, NE_ROW, 4, ne_row, ne_step, pp->steps, sel >= 0);
             else {
-                int cnt = ne_count(ne_step);
+                int cnt = ne_count(ne_step); const char *kn = NE_KN[pg == PG_NOTES2];
                 knob_step(v, 0, ne_step, pp->steps);
                 if (cnt > 1) { p = v->knob[0].value; while (*p) p++; p = put_u(put_s(p, "·"), (uint32_t)ne_sub + 1u); *p++ = '/'; p = put_u(p, (uint32_t)cnt); *p = 0; }   /* (several there: which) */
-                if (sel >= 0) {
-                    const seq_ev *e = &pp->ev[sel]; int l10 = e->len * 10 / SEQ_TPS, f = force_of(e->vel, e->ratchet & SEQ_ACCENT);
-                    knob_note(v, 1, e->note);
-                    p = put_u(b, (uint32_t)l10 / 10u); if (l10 % 10) { *p++ = '.'; p = put_u(p, (uint32_t)l10 % 10u); } *p = 0;
-                    knob(v, 2, "LEN", b, e->len * 100 / (pp->steps * SEQ_TPS), 0); knob(v, 3, "FORCE", FORCE[f], f * 100 / 7, f == 7);
-                } else { knob(v, 1, "NOTE", "--", -1, 0); knob(v, 2, "LEN", "--", -1, 0); knob(v, 3, "FORCE", "--", -1, 0); }
+                for (int i = 1; i < 4; i++) ne_knob(v, i, kn[i], sel >= 0 ? &pp->ev[sel] : 0);
             }
         } else if (pg == PG_TRACKS) {
             v->page = UI_TRACKS; v->mx_row = 0;
@@ -6067,7 +6110,7 @@ COLD static void open_page(int b)
         do at = (at + 1) % GRPS[g].n; while (!pg_shown(GRPS[g].l[at]));   /* tapped again: the next page, round */
         go_page(GRPS[g].l[at]);
     } else sticky = grp_page(g);
-    if (sticky == PG_NOTES) { ne_step = page * 16; ne_sub = 0; }
+    if (IS_NOTES(sticky) && ne_step / 16 != page) { ne_step = page * 16; ne_sub = 0; }
 }
 COLD static void buttons(void)
 {
@@ -6086,7 +6129,7 @@ COLD static void buttons(void)
     if (ne_sheet && !notes_on()) ne_sheet = 0;
     if (dg_sheet && !grid_on()) dg_sheet = 0;
     if (!lay_on(BTN_SEQ) && hold_step >= 0) step_free();             /* SEQ let go before the step's key */
-    if (!lay_on(BTN_EDIT) && hold_step < 0 && ln_hold < 0 && sticky != PG_NOTES) Q.batch = 0;   /* (an ERASE hold: one undo; NOTES: a note) */
+    if (!lay_on(BTN_EDIT) && hold_step < 0 && ln_hold < 0 && !IS_NOTES(sticky)) Q.batch = 0;   /* (an ERASE hold: one undo; NOTES: a note) */
     if (!lay_on(BTN_GLO) && Q.fill) seq_fill(&Q, 0);
     /* FX let go before the key: the punch-in goes on until the key is let go */
     if (!punch_on() && punch_key >= 0 && !(((panel_keys() | ek_held) >> punch_key) & 1u)) { punch_key = -1; snd_punch(&S, -1); }
@@ -6445,9 +6488,9 @@ COLD static void sb_move(int d)                          /* KNOB 3 on FAVS: the 
  * their own role there, a button held, a take) it is said: 0 */
 COLD static int sb_show(int cat, int pg)
 {
-    static const uint8_t OWN[6] = { PG_GRID, PG_NOTES, PG_CLIPS, PG_SONG, PG_MUTE, PG_PUNCH };
+    static const uint8_t OWN[7] = { PG_GRID, PG_NOTES, PG_NOTES2, PG_CLIPS, PG_SONG, PG_MUTE, PG_PUNCH };
     uint32_t L = lay(); int plain = !L && hold_step < 0 && !Q.recording && !recording_armed && !countin && !ft_on;
-    for (int i = 0; i < 6; i++) if (sticky == OWN[i]) plain = 0;
+    for (int i = 0; i < 7; i++) if (sticky == OWN[i]) plain = 0;
     sb_cat = (uint8_t)cat; sb_pg = (uint8_t)pg; sb_trk = (int8_t)trk; sb_t = time_ticks();
     if (sticky != PG_SND && plain) { sb_back = (int8_t)sticky; sticky = PG_SND; sb_was = 1; }
     if (sticky != PG_SND || L) return 0;
@@ -6548,6 +6591,13 @@ COLD static void step_nudge(int st, int d)                /* step st earlier or 
     int nd = 0; seq_step_get(&Q, trk, st, 0, 0, &nd);
     seq_step_nudge(&Q, trk, st, clampi(nd * 64 / SEQ_TPS + d, -32, 31) * SEQ_TPS / 64);
 }
+COLD static void step_rat(int st, int d)                  /* RATCH x1..x4; below x1: SLIDE */
+{
+    int r = 1; seq_step_info(&Q, trk, st, 0, &r);
+    if (seq_step_flags(&Q, trk, st) & SEQ_SLIDE) { if (d > 0) seq_step_flag(&Q, trk, st, SEQ_SLIDE, 0); }
+    else if (r <= 1 && d < 0) { seq_step_flag(&Q, trk, st, SEQ_SLIDE, 1); say("SLIDE: GLIDES TO THE NEXT NOTE"); }
+    else seq_step_ratchet(&Q, trk, st, r + d);
+}
 COLD static void step_len(int da) { const seq_track *k = &Q.t[trk]; seq_set_len(&Q, trk, k->pat[k->cur].steps + da); page = 0; }
 /* a step held: KNOB 1 its note (PULSE: which of its sounds), 2 FORCE, 3 RATCH, 4 NUDGE; PRESETS a lock, ALGORITHM which value; every
  * step held changes alike */
@@ -6582,12 +6632,7 @@ COLD static void step_turn(int e, int kn, int d, int da)
             if (seq_step_flags(&Q, trk, st) & SEQ_ACCENT) { if (d < 0) seq_step_flag(&Q, trk, st, SEQ_ACCENT, 0); }
             else if (v >= 127 && d > 0) seq_step_flag(&Q, trk, st, SEQ_ACCENT, 1);
             else seq_step_vel(&Q, trk, st, v + 4 * da);
-        } else if (kn == 2) {                                /* RATCH x1..x4; below x1: SLIDE */
-            seq_step_info(&Q, trk, st, 0, &r);
-            if (seq_step_flags(&Q, trk, st) & SEQ_SLIDE) { if (d > 0) seq_step_flag(&Q, trk, st, SEQ_SLIDE, 0); }
-            else if (r <= 1 && d < 0) { seq_step_flag(&Q, trk, st, SEQ_SLIDE, 1); say("SLIDE: GLIDES TO THE NEXT NOTE"); }
-            else seq_step_ratchet(&Q, trk, st, r + d);
-        }
+        } else if (kn == 2) step_rat(st, d);
     }
 }
 COLD static void rec_count_set(int d) { rec_count = (uint8_t)(d > 0); say(rec_count ? "PLAY: A BAR OF CLICKS, THEN REC" : "YOUR FIRST NOTE STARTS IT"); }
@@ -6636,23 +6681,16 @@ COLD static void keys_turn(int kn, int d, int held)
     if (kn == 2) add8(&h->keys, d, 0, KEYS_N - 1);
     if (kn == 3) add8(&h->chord, d, 0, CH_N - 1);
 }
-/* the sheet of GRID's hit or NOTES' note at step st (sheet_view): KNOB 1 its line; KNOB 2 the lines both have, 0: one of theirs */
-COLD static int sheet_turn(int *row, int n, int st, int kn, int d)
-{
-    if (kn == 0) *row = clampi(*row + d, 0, n - 1);
-    else if (kn == 1 && *row == 1) step_nudge(st, d);
-    else if (kn == 1 && *row == 2) step_fill(st, d);
-    else return kn != 1;
-    return 1;
-}
 COLD static void grid_turn(int kn, int d)                 /* PULSE's grid: SOUND, STEP, FORCE, PROB; its sheet */
 {
     int n = last_note & 15, v = 0, r = 1, has = seq_hit_get(&Q, trk, dg_cur, n, &v, &r);
     if (dg_sheet) {
         if (kn == 1 && !has) { say_bad("NO HIT HERE"); return; }
-        if (sheet_turn(&dg_row, 6, dg_cur, kn, d)) return;
+        if (kn == 0) dg_row = clampi(dg_row + d, 0, 4);
+        if (kn != 1) return;
+        if (dg_row == 1) step_nudge(dg_cur, d);
         if (dg_row == 0) seq_hit_set(&Q, trk, dg_cur, n, -1, r + d);
-        if (dg_row == 3) {                                /* MOVE: a step a detent, not onto the same sound */
+        if (dg_row == 2) {                                /* MOVE: a step a detent, not onto the same sound */
             int by = d > 0 ? 1 : -1, to = dg_cur + by;
             Q.batch = 0;
             if (to < 0 || to >= dg_steps() || seq_step_has(&Q, trk, to, n) || seq_ev_move(&Q, trk, seq_hit_find(&Q, trk, dg_cur, n), by, 0) < 0) { say_bad("NO ROOM"); return; }
@@ -6671,28 +6709,31 @@ COLD static void grid_turn(int kn, int d)                 /* PULSE's grid: SOUND
     }
     if (kn == 3) step_prob(dg_cur, d);
 }
-COLD static void notes_turn(int kn, int d)                /* NOTES: STEP, NOTE, LEN, FORCE; its sheet */
+COLD static void notes_turn(int kn, int d)                /* NOTES, NOTES 2: the knob's letter in NE_KN; the sheet: S its line, page 1's or 2's second its value */
 {
     const seq_pat *pp = &Q.t[trk].pat[Q.t[trk].cur]; int steps = pp->steps, sel = ne_sel();
     if (ne_sheet) {
-        if (kn == 1 && sel < 0) { say_bad("NO NOTE HERE"); return; }
-        if (sheet_turn(&ne_row, 7, ne_step, kn, d)) return;
-        if (ne_row == 0) seq_step_flag(&Q, trk, ne_step, SEQ_SLIDE, d > 0);
-        if (ne_row == 3) step_prob(ne_step, d);
-        if (ne_row == 4) { Q.batch = 0; int at = seq_ev_move(&Q, trk, sel, d > 0 ? 1 : -1, 0); if (at < 0) say_bad("NO ROOM"); else ne_follow(at); }
+        if (kn == 'S') ne_row = clampi(ne_row + d, 0, 3);
+        if (kn != NE_KN[0][1] && kn != NE_KN[1][1]) return;                     /* (KNOB 2) */
+        if (sel < 0) { say_bad("NO NOTE HERE"); return; }
+        if (ne_row == 0) step_nudge(ne_step, d);
+        if (ne_row == 1) { Q.batch = 0; int was = ne_step, at = seq_ev_move(&Q, trk, sel, d > 0 ? 1 : -1, 0); if (at < 0) say_bad("NO ROOM"); else { one_undo(); ne_follow(at); dec_go(was, ne_step); Q.batch = 0; } }
         return;
     }
-    if (kn == 0) {                                        /* note by note, the empty steps too */
+    if (kn == 'S') {                                      /* note by note, the empty steps too */
         Q.batch = 0;
         if (d > 0) { if (ne_sub + 1 < ne_count(ne_step)) ne_sub++; else { ne_step = (ne_step + 1) % steps; ne_sub = 0; } }
         else if (ne_sub > 0) ne_sub--;
         else { ne_step = (ne_step + steps - 1) % steps; int c = ne_count(ne_step); ne_sub = c > 0 ? c - 1 : 0; }
         return;
     }
-    if (sel < 0) { if (kn == 1) { uint8_t n1 = (uint8_t)last_note; seq_step_write(&Q, trk, ne_step, &n1, 1, 100); ne_sub = 0; } return; }
+    if (sel < 0) { if (kn == 'N') { uint8_t n1 = (uint8_t)last_note; seq_step_write(&Q, trk, ne_step, &n1, 1, 100); ne_sub = 0; } return; }
     one_undo();
-    if (kn == 1) { int n = clampi(pp->ev[sel].note + d, 0, 127); seq_ev_set(&Q, trk, sel, n, -1, -1, -1); shown_note(n); hear(n, 0.7f); }
-    if (kn == 2) {                                        /* its length, a step a click (below a step: a quarter) */
+    if (kn == 'P') step_prob(ne_step, d);
+    if (kn == 'R') step_rat(ne_step, d);
+    if (kn == 'D') dec_turn(ne_step, d);
+    if (kn == 'N') { int n = clampi(pp->ev[sel].note + d, 0, 127); seq_ev_set(&Q, trk, sel, n, -1, -1, -1); shown_note(n); hear(n, 0.7f); }
+    if (kn == 'L') {                                      /* its length, a step a click (below a step: a quarter) */
         int l = pp->ev[sel].len;
         l = d > 0 ? (l < SEQ_TPS ? SEQ_TPS : l + SEQ_TPS) : (l > SEQ_TPS ? l - SEQ_TPS : SEQ_TPS / 4);
         if (d > 0) {                                      /* (POLY: on under later notes, 4 at most; MONO: to the next) */
@@ -6701,7 +6742,7 @@ COLD static void notes_turn(int kn, int d)                /* NOTES: STEP, NOTE, 
         }
         seq_ev_set(&Q, trk, sel, -1, l, -1, -1);
     }
-    if (kn == 3) {                                        /* GHOST .. HARD (7 notches), ACC (the accent: the step's) */
+    if (kn == 'F') {                                      /* GHOST .. HARD (7 notches), ACC (the accent: the step's) */
         int f = clampi(force_of(pp->ev[sel].vel, pp->ev[sel].ratchet & SEQ_ACCENT) + d, 0, 7);
         seq_ev_set(&Q, trk, sel, -1, -1, DG_LV[f < 7 ? f : 6], -1);
         seq_step_flag(&Q, trk, ne_step, SEQ_ACCENT, f == 7);
@@ -6800,7 +6841,7 @@ COLD static void page_turn(int pg, int kn, int d, int da) /* page pg's KNOB kn +
         if (kn == 2) seq_set_gate(&Q, trk, s->gate + 5 * d);
         if (kn == 3) step_len(da);
         return;
-    case PG_NOTES: notes_turn(kn, d); return;
+    case PG_NOTES: case PG_NOTES2: notes_turn(NE_KN[pg == PG_NOTES2][kn], d); return;
     case PG_PAT:
         if (kn == 0) step_len(da);
         if (kn == 1) seq_set_div(&Q, trk, s->div + d);
@@ -6933,7 +6974,7 @@ COLD static void encoders(void)
         }
         if (L) layer_used = 1;
         if (e == ENC_PRESETS) {
-            if (pg == PG_NOTES && !rec) { char b[16]; ne_zoom = clampi(ne_zoom + way, 0, 3); *put_s(put_u(put_s(b, "ZOOM "), NE_ZOOM[ne_zoom]), " STEPS") = 0; say(b); }   /* 8 16 32 64 */
+            if (IS_NOTES(pg) && !rec) { char b[16]; ne_zoom = clampi(ne_zoom + way, 0, 3); *put_s(put_u(put_s(b, "ZOOM "), NE_ZOOM[ne_zoom]), " STEPS") = 0; say(b); }   /* 8 16 32 64 */
             else choose_preset(d);
         } else if (e == ENC_SELECT) {
             if (clips) ln_top = clampi(ln_top + d, 0, SEQ_NPAT - 4);   /* LAUNCH: the scenes */

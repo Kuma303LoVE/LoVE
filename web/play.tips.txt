@@ -133,19 +133,27 @@ ROOM = The room round the clap.
 # ---- SEQ
 [NOTES]
 PRESETS = GRID ZOOM | 8, 16, 32 or 64 steps on the screen.
-OCT = OCTAVE | OCT+ held: slide, nudge, fill, move, copy, delete.
+OCT = OCTAVE | OCT+ held: nudge, move, copy, delete.
 KEYS = WRITE | Puts the note on the step, then goes to the next.
 STEP = The step to edit.
 NOTE = Its pitch.
 LEN = Its length, in steps.
-FORCE = How hard it is struck.
+FORCE = How hard it is struck. Past the top: accent.
+[NOTES 2]
+PRESETS = GRID ZOOM | 8, 16, 32 or 64 steps on the screen.
+OCT = OCTAVE | OCT+ held: nudge, move, copy, delete.
+KEYS = WRITE | Puts the note on the step, then goes to the next.
+STEP = The step to edit.
+DECAY = How fast this step alone dies away. --: as the sound.
+RATCH = Quick repeats. Below 1: slide.
+PROB = Chance that it plays, one loop in two, or fills only.
 [GRID]
 OCT = 16 STEPS | The 16 before or after. OCT+ held: the hit's sheet.
 KEYS = STEPS | Black keys: the drum. White keys: its hits.
 SOUND = The drum you are writing.
 STEP = The step to edit.
 FORCE = From OFF to HARD.
-PROB = Chance that the hit plays.
+PROB = Chance that the hit plays, one loop in two, or fills only.
 [PATTERN]
 LEN = Length, in steps.
 DIV = Speed of the steps.
@@ -156,12 +164,9 @@ SOUND = The drum to set.
 SWING = Its own swing. AUTO: the pattern's.
 [SHEET]
 OCT = SHEET | OCT+: do it. OCT-: close.
-LINE = What to do: slide, nudge, fill, prob, move, copy, delete.
-SLIDE = Glides to the next note.
+LINE = What to do: ratchet, nudge, move, copy, delete.
 RATCH = Repeats the hit quickly.
 NUDGE = A little early or late.
-FILL = Plays in fills only, or outside them only.
-PROB = How often the step plays: a chance, or one loop in two.
 MOVE = To another step.
 COPY = OCT+ copies it.
 DELETE = OCT+ deletes it.

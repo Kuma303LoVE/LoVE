@@ -113,7 +113,7 @@ run groove groove -                      # motion rec as locks, faders taken ove
 run arpall arpall -                      # ARP on every synth track, stopped and playing
 run allend allend -                      # every note ends: ARP turned on under held keys, KBD HOLD past 16 notes, ALL NOTES OFF
 run seqblocks seqblocks -                # SEQ held: the blocks of 16 steps
-run noteprob noteprob -                  # a note's PROB, in NOTES' sheet
+run noteprob noteprob -                  # NOTES 2: a step's DECAY, RATCH, PROB
 run patlen patlen -                      # a clip's length from the pages
 run kept kept -                          # notes given up in a busy bar: only those least missed
 run clipknobs clipknobs -                # CLIPS, a clip held + a knob: ERASE SIZE PITCH SHIFT, one undo a hold
