@@ -12,7 +12,7 @@ body{margin:0;min-height:100vh;background:#050818;color:var(--ink);font:600 19px
  repeating-linear-gradient(90deg,rgba(120,170,255,.15) 0 1px,transparent 1px 200px),repeating-linear-gradient(0deg,rgba(120,170,255,.15) 0 1px,transparent 1px 200px),
  repeating-linear-gradient(90deg,rgba(90,140,255,.07) 0 1px,transparent 1px 40px),repeating-linear-gradient(0deg,rgba(90,140,255,.07) 0 1px,transparent 1px 40px),
  radial-gradient(75vw 60vh at 45% 45%,rgba(var(--c),.17),transparent)}
-.w{max-width:min(1720px,190vh);margin:0 auto;padding:0 18px}
+.w{max-width:min(1720px,152vh);margin:0 auto;padding:0 18px}
 header{display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap;padding:14px 0}
 h1{font-size:34px;line-height:1;margin:0;color:#ffcee9;display:flex;align-items:center;gap:10px}h1 img{height:32px;image-rendering:pixelated}
 header p{margin:0;flex:1 1 200px}
@@ -25,6 +25,15 @@ button:hover{border-color:rgb(var(--l))}:focus-visible{outline:3px solid #fff;ou
 #go{position:absolute;inset:0;width:100%;height:100%;justify-content:center;font-size:clamp(26px,3vw,46px);border:0;border-radius:20px;background:rgba(0,0,0,.82);color:#ffcee9;text-align:center}
 #go[hidden]{display:none}
 .turn{display:none;margin:12px 0 0}
+.info{margin-top:16px;border:2px solid rgba(var(--l),.45);border-radius:22px;background:rgba(6,10,28,.82);padding:9px 14px 8px}
+.info h2{margin:0 0 3px 10px;font-size:20px}
+#now{display:none}
+.tips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px 6px}.tips+.tips{grid-template-columns:2fr 2fr 3fr;margin-top:4px;padding-top:4px;border-top:1px solid rgba(var(--l),.25)}
+.tip{padding:3px 10px 5px;border-radius:10px;font-size:16px;line-height:1.2}.tip i{font-style:normal;font-size:15px;color:rgba(var(--l),.75);display:block}
+.tip b{font-size:20px;line-height:1.1;color:rgb(var(--l));display:block}.tip span{display:block}
+.tips:first-of-type .tip{min-height:86px}.tips+.tips .tip{min-height:66px}
+.tip.on{background:rgb(var(--l));color:#050818}.tip.on b,.tip.on i{color:#050818}
+.kn.hint .tint{fill:rgba(var(--c),.55)}
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 44px;padding:26px 0 40px}
 h2{font-size:24px;line-height:1.1;margin:0 0 4px;color:rgb(var(--l))}.how p{margin:0 0 6px}kbd{font:inherit;color:#fff}
 footer{padding:0 0 34px;font-size:16px;opacity:.8}footer p{margin:0;max-width:95ch}
@@ -42,17 +51,20 @@ text{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;te
 .kn text{font-size:31px;fill-opacity:.85}.kn .arc{fill:none;stroke-width:7;stroke-linecap:round;stroke:rgb(var(--l))}.kn .rail{fill:none;stroke-width:5;stroke:rgba(var(--l),.22)}
 .kn.on .tint{fill:rgba(var(--c),.55)}.kn.on text{fill:#fff;fill-opacity:1}.kn:focus-visible .cap{stroke:#fff;stroke-width:7}
 @media(max-width:700px){button,a.b{font-size:16px;padding:0 11px}header{gap:10px}}
-@media(max-width:900px){.how{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:700px) and (orientation:portrait){.scene{grid-template-columns:minmax(0,1fr);gap:16px}.big{order:-1;width:min(100%,420px);margin:0 auto}.turn{display:block}}
-@media(max-height:480px){header{padding:6px 0}header p{display:none}h1{font-size:24px}h1 img{height:22px}button,a.b{min-height:36px}}
+@media(max-width:900px){.tips{grid-template-columns:repeat(4,minmax(0,1fr))}.tips+.tips{grid-template-columns:minmax(0,1fr)}.tips+.tips .tip{min-height:0}.how{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px) and (orientation:portrait){.info{padding:12px 8px}.tips{grid-template-columns:repeat(2,minmax(0,1fr))}.tips:first-of-type .tip{min-height:0}.scene{grid-template-columns:minmax(0,1fr);gap:16px}.big{order:-1;width:min(100%,420px);margin:0 auto}.turn{display:block}}
+@media(max-height:480px),(max-width:700px){#now.on{display:block;position:fixed;inset:auto 12px 10px;z-index:3;padding:7px 14px;border-radius:12px;background:rgb(var(--l));color:#050818;font-size:17px;line-height:1.2}#now b{font-size:20px;margin-right:8px}}
+@media(max-height:480px){.w{max-width:172vh}header{padding:6px 0}header p{display:none}h1{font-size:24px}h1 img{height:22px}button,a.b{min-height:36px}}
 </style></head><body><div class="bg"></div><div class="w">
 <header><h1><img alt="" src="__HEART__">LoVE</h1><p>The FM-1 firmware, beta __VERSION__, playing in this page</p>
 <button id="midi">MIDI keyboard</button><button id="reset">Start over</button><a class="b" href="https://kuma303love.github.io/LoVE/">Get it for the FM-1</a></header>
 <main class="scene"><svg id="dev" viewBox="-14 -14 1868 1126" role="group" aria-label="The FM-1's panel"></svg>
 <div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><button id="go">Start</button></div></main>
 <p class="turn">Turn your phone sideways: the keys get larger.</p>
+<section class="info" aria-label="What each control does now"><h2 id="where">LoVE</h2><div class="tips" id="t1"></div><div class="tips" id="t2"></div></section>
+<div id="now" aria-hidden="true"><b></b><span></span></div>
 <section class="how">
-<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound. EDIT, FX and the other buttons open pages, SELECT walks through them, KNOB1 to KNOB4 turn the four values shown.</p></div>
+<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound. The panel above tells what every knob does on the page open.</p></div>
 <div><h2>Knobs and buttons</h2><p>Drag a knob up or down, or use the wheel over it. To keep a button held, <kbd>Shift</kbd> + click it (or right-click); click again to let go.</p></div>
 <div><h2>Computer keyboard</h2><p id="keys"></p></div>
 </section>
@@ -70,6 +82,7 @@ class Engine {
     this.dirty = x.web_dirty();
   }
   view() { const x = this.x, b = x.memory.buffer; this.out = new Float32Array(b, x.web_out(), 512); this.lcd = new Uint16Array(b, x.web_lcd(), 57600); this.led = new Uint8Array(b, x.web_leds(), 41); this.st = new Uint8Array(b, x.web_state(), 7); }
+  info() { let s = '', a = this.x.web_info(); const b = new Uint8Array(this.x.memory.buffer); while (b[a]) s += String.fromCharCode(b[a++]); return s; }   // (web.c tells its fields)
   // a quick click is kept 6 halves (35 ms) at least: the firmware sees it
   on(m) {
     if (m.k === 'press') { if (m.down) { this.up = this.up.filter(u => u.id !== m.id); this.x.web_press(m.id, 1); this.t0 = this.t0 || {}; this.t0[m.id] = this.n; } else this.up.push({ id: m.id, at: (this.t0?.[m.id] ?? 0) + 6 }); }
@@ -82,11 +95,12 @@ class Engine {
     if (this.up.length) this.up = this.up.filter(u => u.at > this.n || (x.web_press(u.id, 0), false));
     x.web_half(); this.at = 0;
     if (this.n % 3) return;
-    x.web_state(); x.web_leds(); const s = [...this.st, ...this.led].join(), n = x.web_shown(), m = {};
+    x.web_state(); x.web_leds(); const m = {}, inf = this.info(); if (inf !== this.inf) { this.inf = inf; m.info = inf; }
+    const s = [...this.st, ...this.led].join(), n = x.web_shown();
     if (n !== this.shown) { this.shown = n; m.lcd = this.lcd.slice().buffer; }
     if (s !== this.s) { this.s = s; m.st = [...this.st]; m.led = [...this.led]; }
     const d = x.web_dirty(); if (d !== this.dirty) { this.dirty = d; this.still = this.n; } else if (this.still && this.n - this.still > 170) { this.still = 0; m.flash = new Uint8Array(x.memory.buffer, x.web_flash() + 0x70000, 0x90000).slice().buffer; }
-    if (m.lcd || m.st || m.flash) this.post(m, [m.lcd, m.flash].filter(Boolean));
+    if (m.lcd || m.st || m.flash || m.info) this.post(m, [m.lcd, m.flash].filter(Boolean));
   }
   fill(L, R) { for (let i = 0; i < L.length; i++) { if (this.at === 256) this.half(); L[i] = this.out[2 * this.at] * 1.9; R[i] = this.out[2 * this.at + 1] * 1.9; this.at++; } }
 }
@@ -160,6 +174,30 @@ const drop = () => { holds.forEach((h, i) => { for (const w of [...h]) if (w !==
 { const say = m => { const n = c => (m?.get(c) || c.replace(/Key|Digit/, '').replace('Semicolon', ';').replace('Quote', "'").replace('BracketLeft', '[')).toUpperCase(), a = (...c) => c.map(n).join(' ');
     $('keys').textContent = `White keys ${a('KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH')}…, black keys ${a('KeyW', 'KeyE', 'KeyR', 'KeyY', 'KeyU')}… Space: PLAY, Enter: REC, ${a('KeyZ', 'KeyX')}: octave, the row of digits: FX to SEQ. Arrows: ←\u00a0→\u00a0SELECT, ↑\u00a0↓\u00a0PRESETS.`; };
   say(); try { navigator.keyboard?.getLayoutMap().then(say, () => {}); } catch {} }
+// ---- the panel: what each control does on the page open (web/play.tips.txt); the one pointed at or turned is lit, and pointing at it lights the knob
+const TIPS = __TIPS__, ROWS = ['level', 'pan', 'filter', 'chorus', 'delay', 'reverb'];
+let info = 'TRACKS|DUST|SAMPLE|8|LEVEL|PAN|LO CUT|HI CUT|||0|'.split('|'), btnAt = -1, lit = '';
+function tip(kind, name) { const [pg, t, m] = info; for (const k of [`${t} ${m}:${pg}`, `${t}:${pg}`, pg, `${t} ${m}:*`, `${t}:*`, '*']) { const v = TIPS[k]?.[kind][name]; if (v) return v; } return ''; }
+const cells = {}; [['PRESETS', 6], ['ALGORITHM', 1], ['SELECT', 0], ['KNOB1', 2], ['KNOB2', 3], ['KNOB3', 4], ['KNOB4', 5], ['OCT- OCT+', 'oct'], ['KEYS', 'keys'], ['BUTTONS', 'btn']].forEach(([n, id], i) => {
+  const d = document.createElement('div'); d.className = 'tip'; const [a, b, c] = ['i', 'b', 'span'].map(x => d.appendChild(document.createElement(x))); a.textContent = n; $(i < 7 ? 't1' : 't2').append(d); cells[id] = { d, a, b, c };
+  if (i < 7) { d.onpointerenter = () => knobs[id].g.classList.add('hint'); d.onpointerleave = () => knobs[id].g.classList.remove('hint'); } });
+const put = (id, name, text) => { const c = cells[id]; c.b.textContent = name; c.c.textContent = text; };
+function tell() {
+  const [pg, t, m, b, , , , , before, after, row, sec] = info, ctl = (id, k) => { let v = tip('c', k); if (v === '-') v = ' | '; let [n, x] = v.split(' | ');
+    if (n === 'PAGE') x = before && after ? `${before} or ${after}.` : before ? `Back to ${before}.` : after ? `On to ${after}.` : 'This button has one page.'; put(id, n.trim() || '\u00a0', x || ''); };
+  $('where').textContent = t + ' · ' + (pg[0] === '+' ? pg.slice(1) + ' held' : pg === 'MENU' ? 'MENU · ' + sec : pg === 'SHEET' ? 'SEQ · OCT+ sheet' : (b !== '' && !/^(STEP|CLIP HELD|REC READY|TAKE)$/.test(pg) ? NAMES[b] + ' · ' : '') + pg);
+  ctl(6, 'PRESETS'); ctl(1, 'ALGORITHM'); ctl(0, 'SELECT'); ctl('oct', 'OCT'); ctl('keys', 'KEYS');
+  for (let i = 0; i < 4; i++) { const l = info[4 + i]; put(2 + i, l && l !== '--' ? l : '\u00a0', l && l !== '--' ? tip('k', l).replace('{row}', ROWS[row]) : ''); }
+  button(); if ($('now').classList.contains('on')) now();
+}
+function button() { const n = btnAt > 1 ? NAMES[btnAt] : ''; let v = ''; if (n) { const [, t, m] = info; v = TIPS[`${t} ${m}:BUTTONS`]?.c[n] || TIPS[t + ':BUTTONS']?.c[n] || TIPS.BUTTONS.c[n]; }
+  const [tap, held] = v.split(' | '); cells.btn.a.textContent = n ? 'BUTTON' : 'BUTTONS'; put('btn', n || '\u00a0', n ? tap + (held ? ' Held: ' + held : '') : 'Point at a button to read what it opens.'); }
+function light(id) { if (id === lit) return id === '' || now(); cells[lit]?.d.classList.remove('on'); lit = id; cells[id]?.d.classList.add('on'); now(); }
+let nowT; function now() { const c = cells[lit], n = $('now'); n.classList.toggle('on', !!c && lit !== 'keys'); if (c) { n.firstChild.textContent = c.b.textContent; n.lastChild.textContent = c.c.textContent; } clearTimeout(nowT); nowT = setTimeout(() => n.classList.remove('on'), 3500); }   // (a phone: over the page's foot)
+const point = v => { const g = v.target.closest?.('[data-id],[data-e]'), e = g?.dataset.e, id = g?.dataset.id; if (!g) return v.pointerType !== 'mouse' || fingers.has(v.pointerId) ? 0 : light('');   // (held: the pointer is the drawing's)
+ 
+  if (e !== undefined) { if (e === '7') { btnAt = -1; button(); light(''); } else light(+e); } else if (+id < 2) light('oct'); else if (+id > 13) light('keys'); else { btnAt = +id; button(); light('btn'); now(); } };
+for (const n of ['pointerover', 'pointerdown', 'focusin']) dev.addEventListener(n, point); dev.addEventListener('pointerleave', v => v.pointerType === 'mouse' && light('')); tell();
 // ---- what comes back: the screen, the lights, the knobs' values, the flash to keep
 const ctx = $('lcd').getContext('2d'), pic = ctx.createImageData(240, 240), px = new Uint32Array(pic.data.buffer); ctx.fillRect(0, 0, 240, 240);
 const COL = [['51,160,255', '115,190,255'], ['145,82,255', '179,136,255'], ['240,92,255', '245,143,255'], ['255,162,74', '255,191,131']];
@@ -169,6 +207,7 @@ function got(m) {
   if (m.st) { const c = COL[m.st[0]] || COL[0]; root.style.setProperty('--c', c[0]); root.style.setProperty('--l', c[1]); for (let i = 0; i < 4; i++) { const v = m.st[3 + i], b = v > 100 ? -1 : v; if (knobs[2 + i].bar !== b) bar(2 + i, b); }
     m.led.forEach((l, i) => { const g = parts[i]; if (g._l !== l) { g.classList.remove('l' + g._l); g._l = l; if (l) g.classList.add('l' + l); } }); }
   if (m.flash) store('put', m.flash);
+  if (m.info) { info = m.info.split('|'); tell(); }
 }
 let miniAt = 0; function paint() { want = 0; ctx.putImageData(pic, 0, 0); const t = performance.now(); if (t - miniAt > 90) mini2(); else { clearTimeout(mini2.t); mini2.t = setTimeout(mini2, 95); } }
 function mini2() { miniAt = performance.now(); mini.setAttribute('href', $('lcd').toDataURL()); }

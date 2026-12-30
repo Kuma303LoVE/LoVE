@@ -50,8 +50,16 @@ if len(sys.argv) > 2 and not sys.argv[2].startswith('-'):
             seg.append((at, b)); d += struct.pack('<II', at, size); at += size
         if at > 0xE0000: sys.exit('mkplay: too many samples for the FM-1')
         d = d.ljust(16 + 8 * 24, b'\0'); seg.append((0xF4000, d + struct.pack('<I', zlib.crc32(d))))
+    tips, at = {}, None                                                             # web/play.tips.txt: {page: {k: knobs, c: controls}}
+    for l in open('web/play.tips.txt', encoding='utf-8'):
+        l = l.strip()
+        if l.startswith('['): at = tips.setdefault(l[1:-1], {'k': {}, 'c': {}})
+        elif l and l[0] != '#':
+            k, v = l.split(' = ', 1); kind = 'c' if ' | ' in v or v == '-' or 'BUTTONS' in list(tips)[-1] else 'k'
+            if k in at[kind]: sys.exit('play.tips.txt: twice: ' + l)
+            at[kind][k] = v
     z = lambda b: base64.b64encode(gzip.compress(b, 9, mtime=0)).decode()
     t = open('web/play.tmpl.html', encoding='utf-8').read().replace('/*FONTS*/\n', mkeditor.fonts())
     for k, v in {'HEART': 'data:image/png;base64,' + base64.b64encode(open('web/love-heart.png', 'rb').read()).decode(), 'VERSION': re.search(r'^#define VERSION "([^"]*)"', s, re.M).group(1),
-                 'CREDITS': opt('--credits') and ' ' + opt('--credits'), 'WASM': z(open(sys.argv[1], 'rb').read()), 'SEED': z(b''.join(struct.pack('<II', a, len(b)) + b for a, b in seg))}.items(): t = t.replace('__%s__' % k, v)
+                 'TIPS': __import__('json').dumps(tips, ensure_ascii=False).replace('<', '\\u003c'), 'CREDITS': opt('--credits') and ' ' + opt('--credits'), 'WASM': z(open(sys.argv[1], 'rb').read()), 'SEED': z(b''.join(struct.pack('<II', a, len(b)) + b for a, b in seg))}.items(): t = t.replace('__%s__' % k, v)
     open(sys.argv[2], 'w', encoding='utf-8').write(t); print('%s: %d bytes' % (sys.argv[2], len(t)))

@@ -154,6 +154,30 @@ uint8_t *EXPORT(web_state)(void)                           /* what the page's ow
     for (int i = 0; i < 4; i++) o[3 + i] = V.knob[i].label && V.knob[i].label[0] && V.knob[i].bar >= 0 ? (uint8_t)V.knob[i].bar : 255;
     return o;
 }
+/* what is on the screen, for the page's panel: "page|track|mode|button|KNOB 1|2|3|4|the page before|after|MIX's row|MENU's section", the names as
+ * the screen writes them. Pages of their own: +FX.. a button held, STEP a step held, SHEET, CLIP HELD, REC READY, TAKE, MENU */
+const char *EXPORT(web_info)(void)
+{
+    static char o[256]; char *p = o; uint32_t L = lay(); int at = 0, own = 0, g = grp_at(sticky, trk, &at), en = S.trk[trk].patch.engine;
+    static const uint8_t HB[7] = { BTN_FX, BTN_SEQ, BTN_SEL, BTN_ARP, BTN_EDIT, BTN_GLO, BTN_SAVE }; static const char *const HN[7] = { "+FX", "+SEQ", "+SEL", "+ARP", "+EDIT", "+GLO", "+SAVE" };
+    const char *c = 0; int b = g >= 0 ? GRPS[g].btn : sticky == PG_TRACKS ? BTN_HOME : -1;
+    if (splash_on || rescue || cal_step >= 0) return "";
+    if (hold_step >= 0) c = "STEP", b = BTN_SEQ;
+    else if (ln_hold >= 0) c = "CLIP HELD", b = BTN_SAVE;
+    else if ((L & HOME_BIT) && home_sec && shown_after()) c = "MENU", b = BTN_HOME;
+    else for (int i = 0; i < 7 && !c; i++) if ((L >> HB[i]) & 1u && (HB[i] == BTN_SEQ || shown_after())) c = HN[i], b = HB[i];
+    if (!c) { c = ft_on ? "TAKE" : (recording_armed || countin) && !Q.playing && sticky == armed_page ? "REC READY" : ne_sheet || dg_sheet ? "SHEET" : 0; if (c && (ft_on || c[0] == 'S')) own = 1;   }   /* (SELECT still goes through the pages) */
+    if (!c) { own = 1; c = sticky == PG_GLISS ? "GLISS" : sticky == PG_HADSR ? "ADSR" : pg_word(sticky); }
+    p = put_s(p, c); *p++ = '|'; p = put_s(p, TRK_NAME[trk]); *p++ = '|';
+    p = put_s(p, trk == 0 ? en == ENG_SAMPLE ? "SAMPLE" : dust_kit(&S.trk[0].patch) ? "KIT" : "SLICE" : trk != 1 ? "" : om[OMV_MODE] == OM_OMNI ? "OMNI" : om[OMV_MODE] == OM_SPLIT ? "SPLIT" : "OFF"); *p++ = '|';
+    if (b >= 0) p = put_u(p, (uint32_t)b);
+    for (int i = 0; i < 4; i++) { static const char *const CK[4] = { "ERASE", "SIZE", "PITCH", "SHIFT" }; *p++ = '|';
+        if (ln_hold >= 0) { if (i != 2 || ln_sone < 0 || !is_drum(ln_sone)) p = put_s(p, CK[i]); } else if (V.knob[i].label && !V.knob[i].btn) p = put_s(p, V.knob[i].label); }
+    for (int d = -1; d <= 1; d += 2) { *p++ = '|'; int k = at + d;
+        if (own && g >= 0) { while (k >= 0 && k < GRPS[g].n && !pg_shown(GRPS[g].l[k])) k += d; if (k >= 0 && k < GRPS[g].n) p = put_s(p, pg_word(GRPS[g].l[k])); } }
+    *p++ = '|'; p = put_u(p, mix_row); *p++ = '|'; if (home_sec) p = put_s(p, HOME_SEC[home_sec]);
+    *p = 0; return o;
+}
 void EXPORT(web_start)(void) { app_main(60); }
 int EXPORT(web_half)(void)                                 /* one half made: its 256 frames in web_out; 0: none after a long while */
 {
