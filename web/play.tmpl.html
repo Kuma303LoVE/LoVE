@@ -231,7 +231,7 @@ function move() {
   if (mv === 2) { if (harp < 2) changes = 0; else if (changes) next(); }
   if (mv === 3 && MOVES > 2) { if (tried[1] > 2 && tried[2] > 2) next(); }
   const say = (a, b, ...l) => { $('where').textContent = mv > MOVES ? '' : mv + ' of ' + MOVES; $('what').textContent = a; $('does').textContent = b; aim(...l); };
-  if (mv > MOVES) { $('skip').textContent = 'Close'; return say('You make the calls. LoVE\u2019s got you.', guest ? 'Keep playing. Your own project comes back when you reload the page.' : 'Keep playing: REC writes it into a clip.'); }
+  if (mv > MOVES) { $('skip').textContent = 'Close'; return say('That was all three.', guest ? 'Keep playing. Your own project comes back when you reload the page.' : 'Keep playing: REC writes it into a clip.'); }
   if (t !== 1) return say('Back to HALO.', 'Turn ALGORITHM until the screen says HALO.', kn(1));
   if (!omni) return say('OMNI is off.', 'Shift + click SEL to hold it, click OCT+, then SEL again.', parts[3], parts[1]);
   if (!play) return say('Press PLAY.', 'The groove starts again.', parts[12]);

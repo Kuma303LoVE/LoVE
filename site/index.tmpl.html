@@ -19,7 +19,7 @@ p{margin:14px 0 0;max-width:62ch}
 nav{display:flex;flex-wrap:wrap;gap:4px 26px;align-items:center;padding:16px 0}
 nav a{font-weight:700;text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}nav .brand{display:flex;align-items:center;gap:8px;font-size:28px;line-height:1;color:var(--head)}nav .brand:hover{text-decoration:none}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,72px);align-items:center;padding:clamp(12px,3vw,40px) 0 clamp(40px,6vw,80px)}
-.hero p{font-size:22px}.hero h1{font-size:clamp(34px,3.8vw,54px);margin-top:10px}.hero h1 span,.hero .small span{display:inline-block}.hero h1+p{margin-top:12px}.hero .end{font-weight:700;font-size:26px;line-height:1.15;color:var(--head)}
+.hero p{font-size:22px}.hero h1{font-size:clamp(34px,3.8vw,54px);margin-top:10px}.hero h1+p{margin-top:12px}
 .scr{display:block;width:100%;height:auto;image-rendering:pixelated;background:#000;border:2px solid var(--line)}
 .btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 .btn{display:inline-flex;align-items:center;min-height:52px;padding:0 22px;font-weight:700;text-decoration:none;background:var(--key);color:var(--head);border:2px solid var(--key)}
@@ -52,12 +52,10 @@ footer{padding:36px 0 60px;color:var(--dim);font-size:19px}footer p{max-width:90
 <header class="in">
 <nav><a class="brand" href="./"><img src="__HEART__" alt="" width="30" height="30">LoVE</a><!--PLAY--><a href="play.html">Play online</a><!--/PLAY--><a href="#install">Install</a><a href="editor.html">Web editor</a><a href="#test">Test it</a><a href="#files">Downloads</a><a href="__REPO__">GitHub</a></nav>
 <div class="hero"><div>
-<p class="small">A free four-track groovebox firmware for the <span>M-VAVE FM-1</span></p>
-<h1>Press one key. <span>The whole groove moves.</span></h1>
-<p>A black key plays a chord. Now the white keys only have notes that fit it, HARP turns the one you're holding into a pattern, and ACID's bassline shifts to match. New chord, new groove, no wrong notes, still on the beat.</p>
-<p>Want both hands free? LoVE can run one of its 65 progressions while you improvise on top.</p>
-<p>Record it and it's a clip. Stack a few, launch them live, and you've got a track going. Stuck? <a href="editor.html">Generate a pattern</a>, keep what you like, change the rest note by note.</p>
-<p class="end">You make the calls. LoVE's got you.</p>
+<h1>A groovebox for people who skipped music theory</h1>
+<p>LoVE is a free firmware for the M-VAVE FM-1. It won't make you a better musician, but it hides the evidence.</p>
+<p>The black keys play chords you don't have to know the names of. The white keys only play notes from that chord, so your solo fits whether you deserve it or not. HARP does the fast bits. There's also a 303-style bass that can follow your chords, because every groovebox is legally required to have one.</p>
+<p>65 chord progressions are included, and the <a href="editor.html">web editor</a> generates patterns you can change note by note until you believe you wrote them. Record it all into clips, and you have one more eight-bar loop you'll never finish.</p>
 <div class="btns"><!--PLAY--><a class="btn main" href="play.html">Play online</a><!--/PLAY--><a class="btn" href="#install">Install LoVE</a><!--VIDEO--><a class="btn" href="#video">Demo</a><!--/VIDEO--><a class="btn" href="__MANUAL__">Manual (PDF)</a></div>
 <p class="small">Beta __VERSION__. Open source (GPL-3.0), non-commercial.</p>
 </div><img class="scr" src="__IMG_boot__" width="480" height="480" alt="LoVE's start screen: a pink heart over the name"></div>
