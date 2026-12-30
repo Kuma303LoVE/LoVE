@@ -203,6 +203,7 @@ typedef struct {
 } gb_engine;
 extern const gb_engine *const gb_engines[];
 void fm6_link(gb_voice *v, const gb_patch *p, int struck);   /* (LoVE, GLISS) an FM6 voice becomes the next chord's (fm6.c; window code) */
+int fm6_faded(const gb_voice *v);                    /* (LoVE) 15 dB or more under its own peak, and no longer rising (fm6.c; window code) */
 float fm6_loud(const gb_voice *v);                   /* (LoVE) how loud an FM6 voice is, as gb_voice.level; held: at least what it is still to reach (fm6.c) */
 void fm6_again(gb_voice *v);                         /* (LoVE) an FM6 voice struck again: its operators together (fm6.c) */
 extern const int gb_nengines;
@@ -414,6 +415,9 @@ void snd_slide(gb_sound *s, int track, int on);      /* the sequencer's slide: t
 typedef struct { float wait, first, leg; const uint8_t *way; int n; } gb_slide;
 void snd_gliss(gb_sound *s, gb_owner o, int track, int note, int from, const gb_slide *g);
 int snd_link(gb_sound *s, gb_owner o, int track, const uint8_t *from, const uint8_t *to, const gb_slide *g);
+/* (LoVE) a slide: the voice held on `from` goes on as `to`, its envelopes never started again, whatever the sound. 0: nothing done, the note is
+ * to be struck (no such voice, or one that has died away: fm6_faded) */
+int snd_tie(gb_sound *s, gb_owner o, int track, int from, int to, const gb_slide *g);
 void snd_owner_off(gb_sound *s, gb_owner o);         /* every note of an owner: panic, a lost MIDI message */
 void snd_all_off(gb_sound *s);
 void snd_panic(gb_sound *s);            /* a value gone wrong: voices stopped, every effect's line and filter cleared (3.3.2) */
