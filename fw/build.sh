@@ -5,6 +5,8 @@ set -eu
 TC=${1:-${PI32V2_LLVM:-toolchain/bin}}
 O=build/fw; rm -rf $O; mkdir -p $O/o
 CF="${BOOT_DIAG:+-DBOOT_DIAG} -mcpu=ac791n -O2 -ffreestanding -fno-builtin -ffunction-sections -fdata-sections -Wall -Wextra -Wno-unused-parameter"
+BUILD=$(sh tools/buildid.sh)                       # the build's number, on the start's screen
+echo "build $BUILD"
 for f in engine/sound.c engine/fx.c engine/common.c engine/drum.c engine/cymbal.c engine/fm6.c engine/sample.c engine/trackfx.c engine/texture.c engine/engines.c engine/acid.c engine/bass303.c core/libc.c hal/fm1/audio.c; do
   "$TC/clang" $CF -c $f -o $O/o/$(basename $f .c).o
 done
@@ -12,7 +14,7 @@ done
 # master bus too (its loops run once a block, on the mix: not per voice); the hardware's drivers
 for f in engine/fm6_patches.c hal/fm1/irq.c hal/fm1/board.c hal/fm1/cpu1.c hal/fm1/adc.c hal/fm1/panel.c hal/fm1/flash.c hal/fm1/uart.c hal/fm1/sys.c \
          engine/master.c app/psound.c fw/main.c fw/cputest.c; do
-  "$TC/clang" $(echo "$CF" | sed 's/-O2/-Os/') -c $f -o $O/o/$(basename $f .c).o
+  "$TC/clang" $(echo "$CF" | sed 's/-O2/-Os/') -DBUILD="\"$BUILD\"" -c $f -o $O/o/$(basename $f .c).o
 done
 # what runs seldom, or once a screen: the smallest
 for f in engine/slice_scan.c engine/slice.c seq/seq.c app/store.c app/harmony.c app/arp.c app/harp.c app/riff.c app/strum.c app/midi.c app/pool.c app/starter.c app/fonts.c app/presets.c app/preset_data.c app/usersnd.c \

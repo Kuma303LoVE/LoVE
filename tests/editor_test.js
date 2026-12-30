@@ -14,10 +14,10 @@ function el() {
 const els = {}; const logs = [];
 const document = { documentElement: {}, getElementById: id => els[id] || (els[id] = el()), createElement: () => el(), body: el() };
 els.log = el(); els.log.appendChild = d => logs.push(d.textContent);
-const navigator = { language: 'en' };
+const navigator = { language: 'en' }, window = { addEventListener() {} };
 let sent = [];
 const out = { send: d => sent.push(d) };
-const ctx = new Function('document', 'navigator', 'out_', 'logs', js + '\n;out = out_; return { vUnpack, vPack, vFrom155, syxVoices, bankRead, bankWrite, XB_LEN, crc32, set ask(f) { ask = f; } };')(document, navigator, out, logs);
+const ctx = new Function('document', 'navigator', 'window', 'out_', 'logs', js + '\n;out = out_; return { vUnpack, vPack, vFrom155, syxVoices, bankRead, bankWrite, XB_LEN, crc32, set ask(f) { ask = f; } };')(document, navigator, window, out, logs);
 let fails = 0; const check = (c, w) => { if (!c) { console.log('FAIL ' + w); fails++; } };
 // 1. pack <-> unpack, every value in range
 for (let n = 0; n < 200; n++) {

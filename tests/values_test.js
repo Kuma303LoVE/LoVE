@@ -4,7 +4,7 @@
 const fs = require('fs');
 const h = fs.readFileSync(process.argv[2], 'utf8'), log = fs.readFileSync(process.argv[3], 'utf8').split('\n');
 const js = h.slice(h.indexOf('<script>') + 8, h.lastIndexOf('</script>'));
-const X = new Function('document', 'navigator', js + '\n;return { ED, getSound, valText, lockText, dkText, set ask(f) { ask = f; } };')({ body: {}, getElementById: () => ({}) }, { language: 'en' });   /* (nothing drawn) */
+const X = new Function('document', 'navigator', 'window', js + '\n;return { ED, getSound, valText, lockText, dkText, set ask(f) { ask = f; } };')({ body: {}, getElementById: () => ({}) }, { language: 'en' }, { addEventListener() {} });   /* (nothing drawn) */
 const FMT = ['NUM', 'PCT', 'BI', 'TIME', 'HZ', 'CUT', 'SEMI', 'DB', 'LVL', 'LIST8', 'LIST', 'ALG', 'VOICE', 'SLOT'];
 let n = 0, fails = 0; const seen = new Set();
 const same = (what, page, fm1) => { n++; if (page === fm1) return; if (fails++ < 12) console.log(`FAIL ${what}: the page says "${page}", the FM-1 "${fm1}"`); };
