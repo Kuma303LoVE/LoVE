@@ -47,14 +47,14 @@ levels: build/level_tool    # the factory sounds' gains again (app/preset_data.c
 	./build/level_tool
 build/midi_test: tests/midi_test.c app/midi.c app/midi.h app/edproto.c app/edproto.h
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/midi_test.c app/midi.c app/edproto.c
-build/arp_test: tests/arp_test.c app/arp.c app/arp.h app/harp.c app/strum.c app/harp.h app/strum.h app/harmony.c app/harmony.h
-	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/arp_test.c app/arp.c app/harp.c app/strum.c app/harmony.c
+build/arp_test: tests/arp_test.c app/arp.c app/arp.h app/harp.c app/riff.c app/strum.c app/harp.h app/riff.h app/strum.h app/harmony.c app/harmony.h
+	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/arp_test.c app/arp.c app/harp.c app/riff.c app/strum.c app/harmony.c
 build/ui_shots: tests/ui_shots.c app/ui.c app/ui.h app/charte.h app/gfx.c app/gfx.h app/fonts.c app/vis.c app/vis.h app/harmony.c app/harmony.h
 	mkdir -p build && $(CC) $(CFLAGS) -DGFX_TH=240 -o $@ tests/ui_shots.c app/ui.c app/gfx.c app/vis.c app/fonts.c app/harmony.c engine/common.c -lm   # (GFX_TH: the whole screen drawn in one go too)
 fonts:                  # the screen's letters again (app/fonts.c, from Barlow Condensed Bold: tools/mkfont.py, pip install fonttools)
 	python3 tools/mkfont.py app/fonts.c
-build/store_test: tests/store_test.c app/harmony.c app/harmony.h app/store.c app/store.h app/project.c app/project.h app/psound.c app/psound.h app/xbank.c app/xbank.h app/usersnd.c app/usersnd.h app/presets.c app/preset_data.c seq/seq.c $(ENGINE)
-	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/store_test.c app/store.c app/project.c app/harmony.c app/psound.c app/xbank.c app/usersnd.c app/presets.c app/preset_data.c seq/seq.c $(ENGINE) -lm
+build/store_test: tests/store_test.c app/riff.c app/harp.c app/arp.c app/harmony.c app/harmony.h app/store.c app/store.h app/project.c app/project.h app/psound.c app/psound.h app/xbank.c app/xbank.h app/usersnd.c app/usersnd.h app/presets.c app/preset_data.c seq/seq.c $(ENGINE)
+	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/store_test.c app/store.c app/project.c app/riff.c app/harp.c app/arp.c app/harmony.c app/psound.c app/xbank.c app/usersnd.c app/presets.c app/preset_data.c seq/seq.c $(ENGINE) -lm
 build/seq_test: tests/seq_test.c seq/seq.c seq/seq.h
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/seq_test.c seq/seq.c -lm
 build/sound_test: tests/sound_test.c tests/curves.h $(ENGINE) engine/engine.h core/gb.h
@@ -73,19 +73,19 @@ same_hunt: build/same_hunt
 build/same_hunt: tests/sound_same.c app/love_pads.c app/presets.c app/preset_data.c $(ENGINE)
 	mkdir -p build && gcc -O1 -g -std=gnu11 -w -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -o $@ tests/sound_same.c app/love_pads.c app/presets.c app/preset_data.c $(ENGINE) -lm
 # the readers of what comes from outside, fed damaged inputs, under the sanitizers (gcc: its ASan runtime is here)
-FUZZSRC = tests/fuzz.c app/harmony.c app/pool.c app/project.c app/psound.c app/presets.c app/preset_data.c app/usersnd.c app/xbank.c app/edproto.c app/store.c seq/seq.c $(ENGINE)
+FUZZSRC = tests/fuzz.c app/riff.c app/harp.c app/arp.c app/harmony.c app/pool.c app/project.c app/psound.c app/presets.c app/preset_data.c app/usersnd.c app/xbank.c app/edproto.c app/store.c seq/seq.c $(ENGINE)
 fuzz: build/fuzz
 	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 ./build/fuzz 3000
 build/fuzz: $(FUZZSRC)
 	mkdir -p build && gcc -O1 -g -std=c11 -Wall -Wextra -Wno-unused-parameter -ffp-contract=off -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -o $@ $(FUZZSRC) -lm
 # the PC twin: fw/main.c itself on a simulated FM-1 (host/), its scenarios (host/twin.sh), under the sanitizers
-TWINSRC = host/twin.c host/hal.c app/pool.c app/project.c app/psound.c app/presets.c app/preset_data.c app/usersnd.c app/xbank.c app/edproto.c app/store.c app/ui.c app/gfx.c app/vis.c app/fonts.c app/harmony.c app/midi.c app/arp.c app/harp.c app/strum.c app/engdesc.c app/love_pads.c seq/seq.c $(ENGINE)
+TWINSRC = host/twin.c host/hal.c app/pool.c app/project.c app/psound.c app/presets.c app/preset_data.c app/usersnd.c app/xbank.c app/edproto.c app/store.c app/ui.c app/gfx.c app/vis.c app/fonts.c app/harmony.c app/midi.c app/arp.c app/harp.c app/riff.c app/strum.c app/engdesc.c app/love_pads.c seq/seq.c $(ENGINE)
 twin: build/twin build/fw/fw.area
 	sh host/twin.sh 60 "1 2"
 # the window's code (fw/ram.ld .xtext: these files whole, and main.c's COLD, store.c's XT) in the twin's
 # section tw_xt, every call into it seen (-finstrument-functions): one while the window is off stops the twin
 # (host/hal.c), as it would freeze the FM-1 (CPU OVERLOAD said during a save)
-TWINWIN = app/harp.c app/strum.c app/ui.c app/gfx.c app/fonts.c app/presets.c app/preset_data.c app/engdesc.c app/project.c app/harmony.c app/usersnd.c app/xbank.c app/vis.c engine/slice_scan.c
+TWINWIN = app/harp.c app/riff.c app/strum.c app/ui.c app/gfx.c app/fonts.c app/presets.c app/preset_data.c app/engdesc.c app/project.c app/harmony.c app/usersnd.c app/xbank.c app/vis.c engine/slice_scan.c
 TWFLAGS = -DHOST -O1 -g -std=gnu11 -w -ffp-contract=off -fno-reorder-functions -fsanitize=address,undefined -fno-omit-frame-pointer -pthread
 build/twin: $(TWINSRC) fw/main.c host/twin.h
 	mkdir -p build/twobj && for f in $(TWINWIN); do o=build/twobj/$$(echo $$f | tr / _).o; gcc $(TWFLAGS) -finstrument-functions -c $$f -o $$o && objcopy --rename-section .text=tw_xt $$o || exit 1; done

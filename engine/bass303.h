@@ -72,6 +72,8 @@ enum { BASS303_WAVE_SAW, BASS303_WAVE_SQUARE,
        BASS303_WAVE_SINE,      /* (LoVE) 808: a sine, no 44 Hz highpass before the filter; the amp decays on DECAY, held or not */
        BASS303_WAVE_REESE };   /* (LoVE) two saws detuned around the note (PW: 0 .. +-20 cents) */
 
+enum { BASS303_F303, BASS303_FMINI, BASS303_FMS20, BASS303_FSEM, BASS303_FJUNO, BASS303_FWASP, BASS303_NFILT };   /* the filter: the 303's (bass303_set_analog), or another synth's */
+
 typedef struct { float x1, x2, y1, y2; } bass303_df1_t;                /* DF-I state */
 typedef struct { float b0, b2, a1, a2, z1, z2; } bass303_bq_t;           /* a peak (b1 = a1), TDF-II */
 typedef struct { float x1, y1, y2, y3; } bass303_hb_t;                 /* a halfband's branch: three allpasses in a row */
@@ -156,6 +158,7 @@ typedef struct bass303 {
     float fm;                           /* FM: the oscillator into the filter's coefficient */
     float a8_c, a8_pw[BASS303_CTRL + 1];   /* (LoVE) 808: the amp's decay (DECAY / 5), held or not */
     float phase2, rdet;                 /* (LoVE) REESE: the second saw's phase; the detune (a ratio's half, 0 .. 0.0116) */
+    int flt; float c_d;                 /* BASS303_F*; the other filters' fourth coefficient */
 } bass303_t;
 
 void bass303_init(bass303_t *b);
@@ -163,6 +166,7 @@ void bass303_note_on(bass303_t *b, int note, int accent, int slide);
 void bass303_note_off(bass303_t *b);
 void bass303_render(bass303_t *b, float *out, int n);
 void bass303_set_dist(bass303_t *b, int t);
+void bass303_set_filter(bass303_t *b, int f);            /* BASS303_F* */
 void bass303_set_analog(bass303_t *b, float amount);   /* (LoVE) 0 (Open303 exactly) .. 1; -1 DIODE */
 void bass303_set(bass303_t *b, int i, int value);
 /* (LoVE) a pot between its steps (0..127, a float): CUTOFF ENVMOD RESO ACCENT DRIVE, the knobs that glide (no stair

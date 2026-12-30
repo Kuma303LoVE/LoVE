@@ -166,6 +166,11 @@ B303_SMALL static void drv_set(bass303_t *b)
     b->d_lp = 1.0f - (1.0f - d->lp) * n; b->d_bias = d->bias * n;
     bq_peak(&b->d_pre, d->pre_f, d->pre_db * e, 0.7f); bq_peak(&b->d_post, d->post_f, d->post_db * e, d->post_a);
 }
+void bass303_set_filter(bass303_t *b, int f)                   /* the 303's own, or another's: its states from nothing */
+{
+    if (b->flt == f) return;
+    b->flt = f; b->f_y1 = b->f_y2 = b->f_y3 = b->f_y4 = b->fb_x1 = b->fb_y1 = 0.0f; b->snap = 1;
+}
 void bass303_set_dist(bass303_t *b, int t) { if (b->d_type != t) { b->d_type = t; drv_set(b); } }   /* 0 OD, 1 DS, 2 TURBO, 3 METAL */
 B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
 {
@@ -470,12 +475,35 @@ static inline float coeffs(float x, float reso, float *k)
     *k = (x * (x * (x * (x * (x * (x + 7198.6997f) - 5837.7917f) - 476.47308f) + 614.95611f) + 213.87126f) + 16.998792f) * reso;
     return (0.00045522346f + 6.1922189f * x) / (1.0f + 12.358354f * x + 4.4156345f * (x * x));
 }
+/* the other synths' filters (bass303_set_filter), each after what makes it known, not a circuit simulated: the MINIMOOG's ladder (four poles,
+ * driven, thinner as RESO goes up), the MS-20's (two poles, its resonance clipped by diodes: it screams, and lets go when loud), the SEM's
+ * (two poles, soft, never quite on its own), the JUNO's (four poles, clean, its lows kept), the WASP's (two poles through logic chips: dirty).
+ * All zero-delay, tuned as they sing. k at RESO 1; the squeeze's gain at SAT 0, what SAT adds; its bias; the level; the lows given back (BASS_KEEP);
+ * how much of the ladder's thinning is made up */
+typedef struct { uint8_t poles; float k, g0, g1, bias, lev, keep, comp; } flt_kind;
+static const flt_kind FLT[BASS303_NFILT - 1] = {
+    { 4, 4.1f, 0.60f, 1.00f, 0.10f, 1.6f, 0.12f, 0.0f },       /* MINI */
+    { 2, 2.05f, 0.90f, 1.30f, 0.12f, 0.6f, 0.0f, 0.0f },      /* MS20 */
+    { 2, 1.55f, 0.50f, 0.50f, 0.0f, 0.5f, 0.0f, 0.0f },       /* SEM */
+    { 4, 4.0f, 0.60f, 0.40f, 0.0f, 0.75f, 0.0f, 0.3f },       /* JUNO */
+    { 2, 1.80f, 0.70f, 2.60f, 0.35f, 0.65f, 0.0f, 0.0f },      /* WASP */
+};
+/* their coefficients for x as above: the four a sample goes by (b0: a pole's; k: RESO's; d: the loop solved; g2: the level after) */
+typedef struct { float b0, k, d, g2; } flt_co;
+B303_SMALL B303_APART static flt_co flt_coeffs(const flt_kind *f, float x, float reso)
+{
+    float w = 4.44288294f * x, q = w * w, g = w * (1.0f + q * (0.333333333f + q * (0.133333333f + q * 0.0539682540f))), k = f->k * reso;   /* tan(pi fc / fso) */
+    flt_co c = { g, k, 0.0f, f->lev };
+    if (f->poles == 4) { c.b0 = g / (1.0f + g); q = c.b0 * c.b0; c.d = 1.0f / (1.0f + k * q * q); }
+    else c.d = 1.0f / (1.0f + g * (2.0f - k + g));
+    return c;
+}
 /* ---- a run of BN samples, stage by stage (LoVE, 2026-12-27) -------------------------------
  * Each stage goes through the whole run alone, its few states in registers: sample by sample through all of them, half of
  * the time went in fetching the states and putting them back. Nothing comes back from a stage to one before it (the
  * ladder's feedback is inside its own), so the samples are the same to the bit. */
 typedef struct {
-    float inc[BN], b0[BN], k[BN], g2[BN], a[BN];        /* at each sample: the pitch, the ladder's three, the amp (ramps) */
+    float inc[BN], b0[BN], k[BN], g2[BN], a[BN], d[BN];   /* at each sample: the pitch, the ladder's three, the amp (ramps); d: the other filters' fourth */
     float fx[BN / BASS303_CTRL], rs[BN / BASS303_CTRL];   /* at each step: the cutoff, RESO */
     float inc_max;
 } b303_ctl;
@@ -537,12 +565,20 @@ B303_APART static void control(bass303_t *b, b303_ctl *w, int n)
         /* TeeBeeFilter::calculateCoefficientsApprox4, TB_303 branch only (the a1 polynomial
          * it computes first is overwritten there, so it is skipped) */
         fx = fc * (0.707106781f / FSO);
+        if (b->flt) {
+            const flt_co c = flt_coeffs(&FLT[b->flt - 1], fx, b->reso_s);
+            n_b0 = c.b0; n_k = c.k; n_g2 = c.g2;
+            if (b->snap) b->c_d = c.d;
+            for (int j = i; j < i + M; j++) w->d[j] = b->c_d + (c.d - b->c_d) * (float)(j - i + 1) * (1.0f / (float)M);
+            b->c_d = c.d;
+        } else {
         n_b0 = coeffs(fx, 1.0f, &n_k);
         {   /* (LoVE) the level's make-up stops at RESO 1 (Open303's top): past it the peak itself grows */
             float rg = b->reso_s < 1.0f ? b->reso_s : 1.0f;
             n_g2 = 2.0f * ((n_k * (1.0f / 17.0f) - 1.0f) * rg + 1.0f) * (1.0f + rg);
         }
         n_k *= b->reso_s;
+        }
         if (b->snap) {                                         /* first step after init / idle */
             inc = n_inc; f_b0 = n_b0; k = n_k; g2 = n_g2; a = n_a;
             d_inc = d_b0 = d_k = d_g2 = d_a = 0.0f;
@@ -719,6 +755,41 @@ B303_APART static void ladder_fm(bass303_t *b, const b303_ctl *w, const float *o
     lad_put(b, &z);
 }
 
+/* the other filters' run: the loop's answer worked out as if nothing squeezed (d), then what is squeezed put in its place */
+static inline float squeeze(float x) { x = fm_clampf(x * 0.666667f, -1.0f, 1.0f); return x * (1.5f - 0.5f * x * x); }
+B303_APART static void flt_run(bass303_t *b, const b303_ctl *w, const float *osc, float *x, int n)
+{
+    const flt_kind *f = &FLT[b->flt - 1];
+    const float g = f->g0 + f->g1 * b->sat, gi = 1.0f / g, bias = f->bias, dc = squeeze(bias), fmd = b->fm;
+    float s1 = b->f_y1, s2 = b->f_y2, s3 = b->f_y3, s4 = b->f_y4;
+    for (int i = 0; i < 2 * n; i++) {
+        flt_co c = { w->b0[i >> 1], w->k[i >> 1], w->d[i >> 1], 0.0f };
+        float in = x[i], u, v;
+        if (fmd > 0.0f) {                                      /* FM: the cutoff moved by the oscillator */
+            float m = 1.0f + fmd * osc[i];
+            c = flt_coeffs(f, fm_clampf(w->fx[i / (2 * BASS303_CTRL)] * (m > 0.05f ? m : 0.05f), 200.0f * (0.707106781f / FSO), 20000.0f * (0.707106781f / FSO)), w->rs[i / (2 * BASS303_CTRL)]);
+        }
+        if (f->poles == 4) {
+            float p = c.b0, r = 1.0f - p;
+            u = (in * (1.0f + f->comp * c.k) - c.k * r * (((s1 * p + s2) * p + s3) * p + s4)) * c.d;
+            u = (squeeze(u * g + bias) - dc) * gi;
+            v = p * (u - s1); u = v + s1; s1 = u + v;
+            v = p * (u - s2); u = v + s2; s2 = u + v;
+            v = p * (u - s3); u = v + s3; s3 = u + v;
+            v = p * (u - s4); u = v + s4; s4 = u + v;
+        } else {
+            float p = c.b0, e;
+            v = (p * (in - s2) + s1) * c.d;                    /* the band */
+            e = (squeeze(v * g + bias) - dc) * gi - v;         /* what the clipping takes from it: from RESO's way back; WASP: from all of it */
+            v += f->bias > 0.3f ? e : p * c.k * c.d * e;
+            s1 = v + v - s1;
+            u = p * v; v = u + s2; s2 = v + u; u = v;
+        }
+        x[i] = u;
+    }
+    b->f_y1 = s1; b->f_y2 = s2; b->f_y3 = s3; b->f_y4 = s4;
+}
+
 static void run(bass303_t *b, float *out, int n, float g, float gi)
 {
     b303_ctl w;
@@ -728,9 +799,10 @@ static void run(bass303_t *b, float *out, int n, float g, float gi)
     {   /* the highpass before the filter (808: none, its sub under 44 Hz kept); (LoVE) the lows the ladder's feedback takes, to give back in part */
         const float b0 = b->hp1_b0, a1 = b->hp1_a1, c = 0.00710f;   /* (100 Hz, one pole) */
         const int hp = b->wave != BASS303_WAVE_SINE;
+        const float keep = b->flt ? FLT[b->flt - 1].keep : BASS_KEEP;
         float x1 = b->hp1_x1, y1 = b->hp1_y1, lp = b->lpb;
         for (int i = 0; i < 2 * n; i += 2 * BASS303_CTRL) {
-            const float bk = BASS_KEEP * w.rs[i / (2 * BASS303_CTRL)];
+            const float bk = keep * w.rs[i / (2 * BASS303_CTRL)];
             for (int q = i; q < i + 2 * BASS303_CTRL; q++) {
                 float s = x[q];
                 if (hp) { y1 = b0 * (s - x1) + a1 * y1; x1 = s; s = y1; }
@@ -740,7 +812,8 @@ static void run(bass303_t *b, float *out, int n, float g, float gi)
         }
         b->hp1_x1 = x1; b->hp1_y1 = y1; b->lpb = lp;
     }
-    if (b->fm > 0.0f) ladder_fm(b, &w, x, y, n, g, gi); else ladder_run(b, &w, y, n, g, gi);
+    if (b->flt) flt_run(b, &w, x, y, n);
+    else if (b->fm > 0.0f) ladder_fm(b, &w, x, y, n, g, gi); else ladder_run(b, &w, y, n, g, gi);
     float *old = x, *now = x + BN;                             /* the older and the newer of each two, then a sample */
     B303_UNROLL
     for (int i = 0; i < n; i++) { float k = w.g2[i]; old[i] = k * y[2 * i] + lo[2 * i]; now[i] = k * y[2 * i + 1] + lo[2 * i + 1]; }

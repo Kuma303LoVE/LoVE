@@ -18,5 +18,7 @@ extern const char *const HARP_RATE[HR_N], *const HARP_RHYTHM[HY_N], *const HARP_
 extern const uint16_t HARP_TICKS[HR_N];
 const char *harp_mode(int m);
 typedef struct { uint8_t n, vel, twice, go; int8_t s[4]; } harp_hit;   /* n strings (0: a rest), vel 0..100 of the key's; twice: again half a step later; go: the run goes on */
+/* the same with so many strings an octave (HARP: 3, a chord's), for RIFF (riff.h) */
+void harp_pick_in(int oct, const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint32_t step, uint32_t seed, int *walk, harp_hit *h);
 /* what the place pos of the grid plays, the run at its note step. held: the strings, as pressed; seed: this run's; walk: WALK's place, moved */
 void harp_pick(const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint32_t step, uint32_t seed, int *walk, harp_hit *h);

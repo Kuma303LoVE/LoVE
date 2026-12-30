@@ -105,6 +105,7 @@ int omni_follow(int follow, int scale, int root, int point, int n);   /* the mel
 int omni_fifth(int scale, int root, int n);       /* EPIC's fifth over n: the scale's note nearest it (scale < 0: perfect) */
 int omni_shift(int scale, int key, int root, int pc);   /* how far a bass written in key moves its note pc to follow root */
 /* names, spelled as the key writes them (Ab in C minor, G# in A): minor: the key's third (omni_minor), or the bank's */
+uint32_t harm_over(int scale, int root, int n);     /* the scale's notes from n up, an octave: a bit each semitone over it (chromatic: the minor one) */
 int omni_minor(int scale);                        /* 1 minor, 0 major, -1 neither (chromatic) */
 const char *omni_note(int pc, int key, int minor);
 void omni_chord_name(int root, int type, int key, int minor, char *out);   /* "Abm7" (9 bytes) */

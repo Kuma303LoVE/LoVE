@@ -44,8 +44,9 @@ int gb_acid_def(int k)
 }
 const gb_pd *gb_pd_of(int engine, int k)
 {
-    static const gb_pd dist = { 0, 3, 0 };
+    static const gb_pd dist = { 0, 3, 0 }, flt = { 0, GB_ACID_NFILT - 1, 0 };
     if (engine == ENG_ACID && k == SP_A_DIST) return &dist;
+    if (engine == ENG_ACID && k == SP_FTYPE) return &flt;
     return k < 8 && engine < gb_nengines ? &gb_engines[engine]->ed[k] : &gb_sp[k];
 }
 #define pd_of(p, k) gb_pd_of((p)->engine, k)

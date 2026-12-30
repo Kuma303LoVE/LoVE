@@ -3,6 +3,7 @@
 #include "../app/arp.h"
 #include "../app/harp.h"
 #include "../app/strum.h"
+#include "../app/riff.h"
 #include "../app/harmony.h"
 #include <stdio.h>
 #include <string.h>
@@ -92,6 +93,24 @@ int main(void)
         for (int y = 1; y < ST_YN; y++) for (int rt = 0; rt < ST_RN; rt++) { int n = 0, hi = 0; om[OMV_SRHY] = (uint8_t)y; om[OMV_SRATE] = (uint8_t)rt; for (uint32_t p = 0; p < 48; p++) { int x = strum_place(om, p); n += x > 0; hi += x == 2; } CHECK(n && hi && hi <= n, "RHYTHM %s: %d struck, %d stressed", STRUM_RHYTHM[y], n, hi); }
         for (int rt = 0; rt < 12; rt++) for (int ty = 0; ty < OC_N; ty++) { uint8_t c[4]; int was = -1, bad = 0; omni_chord(rt, ty, c); for (int i = 0; i < ST_MAX; i++) { int x = strum_string(c, i); bad += x <= was || x > 100; was = x; } CHECK(!bad, "the strings of %d %s do not rise", rt, omni_type_name[ty]); }
         { char b[8]; CHECK(!strcmp(strum_time(0, b), "8ms") && !strcmp(strum_time(14, b), "450ms") && !strcmp(strum_time(ST_TN - 1, b), "1BAR") && strum_ms(ST_TN - 1, 120.0f) == 2000.0f, "TIME: %s", b); }
+    }
+    /* RIFF: every mode, NOTES, LOOP, rhythm: in range, on its notes, the same again; SLIDE, ACCENT, PROB at their ends; LOOP comes back */
+    {
+        arp_cfg c; uint8_t rf[RF_N]; riff_hit h, g; const uint8_t K[3] = { 40, 47, 43 };
+        riff_default(&c, rf); CHECK(c.mode == AM_OFF, "RIFF: on at first");
+        for (int m = 1; m < HM_N; m++) for (int nt = 0; nt < RN_N; nt++) for (int l = 0; l < RL_N; l++) {
+            if (m == AM_CHORD) continue;
+            c.mode = (uint8_t)m; c.oct = (uint8_t)(1 + (nt + l) % HARP_KEYS); c.prob = 100; rf[RF_NOTES] = (uint8_t)nt; rf[RF_LOOP] = (uint8_t)l; rf[RF_RHYTHM] = (uint8_t)((m + l) % HY_N); rf[RF_MOVE] = (uint8_t)(l % HV_N); rf[RF_VARY] = (uint8_t)(l * 7); rf[RF_SLIDE] = 100; rf[RF_ACCENT] = (uint8_t)(l & 1 ? 100 : 0); rf[RF_OCT] = (uint8_t)(l * 7);
+            int wk = 0, w2 = 0, n = 0, bad = 0, off = 0, acc = 0, dif = 0; uint32_t st = 0; int nk = l % 3 == 2 ? 3 : 1;
+            for (uint32_t p = 0; p < 96; p++) { riff_pick(&c, rf, K, nk, 1, 0, 0x091, 0, p, st, &wk, &h); riff_pick(&c, rf, K, nk, 1, 0, 0x091, 0, p, st, &w2, &g); dif += h.note != g.note || h.on != g.on; if (h.first) st = 0; st += h.go; n += h.on; if (!h.on) continue; acc += h.acc; bad += h.note < 12 || h.note > 108 || (!h.twice && !h.slide); if (nk == 3) { int pc = h.note % 12; off += pc != 4 && pc != 11 && pc != 7; } }
+            /* (two places of a rhythm may be two rests) */
+            CHECK((n || l == 1) && !bad && !off && !dif && acc == (l & 1 ? n : 0), "RIFF %s %s LOOP %s: %d notes, %d bad, %d off, %d accents, %d not the same", harp_mode(m), RIFF_NOTES[nt], RIFF_LOOP[l], n, bad, off, acc, dif);
+        }
+        riff_default(&c, rf); c.mode = AM_RND; c.prob = 70; rf[RF_LOOP] = 7; int wk = 0, a[64]; uint32_t st = 0; for (uint32_t p = 0; p < 64; p++) { riff_pick(&c, rf, K, 1, 1, 0, 0, 0, p, st, &wk, &h); if (h.first) st = 0; st += h.go; a[p] = h.on ? h.note : 0; }
+        int same = 1; for (int i = 8; i < 64; i++) same &= a[i] == a[i - 8];
+        CHECK(same, "LOOP 8 does not come back");
+        c.prob = 0; riff_pick(&c, rf, K, 1, 1, 0, 0, 0, 1, 1, &wk, &h); CHECK(!h.on, "PROB 0 plays");
+        for (int d = -1; d < 2; d += 2) { int m = d < 0 ? HM_N - 1 : 0; for (int i = 0; i < 40; i++) { m = riff_mode(m, d); CHECK(m != AM_CHORD && m >= 0 && m < HM_N, "RIFF's MODE turned: %d", m); } }
     }
     printf("%d checks, %d failed\n", checks, fails);
     return fails != 0;

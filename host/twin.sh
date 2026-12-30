@@ -69,7 +69,8 @@ run kitsheet kitsheet -                  # a KIT of yours and its cells' sheet
 run sample sample -
 run sample-reboot reboot $O/sample/flash.bin
 # ACID, PULSE
-run acidflt acidflt -                    # the 303's FILTER, DIODE PURE ANALOG, on EDIT, kept, heard
+run acidflt acidflt -                    # ACID's FILTER, the 303's and the other synths', on EDIT, kept, heard
+run acidriff acidriff -                  # RIFF, ACID's arpeggiator: its pages, one voice, slides, accents, HOLD, REC, a save, kept
 run drums285 drums285 -                  # the drums' gestures, the hits lit, HOME held: the menu
 run shape shape -                        # each drum sound's TONE RESO DRIVE PUNCH, kept by the project
 run dmixer dmixer -                      # PULSE's MIX (LEVEL PAN MUTE)

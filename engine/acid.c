@@ -23,7 +23,12 @@ _Static_assert(GB_BLOCK % BASS303_CTRL == 0, "a render: whole control steps");
 #ifndef ACID_DIODE
 #define ACID_DIODE -1.0f                     /* (LoVE) bass303_set_analog: 0 .. 1; DIODE, the default */
 #endif
+_Static_assert(GB_ACID_NFILT == 2 + BASS303_NFILT, "FILTER's choices");
+#ifdef __PI32V2__
+static bass303_t acid[ACID_N] __attribute__((section(".lowbss")));   /* (not cleared at the start: bass303_init at its first note) */
+#else
 static bass303_t acid[ACID_N];
+#endif
 static uint8_t acid_trk[ACID_N] = { [0 ... ACID_N - 1] = 0xFF }, acid_note[ACID_N];
 static uint32_t acid_age[ACID_N];
 
@@ -93,10 +98,12 @@ static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *o
     int i = SLOT(v);
     if (i >= ACID_N || acid_trk[i] != v->track || GEN(v) != acid_gen[i]) { for (int k = 0; k < GB_BLOCK; k++) out[k] = 0.0f; return 0; }   /* (its 303 went to another track) */
     bass303_t *b = &acid[i];
-    /* (LoVE) the filter's mode, on the track's FILTER TYPE
-     * (free on ACID): 0 DIODE (the diodes' squeeze, the default), 1 PURE (Open303, linear), 2 ANALOG (the squeeze full) */
+    /* (LoVE) the filter, on the track's FILTER TYPE (free on ACID; its own range: gb_pd_of): the 303's, 0 DIODE (the diodes'
+     * squeeze, the default), 1 PURE (Open303, linear), 2 ANALOG (the squeeze full); then the other synths' (BASS303_F*) */
     static const float AN[3] = { ACID_DIODE, 0.0f, 1.0f };   /* (LoVE, DIODE first, the default) */
-    bass303_set_analog(b, AN[gb_pv(p->p, SP_FTYPE) % 3]);
+    int ft = gb_iv(p->p[SP_FTYPE], 0, GB_ACID_NFILT - 1);
+    bass303_set_filter(b, ft < 3 ? 0 : ft - 2);
+    if (ft < 3) bass303_set_analog(b, AN[ft]);
     b->sat = p->p[SP_A_SAT];   /* (LoVE) SAT: the squeeze, 0 = clean (0..127 kept as 0..1) */
     bass303_set_dist(b, (int)(p->p[SP_A_DIST] * 3.0f + 0.5f));
     pots(b, acid_pf[i], m->ke, m->cut);

@@ -17,7 +17,7 @@ words({
   pjOldSmp: 'NOT restored, samples of before version 6.0 (sounds are kept another way since): {n}. Send each again from its audio file.'
 });
 /* ---------------------------------------------------------------- what a project holds (its bytes) */
-const PJ_TRK = 4, PJ_VER = 46;                            /* (seq.h SEQ_NTRK; the format whose bytes are read here: app/project.c PVERSION) */
+const PJ_TRK = 4, PJ_VER = 47;                            /* (seq.h SEQ_NTRK; the format whose bytes are read here: app/project.c PVERSION) */
 function prjInfo(b) {
   if (!b || b.length < 9 || u32(b, 0) !== 0x4A504247) return null;   /* "GBPJ" */
   const dv = new DataView(b.buffer, b.byteOffset, b.byteLength), m = { ver: b[4], bpm: Math.round(dv.getFloat32(5, true) * 10) / 10, trk: [], pats: 0, notes: 0, bars: 0 };
