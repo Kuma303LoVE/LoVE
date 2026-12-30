@@ -50,6 +50,7 @@ share it**: the [CC map](controllers/CC-MAP.md), a template and a form are there
 - Firmware: `EDITOR_E2E=0 INSTALLER_E2E=0 sh fw/build.sh <pi32v2-llvm>/bin` makes `build/fw/LoVE.fwsc` and the installer page.
 - Tests: `make test`. The firmware on a PC, for screenshots: `make build/twin`, then `./build/twin <scene> <folder> - 1`.
 - Web editor: `python3 tools/mkeditor.py web/editor.html`.
+- LoVE playable in a web page: `python3 tools/mkplay.py build/love.wasm build/play.html --slots assets/play` (clang and wasm-ld 18).
 
 ## Credits and licences
 
@@ -68,5 +69,6 @@ LoVE is under the GPL-3.0 ([LICENSE](LICENSE)). It is a modified version, made i
 - **Fonts**: [Barlow Condensed](https://github.com/jpt/barlow) and [Inter](https://github.com/rsms/inter), SIL Open Font License 1.1.
 - **DUST's two sounds**, a flute and a kit: Fluid R3 GM (Frank Wen, MIT), Sonic Pi's samples (CC0) and a voice by CMU Flite: [docs/SOUNDS-DUST.md](docs/SOUNDS-DUST.md).
   The samples used by the tests are synthesized by `tools/mklovebank.py`.
+  Those of the web page that plays LoVE: [assets/play](assets/play/CREDITS.txt).
 
 LoVE is not made, approved or supported by M-VAVE, SLOOP, Erica Synths, Sonic Potions, Yamaha or Arturia. Product names belong to their owners.

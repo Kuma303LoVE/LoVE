@@ -1,5 +1,5 @@
 name: publish
-# The web site (GitHub Pages) and the release, built from this commit. Started by hand only, with the SHA-256 of the
+# The web site (GitHub Pages) and the release, built from this commit, or from the one given (a beta's own, when main has moved on). Started by hand only, with the SHA-256 of the
 # .fwsc that was tried on a real FM-1: another file than that one stops everything. "online" off: built and checked, nothing goes out.
 on:
   workflow_dispatch:
@@ -7,6 +7,9 @@ on:
       sha256:
         description: SHA-256 of the .fwsc tried on the FM-1
         required: true
+      commit:
+        description: The commit to build (empty = this one)
+        default: ''
       online:
         description: Put the site and the release online
         type: boolean
@@ -20,13 +23,15 @@ jobs:
       version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Tools
         run: |
           pip install numpy pillow markdown
-          sudo apt-get update -q && sudo apt-get install -yq poppler-utils
+          sudo apt-get update -q && sudo apt-get install -yq poppler-utils clang-18 lld-18
           npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: The pi32v2 LLVM toolchain (pi32v2-23.1.5-2)
         run: |
@@ -55,7 +60,9 @@ jobs:
       - name: The manual, the sheets, the site
         run: |
           python3 docs/manual/build.py && python3 docs/manual/midi.py && python3 docs/manual/sheets.py --pdf
-          python3 tools/mksite.py site-out --manual build/manual/LoVE-manual-EN-*.pdf --video media/LoVE-demo.mp4
+          CLANG=clang-18 WASM_LD=wasm-ld-18 python3 tools/mkplay.py build/love.wasm build/play.html --slots assets/play
+          node tests/play_tips_test.js build/love.wasm build/play.html
+          python3 tools/mksite.py site-out --manual build/manual/LoVE-manual-EN-*.pdf --video media/LoVE-demo.mp4 --play build/play.html
           python3 tools/leakcheck.py site-out
       - name: The release's files
         env:
@@ -86,6 +93,8 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - uses: actions/download-artifact@v4
         with:
           name: release
@@ -96,4 +105,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ needs.build.outputs.version }}
-        run: gh release view "$V" >/dev/null 2>&1 || gh release create "$V" release/* --target "$GITHUB_SHA" --title "LoVE $V" --notes-file "docs/releases/$V.md"
+          BUILT: ${{ inputs.commit || github.sha }}
+        run: gh release view "$V" >/dev/null 2>&1 || gh release create "$V" release/* --target "$BUILT" --title "LoVE $V" --notes-file "docs/releases/$V.md"
