@@ -410,7 +410,7 @@ void snd_slide(gb_sound *s, int track, int on);      /* the sequencer's slide: t
  * GB_WAY_FULL: slides all along), in blocks: after wait, the first leg, each of the others.
  * snd_gliss: the note just started, from the pitch `from`. snd_link: a chord into the next, nothing struck: the four voices that
  * play from[] (held or in their release) go on as to[] by g[]; to 0: on their way already, their notes' names not changed yet;
- * g 0: only those. 0: a voice is missing, nothing done */
+ * g 0: only those; a note alone: four times the same. 0: a voice is missing, nothing done */
 typedef struct { float wait, first, leg; const uint8_t *way; int n; } gb_slide;
 void snd_gliss(gb_sound *s, gb_owner o, int track, int note, int from, const gb_slide *g);
 int snd_link(gb_sound *s, gb_owner o, int track, const uint8_t *from, const uint8_t *to, const gb_slide *g);

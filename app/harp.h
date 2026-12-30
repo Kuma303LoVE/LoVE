@@ -17,7 +17,13 @@ enum { HD_OFF, HD_HARM, HD_OCT, HD_BOTH, HD_N };  /* DOUBLE: with each string, t
 extern const char *const HARP_RATE[HR_N], *const HARP_RHYTHM[HY_N], *const HARP_MOVE[HV_N], *const HARP_DOUBLE[HD_N];
 extern const uint16_t HARP_TICKS[HR_N];
 const char *harp_mode(int m);
-typedef struct { uint8_t n, vel, twice, go; int8_t s[4]; } harp_hit;   /* n strings (0: a rest), vel 0..100 of the key's; twice: again half a step later; go: the run goes on */
+typedef struct { uint8_t n, vel, twice, go, acc, slide; int8_t s[4]; } harp_hit;   /* n strings (0: a rest), vel 0..100 of the key's; twice: again half a step later; go: the run goes on; acc: stressed; slide: on into the next one */
+/* where a player would lean, where one would slide, 1..99 each, for a line of single notes (RIFF, HARP): the place pos (three: triplets), stressed by the
+ * rhythm or not, a note `to` semitones to the next one, `gap` places away (0: none near, no slide); chance: a little of it. ACCENT and SLIDE say how
+ * many: harp_takes */
+void harp_feel(int three, uint32_t pos, int stress, int gap, int to, uint32_t chance, int *lean, int *slide);
+int harp_takes(int score, int amount);            /* amount 0: none, 100: all */
+#define HARP_AHEAD 3                              /* the places looked at for the next note */
 /* the same with so many strings an octave (HARP: 3, a chord's), for RIFF (riff.h) */
 void harp_pick_in(int oct, const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint32_t step, uint32_t seed, int *walk, harp_hit *h);
 /* what the place pos of the grid plays, the run at its note step. held: the strings, as pressed; seed: this run's; walk: WALK's place, moved */

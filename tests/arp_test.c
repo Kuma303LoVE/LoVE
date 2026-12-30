@@ -102,13 +102,23 @@ int main(void)
             if (m == AM_CHORD) continue;
             c.mode = (uint8_t)m; c.oct = (uint8_t)(1 + (nt + l) % HARP_KEYS); c.prob = 100; rf[RF_NOTES] = (uint8_t)nt; rf[RF_LOOP] = (uint8_t)l; rf[RF_RHYTHM] = (uint8_t)((m + l) % HY_N); rf[RF_MOVE] = (uint8_t)(l % HV_N); rf[RF_VARY] = (uint8_t)(l * 7); rf[RF_SLIDE] = 100; rf[RF_ACCENT] = (uint8_t)(l & 1 ? 100 : 0); rf[RF_OCT] = (uint8_t)(l * 7);
             int wk = 0, w2 = 0, n = 0, bad = 0, off = 0, acc = 0, dif = 0; uint32_t st = 0; int nk = l % 3 == 2 ? 3 : 1;
-            for (uint32_t p = 0; p < 96; p++) { riff_pick(&c, rf, K, nk, 1, 0, 0x091, 0, p, st, &wk, &h); riff_pick(&c, rf, K, nk, 1, 0, 0x091, 0, p, st, &w2, &g); dif += h.note != g.note || h.on != g.on; if (h.first) st = 0; st += h.go; n += h.on; if (!h.on) continue; acc += h.acc; bad += h.note < 12 || h.note > 108 || (!h.twice && !h.slide); if (nk == 3) { int pc = h.note % 12; off += pc != 4 && pc != 11 && pc != 7; } }
+            for (uint32_t p = 0; p < 96; p++) { riff_pick(&c, rf, K, nk, 1, 0, 0x091, 0, p, st, &wk, &h); riff_pick(&c, rf, K, nk, 1, 0, 0x091, 0, p, st, &w2, &g); dif += h.note != g.note || h.on != g.on; if (h.first) st = 0; st += h.go; n += h.on; if (!h.on) continue; acc += h.acc; bad += h.note < 12 || h.note > 108; if (nk == 3) { int pc = h.note % 12; off += pc != 4 && pc != 11 && pc != 7; } }
             /* (two places of a rhythm may be two rests) */
             CHECK((n || l == 1) && !bad && !off && !dif && acc == (l & 1 ? n : 0), "RIFF %s %s LOOP %s: %d notes, %d bad, %d off, %d accents, %d not the same", harp_mode(m), RIFF_NOTES[nt], RIFF_LOOP[l], n, bad, off, acc, dif);
         }
         riff_default(&c, rf); c.mode = AM_RND; c.prob = 70; rf[RF_LOOP] = 7; int wk = 0, a[64]; uint32_t st = 0; for (uint32_t p = 0; p < 64; p++) { riff_pick(&c, rf, K, 1, 1, 0, 0, 0, p, st, &wk, &h); if (h.first) st = 0; st += h.go; a[p] = h.on ? h.note : 0; }
         int same = 1; for (int i = 8; i < 64; i++) same &= a[i] == a[i - 8];
         CHECK(same, "LOOP 8 does not come back");
+        /* accents and slides where a player puts them: about as many as asked for, the beats and the pushes first, a slide up to a beat, always to another note */
+        for (int amt = 20; amt <= 60; amt += 20) {
+            int na = 0, ns = 0, strong = 0, into = 0, bad = 0, tot = 0;
+            for (int sd = 0; sd < 40; sd++) for (int nt = 0; nt < RN_SCALE; nt++) {
+                riff_default(&c, rf); c.mode = AM_RND; rf[RF_NOTES] = (uint8_t)nt; rf[RF_SEED] = (uint8_t)sd; rf[RF_LOOP] = 0; rf[RF_ACCENT] = rf[RF_SLIDE] = (uint8_t)amt; int k = 0, tie = -1; uint32_t t = 0;
+                for (uint32_t p = 0; p < 32; p++) { riff_pick(&c, rf, K, 1, 1, 0, 0, 0, p, t, &k, &h); t += h.go; if (!h.on) continue; bad += tie == h.note; tie = h.slide ? h.note : -1; tot++; na += h.acc; ns += h.slide; strong += h.acc && (0x4C49u >> (p & 15) & 1u); into += h.slide && (p & 3) == 3; }
+            }
+            CHECK(!bad && na * 100 > tot * (amt - 14) && na * 100 < tot * (amt + 18) && ns * 100 > tot * (amt - 14) && ns * 100 < tot * (amt + 18), "ACCENT, SLIDE %d: %d and %d of %d notes, %d slides to the same note", amt, na, ns, tot, bad);
+            CHECK(strong * 10 > na * (amt < 50 ? 6 : 5) && into * 10 > ns * (amt < 50 ? 5 : 3), "ACCENT, SLIDE %d: %d of %d accents, %d of %d slides in their places", amt, strong, na, into, ns);
+        }
         c.prob = 0; riff_pick(&c, rf, K, 1, 1, 0, 0, 0, 1, 1, &wk, &h); CHECK(!h.on, "PROB 0 plays");
         for (int d = -1; d < 2; d += 2) { int m = d < 0 ? HM_N - 1 : 0; for (int i = 0; i < 40; i++) { m = riff_mode(m, d); CHECK(m != AM_CHORD && m >= 0 && m < HM_N, "RIFF's MODE turned: %d", m); } }
     }

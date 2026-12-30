@@ -96,6 +96,7 @@ BUTTONS = [
         ("HARP", ["MODE", "RATE", "SIZE", "RHYTHM"], "OMNI on: the white keys' arpeggiator: movement, speed, number of notes, rhythm", ("HALO OMNI",)),
         ("HARP 2", ["GATE", "SWING", "ACCENT", "VARY"], "OMNI on: length of the notes, swing, accents, amount of chance", ("HALO OMNI",)),
         ("HARP 3", ["HOLD", "MOVE", "DOUBLE", "LOCK"], "OMNI on: hold, a shift each time round, doubled notes, lock to the tempo", ("HALO OMNI",)),
+        ("HARP 4", ["SLIDE", "GLIDE", "", ""], "OMNI on: how many notes slide into the next, how long a slide takes", ("HALO OMNI",)),
         ("ARP", ["MODE", "RATE", "OCT", "GATE"], "the arpeggio: movement, speed, octaves, length of the notes", ("DUST", "HALO")),
         ("ARP 2", ["SWING", "PROB", "HOLD", "ORDER"], "swing, probability, hold, order of the notes", ("DUST", "HALO")),
         ("RIFF", ["MODE", "RATE", "SIZE", "RHYTHM"], "ACID: its own arpeggiator, a bass line from one key or several: movement, speed, number of notes, rhythm", ("ACID",)),

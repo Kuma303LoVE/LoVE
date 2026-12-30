@@ -500,6 +500,7 @@ GLISS_XT int snd_link(gb_sound *s, gb_owner o, int t, const uint8_t *from, const
     for (int i = 0; i < 4; i++) if ((j[i] = slide_voice(s, o, t, from[i], 1)) < 0) return 0;
     for (int i = 0; i < 4; i++) {
         gb_voice *v = &s->v[j[i]];
+        if (i && j[i] == j[i - 1]) continue;                           /* (fewer than four: the last one again) */
         if (g) slide_go(v, &g[i]);
         if (!to) continue;
         int struck = v->state != V_ON;
