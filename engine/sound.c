@@ -500,13 +500,21 @@ GLISS_XT int snd_link(gb_sound *s, gb_owner o, int t, const uint8_t *from, const
     for (int i = 0; i < 4; i++) if ((j[i] = slide_voice(s, o, t, from[i], 1)) < 0) return 0;
     for (int i = 0; i < 4; i++) {
         gb_voice *v = &s->v[j[i]];
-        if (i && j[i] == j[i - 1]) continue;                           /* (fewer than four: the last one again) */
         if (g) slide_go(v, &g[i]);
         if (!to) continue;
         int struck = v->state != V_ON;
         v->note = to[i]; v->state = V_ON; v->eg = EG_ATT; v->age = s->next_age++; v->pitch_tgt = (float)to[i];
         fm6_link(v, &s->trk[t].patch, struck);
     }
+    return 1;
+}
+GLISS_XT int snd_tie(gb_sound *s, gb_owner o, int t, int from, int to, const gb_slide *g)
+{
+    int i = slide_voice(s, o, t, from, 0);
+    if (i < 0 || fm6_faded(&s->v[i])) return 0;
+    gb_voice *v = &s->v[i];
+    slide_go(v, g);
+    v->note = (uint8_t)to; v->age = s->next_age++;
     return 1;
 }
 void snd_slide(gb_sound *s, int t, int on) { if (t >= 0 && t < GB_NTRACK) s->trk[t].slide = (uint8_t)(on != 0); }

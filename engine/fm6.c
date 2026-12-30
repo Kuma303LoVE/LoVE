@@ -626,6 +626,16 @@ FM6_XT void fm6_link(gb_voice *v, const gb_patch *gp, int struck)
     if (N(v)->live) N(v)->live = 2;
     fm6_start(v, gp, 0);
 }
+FM6_XT int fm6_faded(const gb_voice *v)
+{
+    const note_t *n = N(v); const eff_t *E = &EF[v->track]; float now = -1e9f, top = -1e9f;
+    if (!n->live) return 1;
+    for (int k = 0; k < 6; k++) if ((ALGS[E->alg].car >> k) & 1u) {
+        now = gb_maxf(now, n->env[k].level);
+        for (int j = 0; j < 3; j++) { float l = (float)(E->tl[k][j] + n->env[k].ol) - 4256.0f; top = gb_maxf(top, l); if (j >= n->env[k].ix) now = gb_maxf(now, l); }
+    }
+    return now < top - 640.0f;                                        /* (256: 6 dB) */
+}
 static void fm6_release(gb_voice *v, const gb_patch *gp)
 {
     (void)gp;

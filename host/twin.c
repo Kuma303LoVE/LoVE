@@ -4303,6 +4303,17 @@ static void sc_omniharp(void)
         om_set(OMV_HSLIDE, sl); om_set(OMV_HMODE, AM_UPDN); int h0 = S.vis_hit[1]; keydown(k); hp_run(3000); int st = S.vis_hit[1] - h0; keyup(k); wait_ms(40);
         EXPECT(hp_n >= 15 && (sl ? st < hp_n * (sl > 50 ? 30 : 75) / 100 : st >= hp_n) && !om_heard(), "SLIDE %d: %d notes, %d struck, %d left on", sl, hp_n, st, om_heard());
     }
+    {   /* on a sound that dies away though held, a slide never starts it again: its level goes on down */
+        gb_patch kp = S.trk[1].patch; int pr = 0, up = 0, n = 0; while (pr < 168 && strncmp(snd_name(preset_origin(preset_of[1])), "GRANDPIANO", 10)) { turn(ENC_PRESETS, 1); pr++; } EXPECT(pr < 168, "no GRANDPIANO");
+        om_set(OMV_HSLIDE, 60); keydown(k); float l0 = 0; int s0 = -1, h0 = S.vis_hit[1];
+        for (int i = 0; i < 4000; i++) { wait_ms(1); float l = 0; int x = H.nsnd ? H.snd[0] : -1; for (int j = 0; j < GB_NVOICE; j++) if (S.v[j].state == V_ON && S.v[j].track == 1 && S.v[j].note == x) l = fm6_loud(&S.v[j]); if (x >= 0 && s0 >= 0 && x != s0 && S.vis_hit[1] == h0) { n++; up += l > l0 * 1.05f; } s0 = x; l0 = l; h0 = S.vis_hit[1]; }
+        EXPECT(n > 5 && !up, "a piano: %d slides, %d struck again", n, up); keyup(k); S.trk[1].patch = kp; wait_ms(60);
+    }
+    {   /* VARY's second strike: halfway between two places, SWING or not */
+        om_set(OMV_HSLIDE, 0); om_set(OMV_HVARY, 100); om_set(OMV_HSWING, 40); keydown(k); hp_run(6000); int n = 0, bad = 0; uint32_t iv = HARP_TICKS[om[OMV_HRATE]];
+        for (int i = 1; i + 1 < hp_n; i++) if (hp_t[i + 1] - hp_t[i - 1] < iv * 13 / 10 && hp_t[i] - hp_t[i - 1] < iv * 7 / 10 && hp_x[i] == hp_x[i - 1]) { int d = (int)(hp_t[i + 1] - hp_t[i]) - (int)(hp_t[i] - hp_t[i - 1]); n++; bad += d < -10 || d > 10; }
+        EXPECT(n > 1 && !bad, "VARY, SWING: %d struck twice, %d off the middle", n, bad); keyup(k); om_set(OMV_HVARY, 0); om_set(OMV_HSWING, 0); wait_ms(60);
+    }
     om_set(OMV_HSLIDE, 60); keydown(3); keydown(k); for (int i = 0; i < 12; i++) { keydown(OM_BLACK[4 + i % 3]); hp_run(97 + i * 13); keyup(OM_BLACK[4 + i % 3]); } keyup(k); keyup(3); wait_ms(60); EXPECT(!om_heard(), "slides over new chords: %d left on", om_heard());
     om_set(OMV_HSLIDE, 0); om_set(OMV_HMODE, AM_UP); om_set(OMV_HHOLD, 1);
     /* HOLD: it goes on; a new key replaces it; under another track too */

@@ -2915,9 +2915,8 @@ static void arp_step(void)                                  /* in the audio bloc
 /* ---- a slide on HALO: the voice that plays a goes on to b, in so many ticks */
 COLD static int halo_slide(gb_owner o, int a, int b, float ticks)
 {
-    float bl = ticks * 60.0f * GB_SR / ((float)GB_BLOCK * 4.0f * (float)SEQ_TPS * Q.bpm); uint8_t way = (uint8_t)(b | GB_WAY_FULL), f[4], t[4]; gb_slide g[4];
-    for (int i = 0; i < 4; i++) { f[i] = (uint8_t)a; t[i] = (uint8_t)b; g[i] = (gb_slide){ 0, bl, bl, &way, 1 }; }
-    return snd_link(&S, o, 1, f, t, g);
+    float bl = ticks * 60.0f * GB_SR / ((float)GB_BLOCK * 4.0f * (float)SEQ_TPS * Q.bpm); uint8_t way = (uint8_t)(b | GB_WAY_FULL); gb_slide g = { 0, bl, bl, &way, 1 };
+    return snd_tie(&S, o, 1, a, b, &g);
 }
 /* the clip's note n, that a slide of the clip's goes into (never one of OMNI's chords) */
 __attribute__((noinline)) COLD static int halo_slid(int n)
@@ -2961,13 +2960,15 @@ static void harp_step(void)                                 /* in the audio bloc
     if (!H.ready || (int32_t)(now - H.at) <= 0) return;       /* (a tick after its place: the chord of that place has struck, AUTO's or the clip's) */
     uint32_t iv = H.iv, len = iv * om[OMV_HGATE] / 100u;
     if (H.nx) {
-        if (H.twice) { len /= 2u; H.again = H.nx; H.avel = (uint8_t)((H.nvel * 3 + 3) / 4); H.again_at = H.at + iv / 2u; }
+        if (H.twice) { len /= 2u; H.again = H.nx; H.avel = (uint8_t)((H.nvel * 3 + 3) / 4); }
         harp_sound(H.nxt, H.nx, H.nvel, now + (H.slide ? 4u * iv : len)); H.tie = H.slide;   /* (a slide goes on until the next note, over the rests; none came: ended) */
     }
     H.on_at = now;
     if (H.go) { H.step++; H.walk = H.nwalk; }
     H.grid = H.org + ((now - H.org) / iv + 1u) * iv;
+    uint32_t was = H.at;
     H.at = H.grid + (((H.grid - H.org) / iv) & 1u ? iv / 2u * om[OMV_HSWING] / 100u : 0u);
+    H.again_at = was + (H.at - was) / 2u;                    /* (VARY's second strike: halfway to the next place, SWING or not) */
     H.ready = 0;
 }
 /* ---- RIFF: ACID's keys, run on the grid (app/riff.h). A note that slides goes on until the next has started: the 303 glides */
@@ -2997,13 +2998,15 @@ static void riff_step(void)                                 /* in the audio bloc
     if (!F.ready || (int32_t)(now - F.at) <= 0) return;       /* (a tick after its place, as HARP: OMNI's chord of that place is there) */
     uint32_t iv = F.iv, len = iv * arpc[2].gate / 100u;
     if (F.nx) {
-        F.again = F.twice; F.again_at = F.at + iv / 2u;
+        F.again = F.twice;
         riff_sound(F.nx, F.slide, now + (F.slide ? 4u * iv : F.twice ? len / 2u : len));   /* (a slide goes on until the next note, over the rests; none came: ended) */
     }
     if (F.first) F.step = 0;
     if (F.go) { F.step++; F.walk = F.nwalk; }
     F.grid = F.org + ((now - F.org) / iv + 1u) * iv;
+    uint32_t was = F.at;
     F.at = F.grid + (((F.grid - F.org) / iv) & 1u ? iv / 2u * arpc[2].swing / 100u : 0u);
+    F.again_at = was + (F.at - was) / 2u;                    /* (as HARP's) */
     F.ready = 0;
 }
 static void riff_remove(int note)
