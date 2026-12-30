@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Play LoVE</title>
+<meta name="claude:search" content="LoVE, a groovebox firmware for the M-VAVE FM-1, playable in the browser. The FM-1 is drawn in glowing lines on a dark grid with its screen enlarged beside it; its keys, buttons and knobs play the firmware's own code. A software synth, sampler, 303 bass and drum machine.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- SPDX-License-Identifier: GPL-3.0-only. Built by tools/mkplay.py: LoVE's own firmware in WebAssembly (host/web.c). This page asks nothing of any other site. -->
+<style>
+/*FONTS*/
+:root{--c:51,160,255;--l:115,190,255;--ink:#cfd6ff;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:#050818;color:var(--ink);font:600 19px/1.4 'Barlow Condensed','Arial Narrow',sans-serif;overflow-x:clip}
+.bg{position:fixed;inset:0;z-index:-1;background:
+ repeating-linear-gradient(90deg,rgba(120,170,255,.15) 0 1px,transparent 1px 200px),repeating-linear-gradient(0deg,rgba(120,170,255,.15) 0 1px,transparent 1px 200px),
+ repeating-linear-gradient(90deg,rgba(90,140,255,.07) 0 1px,transparent 1px 40px),repeating-linear-gradient(0deg,rgba(90,140,255,.07) 0 1px,transparent 1px 40px),
+ radial-gradient(75vw 60vh at 45% 45%,rgba(var(--c),.17),transparent)}
+.w{max-width:min(1720px,190vh);margin:0 auto;padding:0 18px}
+header{display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap;padding:14px 0}
+h1{font-size:34px;line-height:1;margin:0;color:#ffcee9;display:flex;align-items:center;gap:10px}h1 img{height:32px;image-rendering:pixelated}
+header p{margin:0;flex:1 1 200px}
+button,a.b{font:700 18px/1 'Barlow Condensed','Arial Narrow',sans-serif;color:rgb(var(--l));background:rgba(6,10,28,.9);border:2px solid rgba(var(--l),.5);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:hover{border-color:rgb(var(--l))}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.scene{display:grid;grid-template-columns:minmax(0,1231fr) minmax(0,560fr);gap:3%;align-items:center}
+#dev{display:block;width:100%;height:auto;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none}
+.big{position:relative;aspect-ratio:1;background:#000;border:2px solid rgb(var(--l));border-radius:22px;padding:2.6%;box-shadow:0 0 34px rgba(var(--c),.45)}
+.big canvas{display:block;width:100%;height:100%}
+#go{position:absolute;inset:0;width:100%;height:100%;justify-content:center;font-size:clamp(26px,3vw,46px);border:0;border-radius:20px;background:rgba(0,0,0,.82);color:#ffcee9;text-align:center}
+#go[hidden]{display:none}
+.turn{display:none;margin:12px 0 0}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 44px;padding:26px 0 40px}
+h2{font-size:24px;line-height:1.1;margin:0 0 4px;color:rgb(var(--l))}.how p{margin:0 0 6px}kbd{font:inherit;color:#fff}
+footer{padding:0 0 34px;font-size:16px;opacity:.8}footer p{margin:0;max-width:95ch}
+text{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;text-anchor:middle;fill:rgb(var(--l));pointer-events:none}
+.ln{fill:none;stroke:rgb(var(--l))}.box{fill:rgba(6,10,28,.92);stroke:rgba(var(--l),.45);stroke-width:2}
+.k,.bt,.kn{cursor:pointer;outline:none}
+.k rect,.bt rect{stroke:rgb(var(--l));stroke-width:3;fill:rgba(var(--c),.07)}
+.k line{stroke:rgba(var(--l),.5);stroke-width:9;stroke-linecap:round}.k text{font-size:24px;fill-opacity:.6}
+.bt text{font-size:37px}.rec rect{stroke:#ff6a78}
+.l1 rect,.l2 rect{fill:rgba(var(--c),.26)}.l3 rect,.l4 rect{fill:rgba(var(--c),.58)}.l4 line,.dn line{stroke:#fff}.rec.l4 rect{fill:rgba(255,42,61,.6)}
+.dn rect{fill:rgb(var(--l));filter:drop-shadow(0 0 16px rgb(var(--c)))}.dn text{fill:#050818}
+.held rect{stroke:#fff;stroke-width:6}
+.k:focus-visible rect,.bt:focus-visible rect{stroke:#fff;stroke-width:7}
+.kn .cap{fill:rgb(7,11,30);stroke:rgb(var(--l));stroke-width:4}.kn .tint{fill:rgba(var(--c),.12)}.kn .pt{stroke:rgb(var(--l));stroke-width:8;stroke-linecap:round}
+.kn text{font-size:31px;fill-opacity:.85}.kn .arc{fill:none;stroke-width:7;stroke-linecap:round;stroke:rgb(var(--l))}.kn .rail{fill:none;stroke-width:5;stroke:rgba(var(--l),.22)}
+.kn.on .tint{fill:rgba(var(--c),.55)}.kn.on text{fill:#fff;fill-opacity:1}.kn:focus-visible .cap{stroke:#fff;stroke-width:7}
+@media(max-width:700px){button,a.b{font-size:16px;padding:0 11px}header{gap:10px}}
+@media(max-width:900px){.how{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px) and (orientation:portrait){.scene{grid-template-columns:minmax(0,1fr);gap:16px}.big{order:-1;width:min(100%,420px);margin:0 auto}.turn{display:block}}
+@media(max-height:480px){header{padding:6px 0}header p{display:none}h1{font-size:24px}h1 img{height:22px}button,a.b{min-height:36px}}
+</style></head><body><div class="bg"></div><div class="w">
+<header><h1><img alt="" src="__HEART__">LoVE</h1><p>The FM-1 firmware, beta __VERSION__, playing in this page</p>
+<button id="midi">MIDI keyboard</button><button id="reset">Start over</button><a class="b" href="https://kuma303love.github.io/LoVE/">Get it for the FM-1</a></header>
+<main class="scene"><svg id="dev" viewBox="-14 -14 1868 1126" role="group" aria-label="The FM-1's panel"></svg>
+<div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><button id="go">Start</button></div></main>
+<p class="turn">Turn your phone sideways: the keys get larger.</p>
+<section class="how">
+<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound. EDIT, FX and the other buttons open pages, SELECT walks through them, KNOB1 to KNOB4 turn the four values shown.</p></div>
+<div><h2>Knobs and buttons</h2><p>Drag a knob up or down, or use the wheel over it. To keep a button held, <kbd>Shift</kbd> + click it (or right-click); click again to let go.</p></div>
+<div><h2>Computer keyboard</h2><p id="keys"></p></div>
+</section>
+<footer><p>Same code as on the FM-1, compiled for the browser. Your project is saved in this browser only. LoVE is free software (GPL-3.0), built on SLOOP 3, its drums on the LXR engine by Erica Synths.__CREDITS__ Not made by M-VAVE.</p></footer>
+</div>
+<script id="eng" type="text/plain">
+// The firmware and its memory: used by the audio thread, or by the page itself where there is none
+class Engine {
+  constructor(wasm, flash, post) {
+    this.x = new WebAssembly.Instance(new WebAssembly.Module(wasm), {}).exports; this.post = post; this.at = 256; this.up = []; this.n = 0;
+    this.shown = -1; this.dirty = 0; this.still = 0;
+    const x = this.x; new Uint8Array(x.memory.buffer, x.web_flash(), 0x100000).set(flash.image);
+    x.web_pot(flash.pot); x.web_start(); this.view();
+    if (flash.fresh) { for (let i = 0; i < 700; i++) x.web_half(); x.web_turn(6, 1); for (let i = 0; i < 40; i++) x.web_half(); x.web_turn(6, 1); for (let i = 0; i < 500; i++) x.web_half(); }
+    this.dirty = x.web_dirty();
+  }
+  view() { const x = this.x, b = x.memory.buffer; this.out = new Float32Array(b, x.web_out(), 512); this.lcd = new Uint16Array(b, x.web_lcd(), 57600); this.led = new Uint8Array(b, x.web_leds(), 41); this.st = new Uint8Array(b, x.web_state(), 7); }
+  // a quick click is kept 6 halves (35 ms) at least: the firmware sees it
+  on(m) {
+    if (m.k === 'press') { if (m.down) { this.up = this.up.filter(u => u.id !== m.id); this.x.web_press(m.id, 1); this.t0 = this.t0 || {}; this.t0[m.id] = this.n; } else this.up.push({ id: m.id, at: (this.t0?.[m.id] ?? 0) + 6 }); }
+    else if (m.k === 'turn') this.x.web_turn(m.e, m.d);
+    else if (m.k === 'pot') this.x.web_pot(m.v);
+    else if (m.k === 'midi') this.x.web_midi(m.v);
+  }
+  half() {
+    const x = this.x; this.n++;
+    if (this.up.length) this.up = this.up.filter(u => u.at > this.n || (x.web_press(u.id, 0), false));
+    x.web_half(); this.at = 0;
+    if (this.n % 3) return;
+    x.web_state(); x.web_leds(); const s = [...this.st, ...this.led].join(), n = x.web_shown(), m = {};
+    if (n !== this.shown) { this.shown = n; m.lcd = this.lcd.slice().buffer; }
+    if (s !== this.s) { this.s = s; m.st = [...this.st]; m.led = [...this.led]; }
+    const d = x.web_dirty(); if (d !== this.dirty) { this.dirty = d; this.still = this.n; } else if (this.still && this.n - this.still > 170) { this.still = 0; m.flash = new Uint8Array(x.memory.buffer, x.web_flash() + 0x70000, 0x90000).slice().buffer; }
+    if (m.lcd || m.st || m.flash) this.post(m, [m.lcd, m.flash].filter(Boolean));
+  }
+  fill(L, R) { for (let i = 0; i < L.length; i++) { if (this.at === 256) this.half(); L[i] = this.out[2 * this.at] * 1.9; R[i] = this.out[2 * this.at + 1] * 1.9; this.at++; } }
+}
+</script>
+<script id="wk" type="text/plain">
+registerProcessor('love', class extends AudioWorkletProcessor {
+  constructor(o) { super(); const p = o.processorOptions; this.e = new Engine(p.wasm, p.flash, (m, t) => this.port.postMessage(m, t)); this.port.onmessage = v => this.e.on(v.data); this.port.postMessage({ ready: 1 }); }
+  process(i, o) { this.e.fill(o[0][0], o[0][1] || o[0][0]); return true; }
+});
+</script>
+<script>{
+const DATA = { wasm: '__WASM__', seed: '__SEED__' };          // gzip, base64: the program; the flash as it comes: [address, length, bytes]..
+const $ = i => document.getElementById(i), NS = 'http://www.w3.org/2000/svg', dev = $('dev'), root = document.documentElement;
+const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p && p.append(e); return e; };
+const txt = (s, x, y, p, size) => { const t = el('text', { x, y }, p); t.textContent = s; if (size) t.style.fontSize = size + 'px'; return t; };
+let send = () => {}, started = 0;
+// ---- the FM-1, as measured on a real one (1840 x 1098)
+const box = (x, y, w, h, r, c) => el('rect', { x, y, width: w, height: h, rx: r, class: c || 'box' }, dev);
+const body = box(0, 0, 1840, 1098, 108); body.style.cssText = 'stroke:rgb(var(--l));stroke-width:4.4;filter:drop-shadow(0 0 14px rgba(var(--c),.55))';
+box(13, 13, 1814, 1072, 96, 'ln').style.cssText = 'stroke-width:1.5;stroke-opacity:.25';
+box(984, 302, 734, 254, 26); box(108, 470, 285, 88, 16); box(70, 627, 1706, 400, 72); txt('FM-1', 694, 588, dev, 54);
+box(478, 80, 434, 433, 48).style.cssText = 'fill:#000;stroke:rgb(var(--l));stroke-width:3';
+const mini = el('image', { x: 532, y: 135, width: 326, height: 326 }, dev);
+const parts = [], BT = [], NAMES = ['OCT-', 'OCT+', 'FX', 'SEL', 'ENV', 'LFO', 'EDIT', 'GLO', 'HOME', 'SAVE', 'ARP', 'SEQ', 'PLAY', 'REC'];
+NAMES.forEach((n, i) => { const [x, y, w, h] = i < 2 ? [120 + 143 * i, 482, 116, 64] : [[1070, 1184, 1299, 1416, 1532, 1648][(i - 2) % 6] - 48, i < 8 ? 322 : 436, 96, 90];
+  const g = el('g', { class: 'bt' + (i === 13 ? ' rec' : ''), tabindex: 0, role: 'button', 'aria-label': n, 'data-id': i }, dev); el('rect', { x, y, width: w, height: h, rx: 14 }, g);
+  if (n === 'PLAY') { txt('PLAY', x + 48, y + 40, g, 31); el('line', { x1: x + 22, x2: x + 74, y1: y + 47, y2: y + 47, stroke: 'rgb(var(--l))', 'stroke-width': 2 }, g); txt('STOP', x + 48, y + 76, g, 31); } else txt(n, x + w / 2, y + h / 2 + 13, g);
+  parts[i] = g; });
+{ const OP = ['OP1', 'OP2', 'OP3', 'OP4', 'OP5', 'OP6', 'PIT', 'GLO', 'MONO', 'POLY', '']; let w = 0, b = 0;
+  for (let k = 0; k < 27; k++) { const wh = [0, 2, 4, 5, 7, 9, 11].includes((53 + k) % 12), [x, y, W, H] = wh ? [96 + w++ * 104.8, 834, 88, 164] : [97 + (w - .5) * 104.8, 658, 86, 160], op = wh ? '' : OP[b++];
+    const g = el('g', { class: 'k', role: 'button', tabindex: -1, 'aria-label': 'Key ' + ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][(53 + k) % 12], 'data-id': 14 + k }, dev);
+    el('rect', { x, y, width: W, height: H, rx: 43 }, g); el('line', { x1: x + W / 2, x2: x + W / 2, y1: y + (op ? 38 : 36), y2: y + (op ? 90 : H - 36) }, g); if (op) txt(op, x + W / 2, y + 124, g); parts[14 + k] = g; } }
+// ---- held: by a finger, the computer's keyboard, or kept with Shift; a button is down while anything holds it
+const holds = Array.from({ length: 41 }, () => new Set());
+const set = (id, who, on) => { const h = holds[id], was = h.size; on ? h.add(who) : h.delete(who); if (!!was === !!h.size) return; parts[id].classList.toggle('dn', !!h.size); send({ k: 'press', id, down: !!h.size }); };
+const keep = id => { const on = !holds[id].has('kept'); parts[id].classList.toggle('held', on); set(id, 'kept', on); };
+// ---- knobs: 0 SELECT 1 ALGORITHM 2..5 KNOB1..4 6 PRESETS; 7 MASTER
+const KN = [[347, 165, 'SELECT'], [347, 360, 'ALGORITHM'], [1040, 165, 'KNOB1'], [1245, 165, 'KNOB2'], [1451, 165, 'KNOB3'], [1656, 165, 'KNOB4'], [153, 360, 'PRESETS'], [153, 165, 'MASTER']], knobs = [];
+const arc = (r, a) => { const p = d => [Math.cos(d * Math.PI / 180) * r, Math.sin(d * Math.PI / 180) * r]; const [x, y] = p(135), [X, Y] = p(135 + a); return `M${x} ${y}A${r} ${r} 0 ${a > 180 ? 1 : 0} 1 ${X} ${Y}`; };
+let pot = 800; try { pot = +(localStorage.getItem('love.pot') ?? 800); } catch {}
+KN.forEach(([x, y, n], e) => { const g = el('g', { class: 'kn', tabindex: 0, role: e === 7 ? 'slider' : 'spinbutton', 'aria-label': n, 'data-e': e, transform: `translate(${x} ${y})` }, dev); el('circle', { r: 70, fill: 'transparent' }, g);
+  let d = ''; for (let i = 0; i <= 132; i++) { const u = i * Math.PI / 66, q = 45 * (1 + .035 * Math.cos(22 * u)); d += (i ? 'L' : 'M') + (q * Math.cos(u)).toFixed(2) + ' ' + (q * Math.sin(u)).toFixed(2); }
+  const rail = el('path', { class: 'rail', d: arc(59, 270) }, g), a = el('path', { class: 'arc' }, g), c = el('g', {}, g); el('path', { class: 'cap', d }, c); el('path', { class: 'tint', d }, c); el('line', { class: 'pt', x1: 9, x2: 32 }, c); txt(n, 0, -77, g);
+  knobs[e] = { g, a, rail, c, ang: -60, bar: -1 }; bar(e, e === 7 ? pot / 10.23 : -1); });
+function bar(e, v) { const k = knobs[e]; k.bar = v; k.rail.style.display = v < 0 ? 'none' : ''; k.a.setAttribute('d', v > 0 ? arc(59, Math.max(.1, 2.7 * v)) : ''); k.c.setAttribute('transform', `rotate(${v < 0 ? k.ang : 135 + 2.7 * v})`); }
+function turn(e, d) { const k = knobs[e]; k.g.classList.add('on'); clearTimeout(k.t); k.t = setTimeout(() => k.g.classList.remove('on'), 500);
+  if (e === 7) { pot = Math.max(0, Math.min(1023, pot + d * 26)); bar(7, pot / 10.23); send({ k: 'pot', v: Math.round(pot) }); try { localStorage.setItem('love.pot', pot); } catch {} return; }
+  k.ang += d * 16; if (k.bar < 0) bar(e, -1); send({ k: 'turn', e, d }); }
+// ---- fingers and mouse
+const fingers = new Map(), at = (x, y) => document.elementFromPoint(x, y)?.closest?.('[data-id],[data-e]');
+dev.addEventListener('contextmenu', v => v.preventDefault());
+dev.addEventListener('pointerdown', v => { const g = v.target.closest('[data-id],[data-e]'); if (!g) return; v.preventDefault(); start(); g.dataset.e && g.focus({ preventScroll: true });
+  if (g.dataset.e) { fingers.set(v.pointerId, { e: +g.dataset.e, y: v.clientY, x: v.clientX, r: 0 }); dev.setPointerCapture(v.pointerId); return; }
+  const id = +g.dataset.id; if (id < 14 && (v.shiftKey || v.button === 2 || holds[id].has('kept'))) return keep(id);
+  if (v.button) return; dev.setPointerCapture(v.pointerId); fingers.set(v.pointerId, { id }); set(id, v.pointerId, true); });
+dev.addEventListener('pointermove', v => { const f = fingers.get(v.pointerId); if (!f) return;
+  if ('e' in f) { f.r += (f.y - v.clientY) + (v.clientX - f.x); f.y = v.clientY; f.x = v.clientX; const n = Math.trunc(f.r / 6); if (n) { f.r -= n * 6; turn(f.e, n); } return; }
+  if (f.id < 14) return; const g = at(v.clientX, v.clientY), id = g?.dataset.id; if (id === undefined || +id < 14 || +id === f.id) return; set(f.id, v.pointerId, false); f.id = +id; set(f.id, v.pointerId, true); });   // (a finger slid along the keys)
+for (const n of ['pointerup', 'pointercancel']) dev.addEventListener(n, v => { const f = fingers.get(v.pointerId); fingers.delete(v.pointerId); if (f && 'id' in f) set(f.id, v.pointerId, false); });
+let wh = 0, whE = -1; dev.addEventListener('wheel', v => { const g = v.target.closest('[data-e]'); if (!g) return; v.preventDefault(); if (whE !== +g.dataset.e) { whE = +g.dataset.e; wh = 0; } wh -= v.deltaMode ? v.deltaY * 34 : v.deltaY; const n = Math.trunc(wh / 34); if (n) { wh -= n * 34; turn(whE, Math.max(-4, Math.min(4, n))); } }, { passive: false });
+// ---- the computer's keyboard, by the keys' places (the letters differ by country)
+const KEYS = {}; 'KeyA KeyW KeyS KeyE KeyD KeyR KeyF KeyG KeyY KeyH KeyU KeyJ KeyK KeyO KeyL KeyP Semicolon BracketLeft Quote'.split(' ').forEach((c, i) => KEYS[c] = 14 + i);
+'KeyZ KeyX Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Space Enter'.split(' ').forEach((c, i) => KEYS[c] = i);
+const ARROWS = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowUp: [6, 1], ArrowDown: [6, -1] };
+addEventListener('keydown', v => { if (v.ctrlKey || v.metaKey || v.altKey || !started) return; const f = document.activeElement, e = f?.dataset?.e, a = ARROWS[v.code];
+  if (a) { v.preventDefault(); return e !== undefined ? turn(+e, v.code === 'ArrowUp' || v.code === 'ArrowRight' ? 1 : -1) : turn(...a); }
+  if (/^(Space|Enter)$/.test(v.code) && (f?.tagName === 'BUTTON' || f?.tagName === 'A' || (f?.dataset?.id !== undefined))) { if (f.dataset.id === undefined) return; v.preventDefault(); if (!v.repeat) v.shiftKey ? keep(+f.dataset.id) : set(+f.dataset.id, 'focus', true); return; }
+  const id = KEYS[v.code]; if (id === undefined) return; v.preventDefault(); if (!v.repeat) id < 14 && v.shiftKey ? keep(id) : set(id, v.code, true); });
+addEventListener('keyup', v => { const id = KEYS[v.code]; if (id !== undefined) set(id, v.code, false); holds.forEach((h, i) => h.has('focus') && set(i, 'focus', false)); });
+const drop = () => { holds.forEach((h, i) => { for (const w of [...h]) if (w !== 'kept') set(i, w, false); }); fingers.clear(); }; addEventListener('blur', drop); document.addEventListener('visibilitychange', () => document.hidden && drop());
+{ const say = m => { const n = c => (m?.get(c) || c.replace(/Key|Digit/, '').replace('Semicolon', ';').replace('Quote', "'").replace('BracketLeft', '[')).toUpperCase(), a = (...c) => c.map(n).join(' ');
+    $('keys').textContent = `White keys ${a('KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH')}…, black keys ${a('KeyW', 'KeyE', 'KeyR', 'KeyY', 'KeyU')}… Space: PLAY, Enter: REC, ${a('KeyZ', 'KeyX')}: octave, the row of digits: FX to SEQ. Arrows: ←\u00a0→\u00a0SELECT, ↑\u00a0↓\u00a0PRESETS.`; };
+  say(); try { navigator.keyboard?.getLayoutMap().then(say, () => {}); } catch {} }
+// ---- what comes back: the screen, the lights, the knobs' values, the flash to keep
+const ctx = $('lcd').getContext('2d'), pic = ctx.createImageData(240, 240), px = new Uint32Array(pic.data.buffer); ctx.fillRect(0, 0, 240, 240);
+const COL = [['51,160,255', '115,190,255'], ['145,82,255', '179,136,255'], ['240,92,255', '245,143,255'], ['255,162,74', '255,191,131']];
+let want = 0;
+function got(m) {
+  if (m.lcd) { const s = new Uint16Array(m.lcd); for (let i = 0; i < 57600; i++) { const c = s[i], r = c >> 11, g = c >> 5 & 63, b = c & 31; px[i] = 0xff000000 | (b << 3 | b >> 2) << 16 | (g << 2 | g >> 4) << 8 | (r << 3 | r >> 2); } if (!want) want = requestAnimationFrame(paint); }
+  if (m.st) { const c = COL[m.st[0]] || COL[0]; root.style.setProperty('--c', c[0]); root.style.setProperty('--l', c[1]); for (let i = 0; i < 4; i++) { const v = m.st[3 + i], b = v > 100 ? -1 : v; if (knobs[2 + i].bar !== b) bar(2 + i, b); }
+    m.led.forEach((l, i) => { const g = parts[i]; if (g._l !== l) { g.classList.remove('l' + g._l); g._l = l; if (l) g.classList.add('l' + l); } }); }
+  if (m.flash) store('put', m.flash);
+}
+let miniAt = 0; function paint() { want = 0; ctx.putImageData(pic, 0, 0); const t = performance.now(); if (t - miniAt > 90) mini2(); else { clearTimeout(mini2.t); mini2.t = setTimeout(mini2, 95); } }
+function mini2() { miniAt = performance.now(); mini.setAttribute('href', $('lcd').toDataURL()); }
+// ---- the project kept in this browser
+const store = (op, v) => new Promise(ok => { try { const r = indexedDB.open('love-play', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onerror = () => ok(null);
+  r.onsuccess = () => { const t = r.result.transaction('f', op === 'get' ? 'readonly' : 'readwrite').objectStore('f'), q = op === 'get' ? t.get('b6') : op === 'put' ? t.put(v, 'b6') : t.delete('b6'); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); }; } catch { ok(null); } });
+const unzip = async s => new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(s), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+const ready = (async () => { const [wasm, seed, kept] = await Promise.all([unzip(DATA.wasm), unzip(DATA.seed), store('get')]), image = new Uint8Array(0x100000).fill(255), d = new DataView(seed.buffer);
+  for (let i = 0; i < seed.length;) { const a = d.getUint32(i, true), n = d.getUint32(i + 4, true); image.set(seed.subarray(i + 8, i + 8 + n), a); i += 8 + n; }
+  if (kept) image.set(new Uint8Array(kept), 0x70000); return { wasm: wasm.buffer, image, fresh: !kept }; })();
+async function start() {
+  if (started) return; started = 1; $('go').textContent = '…';
+  try {
+    const A = window.AudioContext || window.webkitAudioContext; let ac; try { ac = new A({ sampleRate: 44100, latencyHint: 'interactive' }); } catch { ac = new A(); }
+    ac.resume(); const r = await ready, flash = { image: r.image, fresh: r.fresh, pot: Math.round(pot) }, src = $('eng').textContent, early = []; send = m => early.push(m);
+    const on = m => { got(m); };
+    try {
+      const u = URL.createObjectURL(new Blob([src + $('wk').textContent], { type: 'text/javascript' })); await ac.audioWorklet.addModule(u);
+      const n = new AudioWorkletNode(ac, 'love', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm: r.wasm, flash } });
+      await new Promise((ok, no) => { n.onprocessorerror = no; n.port.onmessage = v => { if (v.data.ready) ok(); else on(v.data); }; n.connect(window.loveOut = ac.createGain()).connect(ac.destination); setTimeout(() => no('silent'), 15000); });
+      send = m => n.port.postMessage(m); window.loveMode = 'worklet';
+    } catch (e) {                                                  // no audio thread allowed here: made by the page, 0.12 s ahead
+      const c = document.createElement('script'); c.textContent = src + 'window.LoveEngine = Engine'; document.head.append(c); const x = new LoveEngine(r.wasm, flash, on); let t = ac.currentTime + .1; send = m => x.on(m); window.loveMode = 'page';
+      setInterval(() => { if (t < ac.currentTime) t = ac.currentTime + .03; while (t < ac.currentTime + .12) { const b = ac.createBuffer(2, 512, 44100); x.fill(b.getChannelData(0), b.getChannelData(1)); const s = ac.createBufferSource(); s.buffer = b; s.connect(window.loveOut ||= ac.createGain()); loveOut.connect(ac.destination); s.start(t); t += b.duration; } }, 20);
+    }
+    early.forEach(send); $('go').hidden = true; for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => ac.state !== 'running' && ac.resume(), true); document.addEventListener('visibilitychange', () => document.hidden || ac.resume()); window.loveAudio = ac;
+  } catch (e) { console.error(e); $('go').textContent = 'This browser cannot run it'; }
+}
+$('go').onclick = start;
+let sure = 0; $('reset').onclick = async () => { if (!sure) { $('reset').textContent = 'Erase my project?'; sure = setTimeout(() => { sure = 0; $('reset').textContent = 'Start over'; }, 4000); return; } await store('del'); location.reload(); };
+// ---- a MIDI keyboard on the computer
+if (!navigator.requestMIDIAccess) $('midi').remove(); else $('midi').onclick = async () => { const b = $('midi'); try { const a = await navigator.requestMIDIAccess(), hook = () => { const l = [...a.inputs.values()]; l.forEach(i => i.onmidimessage = v => { const d = v.data; if (d[0] < 0xF0) send({ k: 'midi', v: (d[0] >> 4 | d[0] << 8 | (d[1] || 0) << 16 | (d[2] || 0) << 24) >>> 0 }); }); b.textContent = l.length ? 'MIDI: ' + l[0].name.slice(0, 20) : 'No MIDI keyboard found'; }; a.onstatechange = hook; hook(); } catch { b.textContent = 'MIDI is not allowed here'; } };
+}</script></body></html>
