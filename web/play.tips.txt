@@ -156,11 +156,12 @@ SOUND = The drum to set.
 SWING = Its own swing. AUTO: the pattern's.
 [SHEET]
 OCT = SHEET | OCT+: do it. OCT-: close.
-LINE = What to do: slide, nudge, fill, move, copy, delete.
+LINE = What to do: slide, nudge, fill, prob, move, copy, delete.
 SLIDE = Glides to the next note.
 RATCH = Repeats the hit quickly.
 NUDGE = A little early or late.
 FILL = Plays in fills only, or outside them only.
+PROB = How often the step plays: a chance, or one loop in two.
 MOVE = To another step.
 COPY = OCT+ copies it.
 DELETE = OCT+ deletes it.

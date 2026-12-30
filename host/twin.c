@@ -3563,6 +3563,36 @@ static void sc_freetake(void)
         tap(B_SEQ); wait_ms(200);
     }
 }
+/* NOTES' sheet, PROB: on DUST, HALO and ACID the step's chance in GRID's notches, on that step alone, FILL
+ * in its place and back; the lines after it (MOVE, COPY, DELETE) still do theirs */
+static void sc_noteprob(void)
+{
+    boot_wait();
+    for (int t = 0; t < 3; t++) {
+        int c = -1, d = -1;
+        new_project(0); trk = t; wait_ms(200); ne_step = ne_sub = 0; ne_row = 4;
+        seq_add(&Q, t, 0, SEQ_TPS, 48, 100); seq_add(&Q, t, 4 * SEQ_TPS, SEQ_TPS, 50, 100);
+        for (int i = 0; i < 4 && sticky != PG_NOTES; i++) { tap(B_SEQ); wait_ms(300); }
+        press(B_OCTU); wait_ms(600); release(B_OCTU); wait_ms(100);
+        EXPECT(ne_sheet && V.page == UI_NOTES, "track %d: OCT+ held on NOTES: no sheet", t + 1);
+        turn(ENC_KNOB1, -1); wait_ms(150);
+        EXPECT(!strcmp(V.knob[0].value, "PROB") && !strcmp(V.knob[1].label, "PROB") && !strcmp(V.knob[1].value, "100%"), "track %d: the line %s, %s %s (PROB 100%%)", t + 1, V.knob[0].value, V.knob[1].label, V.knob[1].value);
+        turn(ENC_KNOB2, 3); wait_ms(150);
+        seq_step_info(&Q, t, 0, &c, 0); seq_step_info(&Q, t, 4, &d, 0);
+        EXPECT(c == SEQ_CHANCE + 5 && d == SEQ_ALWAYS && !strcmp(V.knob[1].value, "50 %"), "track %d: PROB right 3: %d, step 5 %d, shown %s (50 %%, step 5 alone)", t + 1, c, d, V.knob[1].value);
+        char nm[24]; snprintf(nm, sizeof nm, "noteprob-%d", t + 1); shot(nm);
+        turn(ENC_KNOB1, -1); wait_ms(100); turn(ENC_KNOB2, -1); wait_ms(100);
+        seq_step_info(&Q, t, 0, &c, 0); EXPECT(c == SEQ_CHANCE + 5, "track %d: FILL turned below NORMAL: PROB lost (%d)", t + 1, c);
+        turn(ENC_KNOB2, 1); wait_ms(100); seq_step_info(&Q, t, 0, &c, 0); EXPECT(c == SEQ_FILL, "track %d: FILL: %d", t + 1, c);
+        turn(ENC_KNOB1, 1); wait_ms(100); EXPECT(!strcmp(V.knob[1].value, "FILL"), "track %d: PROB over a FILL shows %s", t + 1, V.knob[1].value);
+        turn(ENC_KNOB2, 1); wait_ms(100); seq_step_info(&Q, t, 0, &c, 0); EXPECT(c == SEQ_ALWAYS, "track %d: PROB from FILL: %d (100 %%)", t + 1, c);
+        turn(ENC_KNOB2, 20); wait_ms(100); seq_step_info(&Q, t, 0, &c, 0); EXPECT(c == SEQ_CYCLE + 17, "track %d: PROB to its end: %d (2 OF 2)", t + 1, c);
+        /* the other lines after it: MOVE, COPY, DELETE still theirs */
+        turn(ENC_KNOB1, 1); wait_ms(100); turn(ENC_KNOB2, 1); wait_ms(100); EXPECT(ne_step == 1 && seq_step_has(&Q, t, 1, 48), "track %d: MOVE: on step %d", t + 1, ne_step + 1);
+        turn(ENC_KNOB1, 1); wait_ms(100); tap(B_OCTU); wait_ms(100); EXPECT(seq_count(&Q, t) == 3 && ne_row == 4, "track %d: COPY: %d notes, line %d", t + 1, seq_count(&Q, t), ne_row);
+        turn(ENC_KNOB1, 2); wait_ms(100); tap(B_OCTU); wait_ms(100); EXPECT(seq_count(&Q, t) == 2 && !ne_sheet, "track %d: DELETE: %d notes", t + 1, seq_count(&Q, t));
+    }
+}
 /* patterns switched on the bar, eight times (where other grooveboxes leave a hole of some 35 ms),
  * each with its own sound (a DX7 pad, then a piano): no half late, the new pattern's first hit heard at once, its sound on */
 static void sc_patswitch(void)
@@ -4812,7 +4842,7 @@ static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "omni", sc_omni }, { "omnisplit", sc_omnisplit }, { "omniauto", sc_omniauto }, { "omnibass", sc_omnibass }, { "omniharp", sc_omniharp }, { "harphear", sc_harphear }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear }, { "omnigliss", sc_omnigliss }, { "recmodes", sc_recmodes }, { "omniglissa", sc_omniglissa }, { "omniglissb", sc_omniglissb },
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt }, { "acidriff", sc_acidriff }, { "riffhear", sc_riffhear },
-    { "boot", sc_boot }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
+    { "boot", sc_boot }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "noteprob", sc_noteprob }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample },
     { "starter", sc_starter }, { "starter2", sc_starter2 }, { "starterfull", sc_starterfull }, { "startercut", sc_startercut }, { "startercut2", sc_startercut2 }, { "editor", sc_editor },
     { "uicost", sc_uicost }, { "monkey", sc_monkey }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "scenes", sc_scenes }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept }, { "fxpages", sc_fxpages }, { "halopre", sc_halopre } };
