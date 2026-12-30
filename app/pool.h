@@ -26,7 +26,7 @@ extern const uint32_t pool_room[POOL_NROOMS][2];  /* [from, to) */
 #define POOL_TOTAL ((0xE0000u - 0x7D000u) + (0xFC000u - 0xF6000u))
 #define POOL_SLOT_MAX (0xE0000u - 0x7D000u)     /* the largest room: the most one sample may take */
 
-typedef struct { uint32_t gen; uint32_t at[POOL_N], size[POOL_N]; uint8_t from; } pool_dir;   /* from: 0 A, 1 B, 2 none */
+typedef struct { uint32_t gen; uint32_t at[POOL_N], size[POOL_N]; uint8_t from, given; } pool_dir;   /* from: 0 A, 1 B, 2 none; given: the last set of LoVE's own sounds put in it (app/starter.h: once, so one erased stays so) */
 extern pool_dir pool;
 
 int pool_parse(pool_dir *d, const uint8_t *b, uint32_t n);   /* a copy's bytes: 0 good */
