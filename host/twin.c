@@ -4082,6 +4082,45 @@ static void sc_omnisplit(void)
     sel_oct(1); EXPECT(to_page(PG_OMNI3), "OMNI 3 not reached"); pad15(121); EXPECT(sticky == PG_SPLIT, "SPLIT by its pad: page %d", sticky); pad15(121);
     check_project_roundtrip("SPLIT");
 }
+/* ACID over OMNI's chords (FOLLOW): a line of roots, thirds, fifths and sevenths, one held over the bar, one struck a little before it: under AUTO, the
+ * clip's chords, the keys, bank after bank, every 5 ms the note heard is one of the chord's */
+static int ob_bad, ob_n; static uint32_t ob_t; static int ob_r = -1, ob_ty;
+static void ob_look(int ms, const char *who)
+{
+    for (int i = 0; i < ms; i += 5) {
+        wait_ms(5);
+        if (om_root != ob_r || om_type != ob_ty) { ob_r = om_root; ob_ty = om_type; ob_t = time_ticks(); }
+        if (time_ticks() - ob_t < 60000u * lsb) continue;     /* (a slide's time) */
+        for (int q = 0; q < GB_NVOICE; q++) if (S.v[q].state == V_ON && S.v[q].track == 2) {
+            uint8_t c[5]; int m = omni_chord(om_root, om_type, c), x = (S.v[q].note - harm[1].transpose + 120) % 12, bad = 1, rub = 0; ob_n++;
+            for (int j = 0; j < m; j++) { int d = (x - c[j] % 12 + 12) % 12; if (!d) bad = 0; if (d == 1 || d == 11) rub = 1; }
+            if (bad && rub && !(x == (om_root + 11) % 12)) { if (!ob_bad++) printf("[%8.3f]    %s, %s: ACID %d over %s %s at %u\n", tw_s(), who, omni_bank_name(om[OMV_BANK]), S.v[q].note, harm_note_name[om_root], omni_type_name[om_type], (unsigned)Q.tick); }
+        }
+    }
+}
+static void sc_omnibass(void)
+{
+    static const uint8_t SC[3] = { 1, 2, 0 }, BK[8] = { 0, 4, 6, 8, 18, 30, 38, 43 };
+    boot_wait(); new_project(0); wait_ms(1200); turn(ENC_ALGORITHM, 1); wait_ms(100); sel_oct(1); seq_set_bpm(&Q, 240.0f); om_set(OMV_ACID, 1); om_set(OMV_LOOP, 2);
+    int all = 0;
+    for (int way = 0; way < 3; way++) for (int s = 0; s < 3; s++) {   /* AUTO, the keys, the clip */
+        int b0 = ob_bad, sc = SC[s], b = BK[(way * 3 + s) % 8]; seq_clear(&Q, 1); seq_clear(&Q, 2);
+        harm[1].scale = (uint8_t)sc; harm[1].root = (uint8_t)(way * 2); om_set(OMV_BANK, b); wait_ms(50);
+        static const uint8_t D[3][4] = { { 0, 4, 7, 11 }, { 0, 3, 7, 10 }, { 0, 3, 7, 10 } }; int k = 36 + harm[1].root; const uint8_t *d = D[sc == 1 ? 0 : 1]; seq_set_len(&Q, 2, 32);
+        seq_add(&Q, 2, 0, 90, k, 100); seq_add(&Q, 2, 2 * SEQ_TPS, 200, k + d[1], 100); seq_add(&Q, 2, 6 * SEQ_TPS, 200, k + d[2], 100); seq_add(&Q, 2, 12 * SEQ_TPS, 8 * SEQ_TPS, k + d[1], 100);   /* (held over the bar) */
+        seq_add(&Q, 2, 22 * SEQ_TPS, 200, k + d[3], 100); seq_add(&Q, 2, 32 * SEQ_TPS - 30, 200, k + d[2], 100);   /* (a little before it) */
+        om_set(OMV_AUTO, way ? OA_OFF : OA_1); om_set(OMV_HOLD, way == 1);
+        if (way == 2) { seq_set_len(&Q, 1, 128); for (int i = 0; i < 8; i++) { int r, ty; uint8_t c[5]; om_chord(i, &r, &ty); int m = om_chord_notes((om_tonic() + r) % 12, ty, c); for (int j = 0; j < m; j++) seq_add(&Q, 1, (uint32_t)i * SEQ_BAR, SEQ_BAR - 8, c[j], 100); } }
+        else tapkey(1);
+        tap(B_PLAY);
+        if (way == 1) for (int i = 0; i < 8; i++) { ob_look(900, "keys"); { static const uint8_t K[8] = { 3, 5, 8, 10, 13, 15, 17, 1 }; tapkey(K[i]); } }
+        else ob_look(8200, way ? "clip" : "AUTO");
+        tap(B_PLAY); wait_ms(100); if (lo_n) om_stop(); wait_ms(300); EXPECT(!held_on(2), "ACID left on");
+        for (int i = 0; i < 128; i++) EXPECT(!om_moved[i], "ACID's note %d still moved", i);
+        printf("[%8.3f]    way %d, scale %d, %s: %d wrong\n", tw_s(), way, sc, omni_bank_name(b), ob_bad - b0); all += ob_bad - b0;
+    }
+    EXPECT(!all && ob_n > 5000, "ACID: %d wrong of %d looks", all, ob_n);
+}
 /* the banks of progressions, AUTO: in time, recorded on the grid, followed by ACID; the clip then leads the white keys */
 static void sc_omniauto(void)
 {
@@ -4732,7 +4771,7 @@ static void sc_midimap(void)
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "midimap", sc_midimap }, { "halosound", sc_halosound }, { "kitclip", sc_kitclip }, { "dustslot", sc_dustslot }, { "levels", sc_levels }, { "pagetrk", sc_pagetrk }, { "omnistrum", sc_omnistrum }, { "strumhear", sc_strumhear }, { "pagesafe", sc_pagesafe }, { "asks", sc_asks }, { "values", sc_values },
-    { "omni", sc_omni }, { "omnisplit", sc_omnisplit }, { "omniauto", sc_omniauto }, { "omniharp", sc_omniharp }, { "harphear", sc_harphear }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear }, { "omnigliss", sc_omnigliss }, { "recmodes", sc_recmodes }, { "omniglissa", sc_omniglissa }, { "omniglissb", sc_omniglissb },
+    { "omni", sc_omni }, { "omnisplit", sc_omnisplit }, { "omniauto", sc_omniauto }, { "omnibass", sc_omnibass }, { "omniharp", sc_omniharp }, { "harphear", sc_harphear }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear }, { "omnigliss", sc_omnigliss }, { "recmodes", sc_recmodes }, { "omniglissa", sc_omniglissa }, { "omniglissb", sc_omniglissb },
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt }, { "acidriff", sc_acidriff }, { "riffhear", sc_riffhear },
     { "boot", sc_boot }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },

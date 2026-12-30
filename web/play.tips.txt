@@ -314,6 +314,26 @@ HOLD = Goes on when you let go.
 MOVE = Shifts each time round.
 DOUBLE = Adds a second note to each.
 LOCK = ON: locked to the tempo. OFF: starts with your key.
+[RIFF]
+MODE = Movement of the bass line. OFF: none.
+RATE = Its speed.
+SIZE = How many notes.
+RHYTHM = Which notes play, which rest.
+[RIFF 2]
+NOTES = What a single key plays over it.
+GATE = Length of the notes.
+SWING = Delays every other note.
+HOLD = Goes on when you let go.
+[RIFF 3]
+ACCENT = How often a note is accented.
+SLIDE = How often a note slides into the next.
+OCT = How often a note jumps an octave.
+VARY = Amount of chance.
+[RIFF 4]
+PROB = Chance of each note.
+LOOP = After how many steps the line comes back the same.
+MOVE = Shifts each time round.
+DICE = Draws another line.
 [ROLL]
 RATE = Speed of the repeats.
 # ---- FX
@@ -547,6 +567,8 @@ SEL = Key, scale, chord modes. | + OCT+: OMNI. + OCT-: SPLIT.
 ENV = The sound's envelope. | + a black key: the chord in minor.
 LFO = Slow movement: vibrato, wah. | + a black key: the chord with its 7th.
 ARP = HARP: the white keys' arpeggiator. | + a key: it repeats in rhythm.
+[ACID:BUTTONS]
+ARP = RIFF: a bass line from one key or several. | + a key: it repeats in rhythm.
 [PULSE:BUTTONS]
 SEL = The drum kit.
 ENV = The drum's envelope.
