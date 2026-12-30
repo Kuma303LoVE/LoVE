@@ -86,7 +86,8 @@ void harp_pick_in(int oct, const uint8_t *om, const int8_t *held, int n, uint32_
     case HM_CD: x = L[conv(k < N ? k : 2 * N - 2 - k, N)]; break;
     case HM_THIRDS: x = L[N > 2 ? k / 2 + 2 * (k & 1) : k]; break;
     case HM_STAIRS: x = L[N > 2 ? k / 3 + k % 3 : k]; break;
-    case HM_BROKEN: i = k / 4 * 3 + (k & 1 ? 2 : (k & 3) / 2); x = L[i < N ? i : N - 1]; break;
+    case HM_BROKEN: {                                         /* (threes, 0 2 1 2, going up; the last one, that the run has no room for, down from the top) */
+        int b = k / 4 * 3, d = k & 1 ? 2 : (k & 3) / 2; x = L[N < 3 ? k % N : b + 2 < N ? b + d : N - 1 - d]; break; }
     case HM_SHUF: {                                           /* (never a string twice running: over the seam, the next one) */
         int8_t o[2][HARP_KEYS];
         for (int t = 0; t < 2; t++) {

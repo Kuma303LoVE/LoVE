@@ -3415,7 +3415,7 @@ __attribute__((noinline)) COLD static void harp_next(void)    /* (in the audio b
     H.nx = 0; H.twice = h.twice; H.go = h.go; H.slide = h.slide;
     for (int i = 0; i < h.n; i++) { int x = harp_note(h.s[i]), was = 0; for (int j = 0; j < H.nx; j++) was |= H.nxt[j] == x; if (!was) H.nxt[H.nx++] = (uint8_t)x; }
     int v = H.vel * h.vel / 100; H.nvel = (uint8_t)(v < 1 ? 1 : v); H.ready = 1;
-    if (H.join) { int same = H.nx != H.nsnd; for (int i = 0; i < H.nx && !same; i++) same = H.nxt[i] == H.snd[i]; if (same || !H.nx) H.nx = 0; else H.tie = 1; H.join = 0; }   /* (a key a little late: the note goes on to the new one, never struck twice) */
+    if (H.join) H.nx = H.go = H.join = 0;                     /* (a key a little late: its place has struck already, never twice: the new run starts at the next) */
 }
 /* a slide (SLIDE, GLIDE): the voices sounding go to the notes x, nothing struck. 0: they cannot (not HALO's DX7 in POLY, another number of notes): struck */
 __attribute__((noinline)) COLD static int harp_link(const uint8_t *x, int n, int vel)
@@ -3455,7 +3455,7 @@ __attribute__((noinline)) COLD static void riff_next(void)    /* (in the audio b
     riff_at((F.grid - F.org) / F.iv, F.step, &F.nwalk, F.note, F.n, &arpc[2], &h);
     F.nx = h.on ? h.note : 0; F.slide = h.slide; F.twice = h.twice; F.go = h.go; F.first = h.first;
     F.nvel = (uint8_t)(h.acc ? 127 : F.vel > 104 ? 104 : F.vel < 1 ? 1 : F.vel); F.ready = 1;   /* (127: the 303's accent) */
-    if (late) { if (F.on && F.nx && F.nx != F.snd) F.tie = 1; else F.nx = 0; }   /* (a key a little late: its place has struck already, the note goes on to the new one, never struck twice) */
+    if (late) F.nx = F.go = 0;                                /* (a key a little late: its place has struck already, never twice: the new run starts at the next) */
 }
 COLD static void om_map(int8_t *sh, int root, int type)        /* ACID's clip, written in the key, over this chord: how far each pitch class goes */
 {

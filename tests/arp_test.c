@@ -50,7 +50,7 @@ int main(void)
     {
         uint8_t om[OMNI_BYTES]; int8_t k0[1] = { 0 }, two[2] = { 4, 0 }; int wk = 0; harp_hit h;
         static const struct { int m; const char *want; } W[] = { { AM_UP, "012340" }, { AM_DN, "432104" }, { AM_UPDN, "0123432101" }, { AM_DNUP, "4321012343" }, { AM_CONV, "041320" }, { AM_DIVG, "231402" },
-            { AM_REPEAT, "0000" }, { AM_UP8, "0123460" }, { AM_PINKY, "041424340" }, { AM_THUMB, "010203040" }, { HM_CD, "0413231404" }, { HM_THIRDS, "0213240" }, { HM_STAIRS, "0121232340" }, { HM_BROKEN, "02123444" } };
+            { AM_REPEAT, "0000" }, { AM_UP8, "0123460" }, { AM_PINKY, "041424340" }, { AM_THUMB, "010203040" }, { HM_CD, "0413231404" }, { HM_THIRDS, "0213240" }, { HM_STAIRS, "0121232340" }, { HM_BROKEN, "02124232" } };
         omni_default(om); om[OMV_HSIZE] = 5;
         harp_pick(om, k0, 1, 0, 0, 1, &wk, &h); CHECK(!h.n, "OFF plays");
         for (unsigned i = 0; i < sizeof W / sizeof W[0]; i++) {
@@ -59,6 +59,10 @@ int main(void)
             CHECK(!strcmp(g, W[i].want), "HARP %s: %s (want %s)", harp_mode(W[i].m), g, W[i].want);
         }
         /* two keys: those strings, then an octave up; ORD as pressed */
+        for (int m = 1; m < HM_N; m++) for (int z = 3; z <= HARP_KEYS && m != AM_REPEAT && m != AM_CHORD; z++) {   /* no string twice running, whatever the size */
+            int was = -99, bad = 0, w = 0; uint8_t o[OMNI_BYTES]; memcpy(o, om, sizeof o); o[OMV_HMODE] = (uint8_t)m; o[OMV_HSIZE] = (uint8_t)z; o[OMV_HRHY] = o[OMV_HVARY] = o[OMV_HMOVE] = 0;
+            for (uint32_t p = 0; p < 96; p++) { harp_pick(o, k0, 1, p, p, 5, &w, &h); bad += h.s[0] == was; was = h.s[0]; } CHECK(!bad, "%s of %d: %d twice running", harp_mode(m), z, bad);
+        }
         om[OMV_HMODE] = AM_UP; { static const int U[5] = { 0, 3, 4, 6, 7 }; for (int i = 0; i < 5; i++) { harp_pick(om, two, 2, 0, (uint32_t)i, 1, &wk, &h); CHECK(h.s[0] == U[i], "two keys, %d: %d", i, h.s[0]); } }
         om[OMV_HMODE] = AM_ORD; { static const int U[5] = { 4, 0, 7, 3, 10 }; for (int i = 0; i < 5; i++) { harp_pick(om, two, 2, 0, (uint32_t)i, 1, &wk, &h); CHECK(h.s[0] == U[i], "ORD, %d: %d", i, h.s[0]); } }
         /* RND, WALK, SHUFFL never strike a string twice running; SHUFFL plays them all; the same seed, the same run */
