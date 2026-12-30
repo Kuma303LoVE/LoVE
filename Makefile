@@ -28,6 +28,7 @@ test: build/sound_test build/seq_test build/store_test build/harmony_test build/
 	python3 tools/chartecheck.py
 	python3 docs/manual/sheets.py --check
 	python3 tools/curves.py
+	node tests/fwsc_test.js
 build/pool_test: tests/pool_test.c app/pool.c app/pool.h app/store.c app/store.h
 	mkdir -p build && $(CC) $(CFLAGS) -o $@ tests/pool_test.c app/pool.c app/store.c
 build/fm6_lock: tests/fm6_lock.c app/love_pads.c app/love_pads.h app/presets.c app/preset_data.c $(ENGINE)
