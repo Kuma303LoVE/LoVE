@@ -249,7 +249,7 @@ GLISS = How a chord slides into the next.
 SUS = How long the white keys' notes last.
 STRING = On a new chord: RING out, or FOLLOW it.
 LEVEL = The chord's volume.
-ACID = FOLLOW: ACID's clip follows the chords.
+ACID = FOLLOW: every ACID note goes to the chord. ROOT: the line moves with it too.
 [OMNI 3]
 ROOT = The last chord's note (USER bank only).
 TYPE = Its kind (USER bank only).
@@ -279,7 +279,7 @@ FOLLOW = The melody follows the scale.
 DROP = Left hand 0 to 3 octaves lower.
 EPIC = One key: root, fifth and octave.
 LEVEL = The left hand's volume.
-ACID = FOLLOW: ACID's clip follows the bass.
+ACID = FOLLOW: ACID follows the bass.
 [PULSE:KIT]
 KIT = The drum kit.
 LEVEL = All the drums' volume.

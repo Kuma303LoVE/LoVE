@@ -45,14 +45,25 @@ static int notes(const arp_cfg *c, const uint8_t *rf, const uint8_t *held, int n
     for (int i = 0; i < 12; i++) if ((in >> i) & 1u) T[m++] = k + i;
     return m;
 }
+/* the notes that sound alike once moved (over), an octave apart too: the first of them alone */
+static int alone(int *T, int m, int span, const int8_t *over)
+{
+    int n = 0;
+    for (int i = 0; i < m; i++) {
+        int j = 0; while (j < n && (T[i] + over[T[i] % 12] - T[j] - over[T[j] % 12]) % span) j++;
+        if (j == n) T[n++] = T[i];
+    }
+    return n;
+}
 /* one place alone; its stress, the chance of its accent and slide */
-static void place(const arp_cfg *c, const uint8_t *rf, const uint8_t *held, int n, int scale, int root, uint32_t chord, int bass, uint32_t pos, uint32_t step, int *walk, riff_hit *h, int *stress, uint32_t *chance)
+static void place(const arp_cfg *c, const uint8_t *rf, const uint8_t *held, int n, int scale, int root, uint32_t chord, int bass, uint32_t pos, uint32_t step, int *walk, const int8_t *over, riff_hit *h, int *stress, uint32_t *chance)
 {
     int T[12], span, L = LOOP[rf[RF_LOOP] < RL_N ? rf[RF_LOOP] : 0]; static const riff_hit NONE;
     *h = NONE;
     if (n < 1 || c->mode == AM_OFF) return;
     if (L) { pos %= (uint32_t)L; if (!pos) { step = 0; *walk = 0; h->first = 1; } }
     int m = notes(c, rf, held, n, scale, root, chord, bass, T, &span), s; static const int8_t FROM[1] = { 0 };
+    if (over) m = alone(T, m, span, over);
     uint8_t om[OMNI_BYTES] = { 0 }; harp_hit x; uint32_t seed = hash(0x51ED27u + rf[RF_SEED] * 0x9E3779B9u);
     om[OMV_HMODE] = c->mode; om[OMV_HRATE] = c->rate; om[OMV_HSIZE] = (uint8_t)(n > 1 && c->oct < m ? m : c->oct); om[OMV_HRHY] = rf[RF_RHYTHM]; om[OMV_HMOVE] = rf[RF_MOVE];
     om[OMV_HVARY] = rf[RF_VARY];
@@ -67,13 +78,13 @@ static void place(const arp_cfg *c, const uint8_t *rf, const uint8_t *held, int 
     while (y > 108) y -= 12;
     h->on = 1; h->note = (uint8_t)y; h->twice = x.twice; *stress = x.acc; *chance = q;
 }
-void riff_pick(const arp_cfg *c, const uint8_t *rf, const uint8_t *held, int n, int scale, int root, uint32_t chord, int bass, uint32_t pos, uint32_t step, int *walk, riff_hit *h)
+void riff_pick(const arp_cfg *c, const uint8_t *rf, const uint8_t *held, int n, int scale, int root, uint32_t chord, int bass, uint32_t pos, uint32_t step, int *walk, const int8_t *over, riff_hit *h)
 {
     riff_hit x = { 0 }; int st = 0, no, gap = 0, l, s, wk; uint32_t q = 0, nq, L = LOOP[rf[RF_LOOP] < RL_N ? rf[RF_LOOP] : 0];
-    place(c, rf, held, n, scale, root, chord, bass, pos, step, walk, h, &st, &q);
+    place(c, rf, held, n, scale, root, chord, bass, pos, step, walk, over, h, &st, &q);
     if (!h->on) return;
     wk = *walk; step = (h->first ? 0 : step) + h->go;
-    while (gap < HARP_AHEAD && !x.on) { gap++; place(c, rf, held, n, scale, root, chord, bass, pos + (uint32_t)gap, step, &wk, &x, &no, &nq); step = (x.first ? 0 : step) + x.go; }
+    while (gap < HARP_AHEAD && !x.on) { gap++; place(c, rf, held, n, scale, root, chord, bass, pos + (uint32_t)gap, step, &wk, over, &x, &no, &nq); step = (x.first ? 0 : step) + x.go; }
     harp_feel(c->rate == 4 || c->rate == 6 || c->rate == 8, L ? pos % L : pos, st, x.on ? gap : 0, x.note - h->note, q, &l, &s);
     h->acc = (uint8_t)harp_takes(l, rf[RF_ACCENT]); h->slide = !h->twice && harp_takes(s, rf[RF_SLIDE]);
 }

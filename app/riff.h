@@ -15,6 +15,6 @@ extern const uint8_t RIFF_TOP[RF_N];              /* each one's highest */
 typedef struct { uint8_t note, on, acc, slide, twice, go, first; } riff_hit;   /* on: a note (0: a rest); slide: into the next one; twice: again half a step later; go: the run goes on; first: LOOP starts over here (its step is 0) */
 void riff_default(arp_cfg *c, uint8_t *rf);
 /* what the place pos of the grid plays, the run at its note step. held: the keys, as pressed; scale, root: SEL's; chord: OMNI's pitch classes
- * (0: none), its bass; walk: moved */
-void riff_pick(const arp_cfg *c, const uint8_t *rf, const uint8_t *held, int n, int scale, int root, uint32_t chord, int bass, uint32_t pos, uint32_t step, int *walk, riff_hit *h);
+ * (0: none), its bass; walk: moved; over: how far each pitch class is moved as it sounds (ACID over OMNI's chord), 0: none: two notes it makes one are one */
+void riff_pick(const arp_cfg *c, const uint8_t *rf, const uint8_t *held, int n, int scale, int root, uint32_t chord, int bass, uint32_t pos, uint32_t step, int *walk, const int8_t *over, riff_hit *h);
 int riff_mode(int m, int d);                      /* MODE turned: no CHORD, a 303 has one voice */

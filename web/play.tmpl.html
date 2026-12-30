@@ -238,7 +238,7 @@ function move() {
   if (mv === 1) return changes ? say('That was a chord.', 'Press another black key.', ...keys(BLACK)) : say('Press a black key.', 'It plays a whole chord.', ...keys(BLACK.slice(0, 5)));
   if (mv === 2) return harp > 1 ? say('That is HARP.', 'Now press another black key: the pattern takes the new chord.', ...keys(BLACK)) : harp ? say('Press a white key.', 'HARP turns it into a pattern, on the chord\u2019s own notes.', ...keys(WHITE))
     : page === 'HARP' ? say('Drag KNOB 1 up.', 'MODE leaves OFF: HARP is on.', kn(2)) : info[3] === '10' ? say('Turn SELECT left.', 'Back to the page called HARP.', kn(0)) : say('Tap ARP.', 'It opens HARP, the white keys\u2019 arpeggiator.', parts[10]);
-  return follow ? say('Press black keys.', 'The bassline moves to each chord, and the pattern with it.', ...keys(BLACK)) : page === 'OMNI 2' ? say('Drag KNOB 4 up.', 'ACID goes from FREE to FOLLOW.', kn(5))
+  return follow ? say('Press black keys.', 'Every note of the bass lands on the chord, and the pattern with it.', ...keys(BLACK)) : page === 'OMNI 2' ? say('Drag KNOB 4 up.', 'ACID goes from FREE to FOLLOW.', kn(5))
     : info[3] === '3' ? say('Turn SELECT.', 'Find the page called OMNI 2.', kn(0)) : say('Tap SEL.', 'It opens OMNI 2, where the bass learns to follow.', parts[3]);
 }
 function leave() { mv = 0; aim(); $('skip').hidden = true; document.querySelector('.bar').classList.remove('moves'); tell(); }

@@ -243,7 +243,7 @@ void omni_copy(uint8_t *o)
 static const uint8_t OMNI0[OMV_PADS] = { OM_OFF, 0, 60, 60, OF_WHITE, 1, 0, 70, 0, 0, 30, 0, 70, 0, 0, OA_OFF, 1, 0,
                                           AM_OFF, 5, 6, 0, 70, 0, 50, 0, 0, 0, HD_OFF, 1, 25, 50, OG_OFF, 2, 0, 4, 0,
                                           SM_OFF, 6, 100, 6, 0, 1, 100, 0 };
-static const uint8_t OMNI_MAX[OMV_PADS] = { OM_OMNI, 1, 78, 108, OF_N - 1, 3, 1, 100, 1, 1, 100, 1, 100, 1, NBANK, OA_N - 1, 2, NBANK - 1,
+static const uint8_t OMNI_MAX[OMV_PADS] = { OM_OMNI, 1, 78, 108, OF_N - 1, 3, 1, 100, 1, 1, 100, 1, 100, AF_N - 1, NBANK, OA_N - 1, 2, NBANK - 1,
                                              HM_N - 1, HR_N - 1, HARP_KEYS, HY_N - 1, 100, 100, 100, 100, 1, HV_N - 1, HD_N - 1, 1, 100, 100, OG_N - 1, GR_N - 1, 3, 8, 2, SM_N - 1, ST_TN - 1, 200, ST_MAX, ST_YN - 1, ST_RN - 1, 200, 100 };
 void omni_default(uint8_t *o) { for (int i = 0; i < OMV_PADS; i++) o[i] = OMNI0[i]; for (int i = 0; i < OMNI_BTN; i++) o[OMV_PADS + i] = BANK[0].ch[i]; }
 void omni_check(uint8_t *o)
@@ -411,6 +411,14 @@ int omni_over(int scale, int minor, int up, int type, int rel)
     return !KEY(t) && KEY(lo + hi - t) ? lo + hi - t : t;
 #undef HAS
 #undef KEY
+}
+int omni_bass(int type, int t)
+{
+    uint32_t c = 1;
+    for (int i = 0; i < 3; i++) c |= 1u << TONES[type][i];
+    if (c & 0x18u) c &= ~0x26u; else if (c & 0x20u) c &= ~0x04u;   /* (a ninth, an eleventh are the chord's to play; a sus has one for a third) */
+    if (!(c & 0x140u)) c |= 0x80u;                        /* (a ninth's chord leaves its fifth out) */
+    for (int d = 0; ; d++) { if ((c >> ((t - d + 12) % 12)) & 1u) return -d; if ((c >> ((t + d) % 12)) & 1u) return d; }
 }
 const char *omni_note(int pc, int key, int minor)
 {

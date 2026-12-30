@@ -104,6 +104,8 @@ int omni_step(int pos, int loop);
 int omni_follow(int follow, int scale, int root, int point, int n);   /* the melody's note for the key n, -1: none */
 int omni_fifth(int scale, int root, int n);       /* EPIC's fifth over n: the scale's note nearest it (scale < 0: perfect) */
 int omni_over(int scale, int minor, int up, int type, int rel);   /* the same over a chord of OMNI's: the bass's interval rel over the key becomes this one over the chord's root, up from the key: its third the chord's.. */
+enum { AF_FREE, AF_FOLLOW, AF_ROOT, AF_N };              /* OMV_ACID, all that ACID plays: as it is; each note on the chord's nearest; moved with the root, then on the chord's */
+int omni_bass(int type, int t);                   /* how far the interval t (0..11) over a chord's root is from the nearest a bass plays under it: root, third, fifth, seventh or sixth */
 int omni_shift(int scale, int key, int root, int pc);   /* how far a bass written in key moves its note pc to follow root */
 /* names, spelled as the key writes them (Ab in C minor, G# in A): minor: the key's third (omni_minor), or the bank's */
 uint32_t harm_over(int scale, int root, int n);     /* the scale's notes from n up, an octave: a bit each semitone over it (chromatic: the minor one) */
