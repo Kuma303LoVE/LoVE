@@ -12,29 +12,20 @@ body{margin:0;min-height:100vh;background:#050818;color:var(--ink);font:600 19px
  repeating-linear-gradient(90deg,rgba(120,170,255,.15) 0 1px,transparent 1px 200px),repeating-linear-gradient(0deg,rgba(120,170,255,.15) 0 1px,transparent 1px 200px),
  repeating-linear-gradient(90deg,rgba(90,140,255,.07) 0 1px,transparent 1px 40px),repeating-linear-gradient(0deg,rgba(90,140,255,.07) 0 1px,transparent 1px 40px),
  radial-gradient(75vw 60vh at 45% 45%,rgba(var(--c),.17),transparent)}
-/* the first view holds it all, whatever the window: the machine, its screen, what the controls do. --H: its height; --B: the text's */
-.w{--H:calc(100vh - 66px);--H:calc(100dvh - 66px);--B:212px;--S:calc(var(--H) - var(--B) - 12px);padding:0 14px}
-header{display:flex;align-items:center;gap:0 14px;height:52px;max-width:1900px;margin:0 auto}
+/* the first view holds it all, whatever the window: what the control pointed at does (the bar), the machine, its screen. --H: their height */
+.w{--H:calc(100vh - 72px);--H:calc(100dvh - 72px);--S:calc(var(--H)*.8);padding:0 14px}
+header{display:flex;align-items:center;gap:0 14px;height:60px;max-width:1900px;margin:0 auto}
 h1{font-size:30px;line-height:1;margin:0;color:#ffcee9;display:flex;align-items:center;gap:8px}h1 img{height:27px}
-header p{margin:0;flex:1}
-.scene{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(340px,1fr);gap:0 24px;align-items:center;height:var(--H);margin:0 auto;max-width:calc(var(--H)*1.63 + max(340px,var(--S)) + 24px)}
-.side{display:contents}
-.view{display:flex;flex-direction:column;gap:12px;align-items:center}
-.big{position:relative;width:min(100%,var(--S));aspect-ratio:1;background:#000;border:2px solid rgb(var(--l));border-radius:20px;padding:8px;box-shadow:0 0 30px rgba(var(--c),.4)}
+.bar{flex:1;height:46px;display:flex;align-items:center;gap:14px;margin:0;padding:0 14px;border:2px solid rgba(var(--l),.5);border-radius:12px;background:#000;font-size:18px;line-height:1.12;overflow:hidden}
+.bar i{flex:none;font-style:normal;color:rgba(var(--l),.75)}.bar b{color:rgb(var(--l));margin-right:7px}
+.scene{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr);gap:0 24px;align-items:center;height:var(--H);margin:0 auto;max-width:calc(var(--H)*1.65 + var(--S) + 24px)}
+.big{position:relative;width:min(100%,var(--S));margin:0 auto;aspect-ratio:1;background:#000;border:2px solid rgb(var(--l));border-radius:20px;padding:8px;box-shadow:0 0 30px rgba(var(--c),.4)}
 .big canvas{display:block;width:100%;height:100%}
-.info{width:100%;height:var(--B);border:2px solid rgba(var(--l),.45);border-radius:16px;background:rgba(6,10,28,.85);padding:6px 6px;font-size:16px;line-height:1.16;overflow:hidden}
-.info h2{margin:0 0 2px 8px;font-size:17px;color:rgba(var(--l),.8)}
-.tip{margin:0;padding:2px 8px 3px;border-radius:8px}.tip b{color:rgb(var(--l));margin-right:5px}
-#t2{border-top:1px solid rgba(var(--l),.3);margin-top:3px;padding-top:3px}
-.tip.on{background:rgb(var(--l));color:#050818}.tip.on b{color:#050818}
-h1{font-size:34px;line-height:1;margin:0;color:#ffcee9;display:flex;align-items:center;gap:10px}h1 img{height:32px;image-rendering:pixelated}
-header p{margin:0;flex:1 1 200px}
 button,a.b{font:700 17px/1 'Barlow Condensed','Arial Narrow',sans-serif;color:rgb(var(--l));background:rgba(6,10,28,.9);border:2px solid rgba(var(--l),.5);border-radius:12px;min-height:38px;padding:0 14px;cursor:pointer;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center}
 button:hover{border-color:rgb(var(--l))}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #dev{display:block;width:100%;height:auto;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none}
 #go{position:absolute;inset:0;width:100%;height:100%;justify-content:center;font-size:clamp(26px,3vw,46px);border:0;border-radius:20px;background:rgba(0,0,0,.82);color:#ffcee9;text-align:center}
 #go[hidden]{display:none}
-.kn.hint .tint{fill:rgba(var(--c),.55)}
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 44px;padding:26px 0 40px}
 h2{font-size:24px;line-height:1.1;margin:0 0 4px;color:rgb(var(--l))}.how p{margin:0 0 6px}kbd{font:inherit;color:#fff}
 footer{padding:0 0 34px;font-size:16px;opacity:.8}footer p{margin:0;max-width:95ch}
@@ -52,27 +43,26 @@ text{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;te
 .kn text{font-size:31px;fill-opacity:.85}.kn .arc{fill:none;stroke-width:7;stroke-linecap:round;stroke:rgb(var(--l))}.kn .rail{fill:none;stroke-width:5;stroke:rgba(var(--l),.22)}
 .kn.on .tint{fill:rgba(var(--c),.55)}.kn.on text{fill:#fff;fill-opacity:1}.kn:focus-visible .cap{stroke:#fff;stroke-width:7}
 .kn .hw{font-size:24px;fill-opacity:.6}.kn .fn{fill-opacity:1}.role{fill-opacity:.9}
-@media(min-height:760px) and (min-width:1400px) and (min-aspect-ratio:29/20){.w{--B:238px}.info{font-size:18px}.info h2{font-size:19px}}
-@media(max-width:900px){header p{visibility:hidden}}
-/* narrower than wide: the screen and the text above, the machine under them */
-@media(max-aspect-ratio:29/20){.w{--S:clamp(190px,calc(var(--H) - 57vw),44vw);--B:var(--S)}.scene{grid-template-columns:minmax(0,1fr);height:auto;gap:12px;max-width:calc((var(--H) - 226px)*1.63)}.view{flex-direction:row;order:-1}.big{flex:none;width:var(--S)}.info{flex:1;width:auto;min-height:212px}.how{padding-top:22px}}
-/* a phone on its side: the names are on the machine, the text is for the one touched */
-@media(max-height:480px) and (min-aspect-ratio:29/20){.w{--H:calc(100vh - 44px);--H:calc(100dvh - 44px);--B:104px}header{height:38px}header p{display:none}h1{font-size:22px}h1 img{height:20px}button,a.b{min-height:32px;font-size:15px;padding:0 10px}.scene{grid-template-columns:minmax(0,2.3fr) minmax(200px,1fr);gap:0 14px;max-width:none}#t1 .tip:not(.on),.info:has(#t1 .on) #t2{display:none}#t2{border:0}.big{padding:5px;border-radius:14px}}
-/* upright */
-@media(max-width:560px) and (max-aspect-ratio:29/20){.w{padding:0 8px}header{height:auto;flex-wrap:wrap;padding:6px 0;gap:6px}header p{display:none}h1{flex:1}button,a.b{font-size:15px;padding:0 9px;min-height:40px}.view{display:contents}.big{order:-2;width:min(100%,calc(100dvh - 60vw - 280px));min-width:200px;margin:0 auto}.info{order:3;height:auto}}
+@media(max-width:1250px){header{gap:0 10px}.bar{font-size:16px;gap:10px;padding:0 10px}button,a.b{padding:0 10px;font-size:15px}}
+/* narrow: the bar on a line of its own */
+@media(max-width:1000px){.w{--H:calc(100vh - 112px);--H:calc(100dvh - 112px)}header{flex-wrap:wrap;height:100px}h1{flex:1}.bar{order:3;flex:0 0 100%}}
+/* narrower than wide: the screen above the machine */
+@media(max-aspect-ratio:13/10){.scene{grid-template-columns:minmax(0,1fr);height:auto;gap:12px;max-width:calc((var(--H) - 200px)*1.65)}.big{order:-1;width:clamp(190px,calc(var(--H) - min(62vw,(var(--H) - 200px)) - 12px),100%)}.how{padding-top:22px}}
+/* a phone on its side */
+@media(max-height:480px) and (min-aspect-ratio:13/10){.w{--H:calc(100vh - 46px);--H:calc(100dvh - 46px)}header{height:40px;flex-wrap:nowrap}h1{flex:none;font-size:0}h1 img{height:24px}.bar{order:0;flex:1;height:36px;font-size:14px;line-height:1.05}button,a.b{min-height:34px;font-size:13px;padding:0 8px}.scene{gap:0 14px}.big{padding:5px;border-radius:14px}}
+@media(max-width:560px){.w{padding:0 8px}header{gap:0 7px}h1{font-size:24px;gap:5px}h1 img{height:21px}button,a.b{padding:0 8px}.bar{font-size:15px;padding:0 8px;gap:8px}}
 @media(max-width:900px){.how{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><div class="bg"></div><div class="w">
-<header><h1><img alt="" src="__HEART__">LoVE</h1><p>The FM-1 firmware, beta __VERSION__, playing in this page</p>
+<header><h1><img alt="" src="__HEART__">LoVE</h1><p class="bar" aria-label="What this control does"><i id="where"></i><span><b id="what"></b><span id="does"></span></span></p>
 <button id="midi">MIDI keyboard</button><button id="reset">Start over</button><a class="b" href="https://kuma303love.github.io/LoVE/">Get it for the FM-1</a></header>
 <main class="scene"><svg id="dev" viewBox="-14 -14 1868 1126" role="group" aria-label="The FM-1's panel"></svg>
-<div class="view"><div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><button id="go">Start</button></div>
-<section class="info" aria-label="What each control does now"><h2 id="where">LoVE</h2><div id="t1"></div><div id="t2"></div></section></div></main>
+<div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><button id="go">Start</button></div></main>
 <section class="how">
-<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound. What each knob does on the page open is written over it; point at a control to read more.</p></div>
+<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound. What each knob does on the page open is written over it; point at a control and the bar at the top tells more.</p></div>
 <div><h2>Knobs and buttons</h2><p>Drag a knob up or down, or use the wheel over it. To keep a button held, <kbd>Shift</kbd> + click it (or right-click); click again to let go.</p></div>
 <div><h2>Computer keyboard</h2><p id="keys"></p></div>
 </section>
-<footer><p>Same code as on the FM-1, compiled for the browser. Your project is saved in this browser only. LoVE is free software (GPL-3.0), built on SLOOP 3, its drums on the LXR engine by Erica Synths.__CREDITS__ Not made by M-VAVE.</p></footer>
+<footer><p>LoVE beta __VERSION__: same code as on the FM-1, compiled for the browser. Your project is saved in this browser only. LoVE is free software (GPL-3.0), built on SLOOP 3, its drums on the LXR engine by Erica Synths.__CREDITS__ Not made by M-VAVE.</p></footer>
 </div>
 <script id="eng" type="text/plain">
 // The firmware and its memory: used by the audio thread, or by the page itself where there is none
@@ -179,13 +169,10 @@ const drop = () => { holds.forEach((h, i) => { for (const w of [...h]) if (w !==
 { const say = m => { const n = c => (m?.get(c) || c.replace(/Key|Digit/, '').replace('Semicolon', ';').replace('Quote', "'").replace('BracketLeft', '[')).toUpperCase(), a = (...c) => c.map(n).join(' ');
     $('keys').textContent = `White keys ${a('KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH')}…, black keys ${a('KeyW', 'KeyE', 'KeyR', 'KeyY', 'KeyU')}… Space: PLAY, Enter: REC, ${a('KeyZ', 'KeyX')}: octave, the row of digits: FX to SEQ. Arrows: ←\u00a0→\u00a0SELECT, ↑\u00a0↓\u00a0PRESETS.`; };
   say(); try { navigator.keyboard?.getLayoutMap().then(say, () => {}); } catch {} }
-// ---- the panel: what each control does on the page open (web/play.tips.txt); the one pointed at or turned is lit, and pointing at it lights the knob
+// ---- the bar: what the control pointed at or turned does on the page open (web/play.tips.txt); nothing pointed at: the keys
 const TIPS = __TIPS__, ROWS = ['level', 'pan', 'filter', 'chorus', 'delay', 'reverb'];
 let info = 'TRACKS|DUST|SAMPLE|8|LEVEL|PAN|LO CUT|HI CUT|||0|'.split('|'), lit = '';
 function tip(kind, name) { const [pg, t, m] = info; for (const k of [`${t} ${m}:${pg}`, `${t}:${pg}`, pg, `${t} ${m}:*`, `${t}:*`, '*']) { const v = TIPS[k]?.[kind][name]; if (v) return v; } return ''; }
-const cells = {}, line = (id, box) => { const d = document.createElement('p'); d.className = 'tip'; const b = d.appendChild(document.createElement('b')), c = d.appendChild(document.createElement('span')); $(box).append(d); return cells[id] = { d, b, c }; };
-for (let i = 2; i < 6; i++) { const { d } = line(i, 't1'); d.onpointerenter = () => knobs[i].g.classList.add('hint'); d.onpointerleave = () => knobs[i].g.classList.remove('hint'); }
-line('one', 't2');                                              // (the one pointed at that is not KNOB 1..4; else the keys)
 let one = 'keys'; const said = {};
 const name = (t, s, max) => { t.textContent = s; t.style.fontSize = Math.min(max, 440 / Math.max(1, s.length)) + 'px'; };
 function tell() {
@@ -195,14 +182,14 @@ function tell() {
   ctl(6, 'PRESETS'); ctl(1, 'ALGORITHM'); ctl(0, 'SELECT'); ctl(7, 'MASTER'); ctl('oct', 'OCT'); ctl('keys', 'KEYS');
   for (const e of [6, 1, 0, 7]) name(knobs[e].fn, said[e][0], 33);
   for (const k of ['oct', 'keys']) name(roles[k], said[k][0] && (k === 'keys' ? 'KEYS: ' : '') + said[k][0], 27);
-  for (let i = 0; i < 4; i++) { const l = info[4 + i], n = l && l !== '--' ? l : '', c = cells[2 + i]; name(knobs[2 + i].fn, n, 33); c.b.textContent = n; c.c.textContent = n && tip('k', l).replace('{row}', ROWS[row]); c.d.hidden = !n; }
+  for (let i = 0; i < 4; i++) { const l = info[4 + i], n = l && l !== '--' ? l : ''; name(knobs[2 + i].fn, n, 33); said[2 + i] = [n, n ? tip('k', l).replace('{row}', ROWS[row]) : 'Nothing on this page.', 'KNOB' + (i + 1)]; }
   other();
 }
 function other() { let n, x;
   if (one[0] === 'b') { n = NAMES[one.slice(1)]; const [, t, m] = info, v = TIPS[`${t} ${m}:BUTTONS`]?.c[n] || TIPS[t + ':BUTTONS']?.c[n] || TIPS.BUTTONS.c[n], [tap, held] = v.split(' | '); x = tap + (held ? ' Held: ' + held : ''); }
   else { const [a, b, hw] = said[one]; x = b; n = one === 'keys' || one === 'oct' ? (hw === 'OCT' ? 'OCT- OCT+' : hw) + (a ? ' · ' + a : '') : a || hw; }
-  cells.one.b.textContent = n; cells.one.c.textContent = x || ''; }
-function light(id) { if (id === lit) return; const cell = k => cells[k] || cells.one; if (lit !== '') cell(lit).d.classList.remove('on'); lit = id; one = id === '' || cells[id] ? 'keys' : id; other(); if (id !== '') cell(id).d.classList.add('on'); }
+  $('what').textContent = n; $('does').textContent = x || ''; }
+function light(id) { if (id === lit) return; lit = id; one = id === '' ? 'keys' : id; other(); }
 const point = v => { const g = v.target.closest?.('[data-id],[data-e]'), e = g?.dataset.e, id = g?.dataset.id; if (!g) return v.pointerType !== 'mouse' || fingers.has(v.pointerId) ? 0 : light('');   // (held: the pointer is the drawing's)
  
   light(e !== undefined ? +e : +id < 2 ? 'oct' : +id > 13 ? 'keys' : 'b' + id); };
