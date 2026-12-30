@@ -3019,7 +3019,7 @@ static void riff_add(int note, int vel)
 COLD static void riff_stop(void) { if (F.on) riff_off(0); F.n = F.keys = F.latched = F.again = 0; }
 /* STRUM: the notes of a chord, each a little later, started in the audio block (re: struck again, by OMNI's rhythm) */
 #define ST_NQ 24
-static struct { uint8_t on, key, note, trk, vel, re; uint32_t at; } st_q[ST_NQ];
+static struct { uint8_t on, key, note, trk, vel, re; uint32_t at; } st_q[ST_NQ] __attribute__((section(".lowbss")));
 static uint32_t st_clock;                                     /* frames */
 /* OMNI's STRUM (app/strum.h), its pages, for the chords of the black keys whoever plays them, AUTO and HALO's clip too: the strings that
  * sound (n: the chord's four, then those over it), who has them, the rhythm's next place, its grid's origin; clk: its clock has changed.
@@ -7117,7 +7117,7 @@ COLD __attribute__((noinline)) static void start(uint32_t arg)
 #else
     gb_clock = &T0_CNT;                                      /* (time_ticks': the LSB clock) */
 #endif
-    memset(eo, 0, sizeof eo); memset(rec_mv, 0, sizeof rec_mv); memset(base, 0, sizeof base);   /* (.lowbss) */
+    memset(eo, 0, sizeof eo); memset(rec_mv, 0, sizeof rec_mv); memset(base, 0, sizeof base); memset(st_q, 0, sizeof st_q);   /* (.lowbss) */
     snd_init(&S, fxmem, pmem); S.mix_gain = 2.83f;  /* (9 dB up before the limiter, measured:
                                                      * a 4-track groove at the tracks' 70 % peaks at -3.9 dBFS, unlimited; all
                                                      * at 100 %, 0.2 dB of limiting at most. The DAC stays 6 dB under the
