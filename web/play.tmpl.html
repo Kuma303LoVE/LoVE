@@ -12,27 +12,28 @@ body{margin:0;min-height:100vh;background:#050818;color:var(--ink);font:600 19px
  repeating-linear-gradient(90deg,rgba(120,170,255,.15) 0 1px,transparent 1px 200px),repeating-linear-gradient(0deg,rgba(120,170,255,.15) 0 1px,transparent 1px 200px),
  repeating-linear-gradient(90deg,rgba(90,140,255,.07) 0 1px,transparent 1px 40px),repeating-linear-gradient(0deg,rgba(90,140,255,.07) 0 1px,transparent 1px 40px),
  radial-gradient(75vw 60vh at 45% 45%,rgba(var(--c),.17),transparent)}
-.w{max-width:min(1720px,152vh);margin:0 auto;padding:0 18px}
-header{display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap;padding:14px 0}
+/* the first view holds it all, whatever the window: the machine, its screen, what the controls do. --H: its height; --B: the text's */
+.w{--H:calc(100vh - 66px);--H:calc(100dvh - 66px);--B:212px;--S:calc(var(--H) - var(--B) - 12px);padding:0 14px}
+header{display:flex;align-items:center;gap:0 14px;height:52px;max-width:1900px;margin:0 auto}
+h1{font-size:30px;line-height:1;margin:0;color:#ffcee9;display:flex;align-items:center;gap:8px}h1 img{height:27px}
+header p{margin:0;flex:1}
+.scene{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(340px,1fr);gap:0 24px;align-items:center;height:var(--H);margin:0 auto;max-width:calc(var(--H)*1.63 + max(340px,var(--S)) + 24px)}
+.side{display:contents}
+.view{display:flex;flex-direction:column;gap:12px;align-items:center}
+.big{position:relative;width:min(100%,var(--S));aspect-ratio:1;background:#000;border:2px solid rgb(var(--l));border-radius:20px;padding:8px;box-shadow:0 0 30px rgba(var(--c),.4)}
+.big canvas{display:block;width:100%;height:100%}
+.info{width:100%;height:var(--B);border:2px solid rgba(var(--l),.45);border-radius:16px;background:rgba(6,10,28,.85);padding:6px 6px;font-size:16px;line-height:1.16;overflow:hidden}
+.info h2{margin:0 0 2px 8px;font-size:17px;color:rgba(var(--l),.8)}
+.tip{margin:0;padding:2px 8px 3px;border-radius:8px}.tip b{color:rgb(var(--l));margin-right:5px}
+#t2{border-top:1px solid rgba(var(--l),.3);margin-top:3px;padding-top:3px}
+.tip.on{background:rgb(var(--l));color:#050818}.tip.on b{color:#050818}
 h1{font-size:34px;line-height:1;margin:0;color:#ffcee9;display:flex;align-items:center;gap:10px}h1 img{height:32px;image-rendering:pixelated}
 header p{margin:0;flex:1 1 200px}
-button,a.b{font:700 18px/1 'Barlow Condensed','Arial Narrow',sans-serif;color:rgb(var(--l));background:rgba(6,10,28,.9);border:2px solid rgba(var(--l),.5);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button,a.b{font:700 17px/1 'Barlow Condensed','Arial Narrow',sans-serif;color:rgb(var(--l));background:rgba(6,10,28,.9);border:2px solid rgba(var(--l),.5);border-radius:12px;min-height:38px;padding:0 14px;cursor:pointer;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center}
 button:hover{border-color:rgb(var(--l))}:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.scene{display:grid;grid-template-columns:minmax(0,1231fr) minmax(0,560fr);gap:3%;align-items:center}
 #dev{display:block;width:100%;height:auto;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none}
-.big{position:relative;aspect-ratio:1;background:#000;border:2px solid rgb(var(--l));border-radius:22px;padding:2.6%;box-shadow:0 0 34px rgba(var(--c),.45)}
-.big canvas{display:block;width:100%;height:100%}
 #go{position:absolute;inset:0;width:100%;height:100%;justify-content:center;font-size:clamp(26px,3vw,46px);border:0;border-radius:20px;background:rgba(0,0,0,.82);color:#ffcee9;text-align:center}
 #go[hidden]{display:none}
-.turn{display:none;margin:12px 0 0}
-.info{margin-top:16px;border:2px solid rgba(var(--l),.45);border-radius:22px;background:rgba(6,10,28,.82);padding:9px 14px 8px}
-.info h2{margin:0 0 3px 10px;font-size:20px}
-#now{display:none}
-.tips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px 6px}.tips+.tips{grid-template-columns:2fr 2fr 3fr;margin-top:4px;padding-top:4px;border-top:1px solid rgba(var(--l),.25)}
-.tip{padding:3px 10px 5px;border-radius:10px;font-size:16px;line-height:1.2}.tip i{font-style:normal;font-size:15px;color:rgba(var(--l),.75);display:block}
-.tip b{font-size:20px;line-height:1.1;color:rgb(var(--l));display:block}.tip span{display:block}
-.tips:first-of-type .tip{min-height:86px}.tips+.tips .tip{min-height:66px}
-.tip.on{background:rgb(var(--l));color:#050818}.tip.on b,.tip.on i{color:#050818}
 .kn.hint .tint{fill:rgba(var(--c),.55)}
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 44px;padding:26px 0 40px}
 h2{font-size:24px;line-height:1.1;margin:0 0 4px;color:rgb(var(--l))}.how p{margin:0 0 6px}kbd{font:inherit;color:#fff}
@@ -50,21 +51,24 @@ text{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;te
 .kn .cap{fill:rgb(7,11,30);stroke:rgb(var(--l));stroke-width:4}.kn .tint{fill:rgba(var(--c),.12)}.kn .pt{stroke:rgb(var(--l));stroke-width:8;stroke-linecap:round}
 .kn text{font-size:31px;fill-opacity:.85}.kn .arc{fill:none;stroke-width:7;stroke-linecap:round;stroke:rgb(var(--l))}.kn .rail{fill:none;stroke-width:5;stroke:rgba(var(--l),.22)}
 .kn.on .tint{fill:rgba(var(--c),.55)}.kn.on text{fill:#fff;fill-opacity:1}.kn:focus-visible .cap{stroke:#fff;stroke-width:7}
-@media(max-width:700px){button,a.b{font-size:16px;padding:0 11px}header{gap:10px}}
-@media(max-width:900px){.tips{grid-template-columns:repeat(4,minmax(0,1fr))}.tips+.tips{grid-template-columns:minmax(0,1fr)}.tips+.tips .tip{min-height:0}.how{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:700px) and (orientation:portrait){.info{padding:12px 8px}.tips{grid-template-columns:repeat(2,minmax(0,1fr))}.tips:first-of-type .tip{min-height:0}.scene{grid-template-columns:minmax(0,1fr);gap:16px}.big{order:-1;width:min(100%,420px);margin:0 auto}.turn{display:block}}
-@media(max-height:480px),(max-width:700px){#now.on{display:block;position:fixed;inset:auto 12px 10px;z-index:3;padding:7px 14px;border-radius:12px;background:rgb(var(--l));color:#050818;font-size:17px;line-height:1.2}#now b{font-size:20px;margin-right:8px}}
-@media(max-height:480px){.w{max-width:172vh}header{padding:6px 0}header p{display:none}h1{font-size:24px}h1 img{height:22px}button,a.b{min-height:36px}}
+.kn .hw{font-size:24px;fill-opacity:.6}.kn .fn{fill-opacity:1}.role{fill-opacity:.9}
+@media(min-height:760px) and (min-width:1400px) and (min-aspect-ratio:29/20){.w{--B:238px}.info{font-size:18px}.info h2{font-size:19px}}
+@media(max-width:900px){header p{visibility:hidden}}
+/* narrower than wide: the screen and the text above, the machine under them */
+@media(max-aspect-ratio:29/20){.w{--S:clamp(190px,calc(var(--H) - 57vw),44vw);--B:var(--S)}.scene{grid-template-columns:minmax(0,1fr);height:auto;gap:12px;max-width:calc((var(--H) - 226px)*1.63)}.view{flex-direction:row;order:-1}.big{flex:none;width:var(--S)}.info{flex:1;width:auto;min-height:212px}.how{padding-top:22px}}
+/* a phone on its side: the names are on the machine, the text is for the one touched */
+@media(max-height:480px) and (min-aspect-ratio:29/20){.w{--H:calc(100vh - 44px);--H:calc(100dvh - 44px);--B:104px}header{height:38px}header p{display:none}h1{font-size:22px}h1 img{height:20px}button,a.b{min-height:32px;font-size:15px;padding:0 10px}.scene{grid-template-columns:minmax(0,2.3fr) minmax(200px,1fr);gap:0 14px;max-width:none}#t1 .tip:not(.on),.info:has(#t1 .on) #t2{display:none}#t2{border:0}.big{padding:5px;border-radius:14px}}
+/* upright */
+@media(max-width:560px) and (max-aspect-ratio:29/20){.w{padding:0 8px}header{height:auto;flex-wrap:wrap;padding:6px 0;gap:6px}header p{display:none}h1{flex:1}button,a.b{font-size:15px;padding:0 9px;min-height:40px}.view{display:contents}.big{order:-2;width:min(100%,calc(100dvh - 60vw - 280px));min-width:200px;margin:0 auto}.info{order:3;height:auto}}
+@media(max-width:900px){.how{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><div class="bg"></div><div class="w">
 <header><h1><img alt="" src="__HEART__">LoVE</h1><p>The FM-1 firmware, beta __VERSION__, playing in this page</p>
 <button id="midi">MIDI keyboard</button><button id="reset">Start over</button><a class="b" href="https://kuma303love.github.io/LoVE/">Get it for the FM-1</a></header>
 <main class="scene"><svg id="dev" viewBox="-14 -14 1868 1126" role="group" aria-label="The FM-1's panel"></svg>
-<div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><button id="go">Start</button></div></main>
-<p class="turn">Turn your phone sideways: the keys get larger.</p>
-<section class="info" aria-label="What each control does now"><h2 id="where">LoVE</h2><div class="tips" id="t1"></div><div class="tips" id="t2"></div></section>
-<div id="now" aria-hidden="true"><b></b><span></span></div>
+<div class="view"><div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><button id="go">Start</button></div>
+<section class="info" aria-label="What each control does now"><h2 id="where">LoVE</h2><div id="t1"></div><div id="t2"></div></section></div></main>
 <section class="how">
-<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound. The panel above tells what every knob does on the page open.</p></div>
+<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound. What each knob does on the page open is written over it; point at a control to read more.</p></div>
 <div><h2>Knobs and buttons</h2><p>Drag a knob up or down, or use the wheel over it. To keep a button held, <kbd>Shift</kbd> + click it (or right-click); click again to let go.</p></div>
 <div><h2>Computer keyboard</h2><p id="keys"></p></div>
 </section>
@@ -133,6 +137,7 @@ NAMES.forEach((n, i) => { const [x, y, w, h] = i < 2 ? [120 + 143 * i, 482, 116,
   for (let k = 0; k < 27; k++) { const wh = [0, 2, 4, 5, 7, 9, 11].includes((53 + k) % 12), [x, y, W, H] = wh ? [96 + w++ * 104.8, 834, 88, 164] : [97 + (w - .5) * 104.8, 658, 86, 160], op = wh ? '' : OP[b++];
     const g = el('g', { class: 'k', role: 'button', tabindex: -1, 'aria-label': 'Key ' + ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][(53 + k) % 12], 'data-id': 14 + k }, dev);
     el('rect', { x, y, width: W, height: H, rx: 43 }, g); el('line', { x1: x + W / 2, x2: x + W / 2, y1: y + (op ? 38 : 36), y2: y + (op ? 90 : H - 36) }, g); if (op) txt(op, x + W / 2, y + 124, g); parts[14 + k] = g; } }
+const roles = { oct: txt('', 250, 459, dev, 27), keys: txt('', 250, 603, dev, 27) }; for (const k in roles) roles[k].setAttribute('class', 'role');
 // ---- held: by a finger, the computer's keyboard, or kept with Shift; a button is down while anything holds it
 const holds = Array.from({ length: 41 }, () => new Set());
 const set = (id, who, on) => { const h = holds[id], was = h.size; on ? h.add(who) : h.delete(who); if (!!was === !!h.size) return; parts[id].classList.toggle('dn', !!h.size); send({ k: 'press', id, down: !!h.size }); };
@@ -143,8 +148,8 @@ const arc = (r, a) => { const p = d => [Math.cos(d * Math.PI / 180) * r, Math.si
 let pot = 800; try { pot = +(localStorage.getItem('love.pot') ?? 800); } catch {}
 KN.forEach(([x, y, n], e) => { const g = el('g', { class: 'kn', tabindex: 0, role: e === 7 ? 'slider' : 'spinbutton', 'aria-label': n, 'data-e': e, transform: `translate(${x} ${y})` }, dev); el('circle', { r: 70, fill: 'transparent' }, g);
   let d = ''; for (let i = 0; i <= 132; i++) { const u = i * Math.PI / 66, q = 45 * (1 + .035 * Math.cos(22 * u)); d += (i ? 'L' : 'M') + (q * Math.cos(u)).toFixed(2) + ' ' + (q * Math.sin(u)).toFixed(2); }
-  const rail = el('path', { class: 'rail', d: arc(59, 270) }, g), a = el('path', { class: 'arc' }, g), c = el('g', {}, g); el('path', { class: 'cap', d }, c); el('path', { class: 'tint', d }, c); el('line', { class: 'pt', x1: 9, x2: 32 }, c); txt(n, 0, -77, g);
-  knobs[e] = { g, a, rail, c, ang: -60, bar: -1 }; bar(e, e === 7 ? pot / 10.23 : -1); });
+  const rail = el('path', { class: 'rail', d: arc(59, 270) }, g), a = el('path', { class: 'arc' }, g), c = el('g', {}, g); el('path', { class: 'cap', d }, c); el('path', { class: 'tint', d }, c); el('line', { class: 'pt', x1: 9, x2: 32 }, c); const hw = txt(n, 0, -109, g); hw.setAttribute('class', 'hw'); const fn = txt('', 0, -76, g); fn.setAttribute('class', 'fn');
+  knobs[e] = { g, fn, a, rail, c, ang: -60, bar: -1 }; bar(e, e === 7 ? pot / 10.23 : -1); });
 function bar(e, v) { const k = knobs[e]; k.bar = v; k.rail.style.display = v < 0 ? 'none' : ''; k.a.setAttribute('d', v > 0 ? arc(59, Math.max(.1, 2.7 * v)) : ''); k.c.setAttribute('transform', `rotate(${v < 0 ? k.ang : 135 + 2.7 * v})`); }
 function turn(e, d) { const k = knobs[e]; k.g.classList.add('on'); clearTimeout(k.t); k.t = setTimeout(() => k.g.classList.remove('on'), 500);
   if (e === 7) { pot = Math.max(0, Math.min(1023, pot + d * 26)); bar(7, pot / 10.23); send({ k: 'pot', v: Math.round(pot) }); try { localStorage.setItem('love.pot', pot); } catch {} return; }
@@ -176,27 +181,31 @@ const drop = () => { holds.forEach((h, i) => { for (const w of [...h]) if (w !==
   say(); try { navigator.keyboard?.getLayoutMap().then(say, () => {}); } catch {} }
 // ---- the panel: what each control does on the page open (web/play.tips.txt); the one pointed at or turned is lit, and pointing at it lights the knob
 const TIPS = __TIPS__, ROWS = ['level', 'pan', 'filter', 'chorus', 'delay', 'reverb'];
-let info = 'TRACKS|DUST|SAMPLE|8|LEVEL|PAN|LO CUT|HI CUT|||0|'.split('|'), btnAt = -1, lit = '';
+let info = 'TRACKS|DUST|SAMPLE|8|LEVEL|PAN|LO CUT|HI CUT|||0|'.split('|'), lit = '';
 function tip(kind, name) { const [pg, t, m] = info; for (const k of [`${t} ${m}:${pg}`, `${t}:${pg}`, pg, `${t} ${m}:*`, `${t}:*`, '*']) { const v = TIPS[k]?.[kind][name]; if (v) return v; } return ''; }
-const cells = {}; [['PRESETS', 6], ['ALGORITHM', 1], ['SELECT', 0], ['KNOB1', 2], ['KNOB2', 3], ['KNOB3', 4], ['KNOB4', 5], ['OCT- OCT+', 'oct'], ['KEYS', 'keys'], ['BUTTONS', 'btn']].forEach(([n, id], i) => {
-  const d = document.createElement('div'); d.className = 'tip'; const [a, b, c] = ['i', 'b', 'span'].map(x => d.appendChild(document.createElement(x))); a.textContent = n; $(i < 7 ? 't1' : 't2').append(d); cells[id] = { d, a, b, c };
-  if (i < 7) { d.onpointerenter = () => knobs[id].g.classList.add('hint'); d.onpointerleave = () => knobs[id].g.classList.remove('hint'); } });
-const put = (id, name, text) => { const c = cells[id]; c.b.textContent = name; c.c.textContent = text; };
+const cells = {}, line = (id, box) => { const d = document.createElement('p'); d.className = 'tip'; const b = d.appendChild(document.createElement('b')), c = d.appendChild(document.createElement('span')); $(box).append(d); return cells[id] = { d, b, c }; };
+for (let i = 2; i < 6; i++) { const { d } = line(i, 't1'); d.onpointerenter = () => knobs[i].g.classList.add('hint'); d.onpointerleave = () => knobs[i].g.classList.remove('hint'); }
+line('one', 't2');                                              // (the one pointed at that is not KNOB 1..4; else the keys)
+let one = 'keys'; const said = {};
+const name = (t, s, max) => { t.textContent = s; t.style.fontSize = Math.min(max, 440 / Math.max(1, s.length)) + 'px'; };
 function tell() {
-  const [pg, t, m, b, , , , , before, after, row, sec] = info, ctl = (id, k) => { let v = tip('c', k); if (v === '-') v = ' | '; let [n, x] = v.split(' | ');
-    if (n === 'PAGE') x = before && after ? `${before} or ${after}.` : before ? `Back to ${before}.` : after ? `On to ${after}.` : 'This button has one page.'; put(id, n.trim() || '\u00a0', x || ''); };
+  const [pg, t, m, b, , , , , before, after, row, sec] = info, ctl = (id, k) => { let v = tip('c', k); if (v === '-') v = ' | '; let [n, x] = v.split(' | '); n = n.trim();
+    if (n === 'PAGE') x = before && after ? `${before} or ${after}.` : before ? `Back to ${before}.` : after ? `On to ${after}.` : 'This button has one page.'; said[id] = [n, x, k]; };
   $('where').textContent = t + ' · ' + (pg[0] === '+' ? pg.slice(1) + ' held' : pg === 'MENU' ? 'MENU · ' + sec : pg === 'SHEET' ? 'SEQ · OCT+ sheet' : (b !== '' && !/^(STEP|CLIP HELD|REC READY|TAKE)$/.test(pg) ? NAMES[b] + ' · ' : '') + pg);
-  ctl(6, 'PRESETS'); ctl(1, 'ALGORITHM'); ctl(0, 'SELECT'); ctl('oct', 'OCT'); ctl('keys', 'KEYS');
-  for (let i = 0; i < 4; i++) { const l = info[4 + i]; put(2 + i, l && l !== '--' ? l : '\u00a0', l && l !== '--' ? tip('k', l).replace('{row}', ROWS[row]) : ''); }
-  button(); if ($('now').classList.contains('on')) now();
+  ctl(6, 'PRESETS'); ctl(1, 'ALGORITHM'); ctl(0, 'SELECT'); ctl(7, 'MASTER'); ctl('oct', 'OCT'); ctl('keys', 'KEYS');
+  for (const e of [6, 1, 0, 7]) name(knobs[e].fn, said[e][0], 33);
+  for (const k of ['oct', 'keys']) name(roles[k], said[k][0] && (k === 'keys' ? 'KEYS: ' : '') + said[k][0], 27);
+  for (let i = 0; i < 4; i++) { const l = info[4 + i], n = l && l !== '--' ? l : '', c = cells[2 + i]; name(knobs[2 + i].fn, n, 33); c.b.textContent = n; c.c.textContent = n && tip('k', l).replace('{row}', ROWS[row]); c.d.hidden = !n; }
+  other();
 }
-function button() { const n = btnAt > 1 ? NAMES[btnAt] : ''; let v = ''; if (n) { const [, t, m] = info; v = TIPS[`${t} ${m}:BUTTONS`]?.c[n] || TIPS[t + ':BUTTONS']?.c[n] || TIPS.BUTTONS.c[n]; }
-  const [tap, held] = v.split(' | '); cells.btn.a.textContent = n ? 'BUTTON' : 'BUTTONS'; put('btn', n || '\u00a0', n ? tap + (held ? ' Held: ' + held : '') : 'Point at a button to read what it opens.'); }
-function light(id) { if (id === lit) return id === '' || now(); cells[lit]?.d.classList.remove('on'); lit = id; cells[id]?.d.classList.add('on'); now(); }
-let nowT; function now() { const c = cells[lit], n = $('now'); n.classList.toggle('on', !!c && lit !== 'keys'); if (c) { n.firstChild.textContent = c.b.textContent; n.lastChild.textContent = c.c.textContent; } clearTimeout(nowT); nowT = setTimeout(() => n.classList.remove('on'), 3500); }   // (a phone: over the page's foot)
+function other() { let n, x;
+  if (one[0] === 'b') { n = NAMES[one.slice(1)]; const [, t, m] = info, v = TIPS[`${t} ${m}:BUTTONS`]?.c[n] || TIPS[t + ':BUTTONS']?.c[n] || TIPS.BUTTONS.c[n], [tap, held] = v.split(' | '); x = tap + (held ? ' Held: ' + held : ''); }
+  else { const [a, b, hw] = said[one]; x = b; n = one === 'keys' || one === 'oct' ? (hw === 'OCT' ? 'OCT- OCT+' : hw) + (a ? ' · ' + a : '') : a || hw; }
+  cells.one.b.textContent = n; cells.one.c.textContent = x || ''; }
+function light(id) { if (id === lit) return; const cell = k => cells[k] || cells.one; if (lit !== '') cell(lit).d.classList.remove('on'); lit = id; one = id === '' || cells[id] ? 'keys' : id; other(); if (id !== '') cell(id).d.classList.add('on'); }
 const point = v => { const g = v.target.closest?.('[data-id],[data-e]'), e = g?.dataset.e, id = g?.dataset.id; if (!g) return v.pointerType !== 'mouse' || fingers.has(v.pointerId) ? 0 : light('');   // (held: the pointer is the drawing's)
  
-  if (e !== undefined) { if (e === '7') { btnAt = -1; button(); light(''); } else light(+e); } else if (+id < 2) light('oct'); else if (+id > 13) light('keys'); else { btnAt = +id; button(); light('btn'); now(); } };
+  light(e !== undefined ? +e : +id < 2 ? 'oct' : +id > 13 ? 'keys' : 'b' + id); };
 for (const n of ['pointerover', 'pointerdown', 'focusin']) dev.addEventListener(n, point); dev.addEventListener('pointerleave', v => v.pointerType === 'mouse' && light('')); tell();
 // ---- what comes back: the screen, the lights, the knobs' values, the flash to keep
 const ctx = $('lcd').getContext('2d'), pic = ctx.createImageData(240, 240), px = new Uint32Array(pic.data.buffer); ctx.fillRect(0, 0, 240, 240);
