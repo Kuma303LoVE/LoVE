@@ -16,7 +16,7 @@ body{margin:0;min-height:100vh;background:#050818;color:var(--ink);font:600 19px
 /* the first view holds it all, whatever the window: what the control pointed at does (the bar), the machine, its screen. --H: their height */
 .w{--H:calc(100vh - 72px);--H:calc(100dvh - 72px);--S:calc(var(--H)*.8);padding:0 14px}
 header{display:flex;align-items:center;gap:0 14px;height:60px;max-width:1900px;margin:0 auto}
-h1{font-size:30px;line-height:1;margin:0;color:#ffcee9;display:flex;align-items:center;gap:8px}h1 img{height:27px}
+h1{font-size:30px;line-height:1;margin:0;display:flex}h1 a{color:#ffcee9;text-decoration:none;display:flex;align-items:center;gap:8px;min-height:38px;border-radius:8px}h1 a:hover{color:#fff}h1 img{height:27px}
 .bar{flex:1;height:46px;display:flex;align-items:center;gap:14px;margin:0;padding:0 14px;border:2px solid rgba(var(--l),.5);border-radius:12px;background:#000;font-size:18px;line-height:1.12;overflow:hidden}
 .bar i{flex:none;font-style:normal;color:rgba(var(--l),.75)}.bar b{color:rgb(var(--l));margin-right:7px}
 .scene{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(0,1fr);gap:0 24px;align-items:center;height:var(--H);margin:0 auto;max-width:calc(var(--H)*1.65 + var(--S) + 24px)}
@@ -51,11 +51,11 @@ text{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;te
 @media(max-aspect-ratio:13/10){.scene{grid-template-columns:minmax(0,1fr);height:auto;gap:12px;max-width:calc((var(--H) - 200px)*1.65)}.big{order:-1;width:clamp(190px,calc(var(--H) - min(62vw,(var(--H) - 200px)) - 12px),100%)}.how{padding-top:22px}}
 /* a phone on its side */
 @media(max-height:480px) and (min-aspect-ratio:13/10){.w{--H:calc(100vh - 46px);--H:calc(100dvh - 46px)}header{height:40px;flex-wrap:nowrap}h1{flex:none;font-size:0}h1 img{height:24px}.bar{order:0;flex:1;height:36px;font-size:14px;line-height:1.05}button,a.b{min-height:34px;font-size:13px;padding:0 8px}.scene{gap:0 14px}.big{padding:5px;border-radius:14px}}
-@media(max-width:560px){.w{padding:0 8px}header{gap:0 7px}h1{font-size:24px;gap:5px}h1 img{height:21px}button,a.b{padding:0 8px}.bar{font-size:15px;padding:0 8px;gap:8px}}
+@media(max-width:560px){.w{padding:0 8px}header{gap:0 7px}h1{font-size:24px}h1 a{gap:5px}h1 img{height:21px}button,a.b{padding:0 8px}.bar{font-size:15px;padding:0 8px;gap:8px}}
 @media(max-width:900px){.how{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><div class="bg"></div><div class="w">
-<header><h1><img alt="" src="__HEART__">LoVE</h1><p class="bar" aria-label="What this control does"><i id="where"></i><span><b id="what"></b><span id="does"></span></span></p>
-<button id="midi">MIDI keyboard</button><button id="reset">Start over</button><a class="b" href="https://kuma303love.github.io/LoVE/">Get it for the FM-1</a></header>
+<header><h1><a href="https://kuma303love.github.io/LoVE/" title="LoVE's home page" aria-label="LoVE's home page"><img alt="" src="__HEART__">LoVE</a></h1><p class="bar" aria-label="What this control does"><i id="where"></i><span><b id="what"></b><span id="does"></span></span></p>
+<button id="midi">MIDI keyboard</button><button id="reset">Start over</button><a class="b" href="https://kuma303love.github.io/LoVE/#install">Get it for the FM-1</a></header>
 <main class="scene"><svg id="dev" viewBox="-14 -14 1868 1126" role="group" aria-label="The FM-1's panel"></svg>
 <div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><button id="go">Start</button></div></main>
 <section class="how">

@@ -16,7 +16,7 @@ b,strong{font-weight:700;color:var(--ink)}
 .dim{color:var(--second)}.ok{color:var(--value)}.bad{color:var(--badt)}.warn{color:var(--rose)}
 /* the top bar */
 #top{display:flex;align-items:center;gap:14px;padding:6px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-#logo{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:700;text-transform:uppercase}#logo img{display:block}#logo .lh{width:30px;height:30px}#logo .lt{height:40px;margin-right:4px;image-rendering:pixelated}
+#logo{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:700;text-transform:uppercase}#logo a{display:flex;align-items:center;gap:6px}#logo img{display:block}#logo .lh{width:30px;height:30px}#logo .lt{height:40px;margin-right:4px;image-rendering:pixelated}
 #tbar{display:flex;gap:4px;align-items:center}#t_rec.on{background:var(--bad)}#t_bpm{cursor:ns-resize;user-select:none}
 #t_trk{background:var(--soft);color:var(--on)}
 #stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
