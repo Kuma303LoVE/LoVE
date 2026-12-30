@@ -117,7 +117,7 @@ static void title(int x0, int cy, float s, int sw)
 }
 /* the start (vis_splash_draw for ms since the start), as the film's end: the heart comes in block by block, the title
  * stretches open under it, in a light of its own that runs out to the sides; a light passes over both, the heart beats with its sparks;
- * under the title what LoVE is, then its version and build */
+ * under the title, the version and the build */
 static uint32_t SPL_MS; static const char *SPL_VER;
 void vis_splash(uint32_t ms, const char *ver) { SPL_MS = ms; SPL_VER = ver; }
 void vis_splash_draw(void)
@@ -133,6 +133,5 @@ void vis_splash_draw(void)
     halo(120, 109, 120, 60, light, (unsigned)(o * 16.0f)); halo(120, 176, 120, 60, light, (unsigned)(o * 16.0f));   /* (from the letters' top and foot: two streaks) */
     heart(120, 52, 4 * p, (int)(sw / (float)p) - 4, in, in / 3u + (unsigned)(10.0f * b), t < 1.0f ? 0u : 12u + (unsigned)(20.0f * b));
     title(120 - LOGO_W, 146, back((t - 0.4f) / 0.45f), (int)(sw * 0.5f) - 70);
-    gfx_text_c(&font_s, 120, 195, "FREE · OPEN SOURCE", gfx_mix(0, gfx_mix(ROSE, WH, 26u), (unsigned)(32.0f * ease((t - 0.8f) / 0.4f))));
-    gfx_text_c(&font_s, 120, 217, SPL_VER, gfx_mix(0, ROSE, (unsigned)(32.0f * ease((t - 0.9f) / 0.4f))));
+    gfx_text_c(&font_s, 120, 206, SPL_VER, gfx_mix(0, ROSE, (unsigned)(32.0f * ease((t - 0.9f) / 0.4f))));
 }
