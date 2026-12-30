@@ -23,6 +23,14 @@ SECTIONS {
     */preset_data.o(.text* .rodata*) */engdesc.o(.text* .rodata*) */project.o(.text* .rodata*) */harmony.o(.text* .rodata*) */harp.o(.text* .rodata*) */riff.o(.text* .rodata*) */strum.o(.text* .rodata*) */starter.o(.text* .rodata*)
     */main.o(.rodata*) */usersnd.o(.text* .rodata*) */xbank.o(.text* .rodata*) */vis.o(.text* .rodata*) */slice_scan.o(.text* .rodata*) */love_pads.o(.rodata*)
     */sound.o(.xtext*)                                              /* (first of the code: it calls the slot's start, 2 MB away) */
+    /* PULSE's settings: what the LXR engine does with a hit's values (its CC table, its parameters, its modulation
+     * targets), 9 KB of the slot given back to the engines. Run when a sound is struck or a kit loaded, only while the
+     * window is on (engine/drum.c lxr_start), never by the samples: llxr_render reaches none of it */
+    */lxr_love_lxr.o(.text.llxr_play)
+    */lxr_tack_lxr_core.o(.text* .rodata*) */lxr_Src_Soundengine_MIDI_MidiParser.o(.text* .rodata*)
+    */lxr_Src_Soundengine_MIDI_ParameterArray.o(.text* .rodata*) */lxr_Src_Soundengine_MIDI_MidiVoiceControl.o(.text* .rodata*)
+    */lxr_Src_Soundengine_DSPAudio_modulationNode.o(.text* .rodata*) */lxr_Src_Parameters.o(.text* .rodata*)
+    */lxr_Src_menu_Cc2Text.o(.text* .rodata*) */lxr_Src_Preset_initKit.o(.text* .rodata*)
     *(.xtext*)
     /* the LXR's parameter table, built once at its start (llxr_init, only while the window is on): its room in
      * the RAM goes to the voices' code */
@@ -33,7 +41,9 @@ SECTIONS {
     . = ALIGN(4);
   } > xip
   .entry : { KEEP(*(.entry)) } > slot
-  .text : { *(.text*) *(.rodata*) . = ALIGN(4); } > slot
+  /* (the LXR's samples first: nothing in the window calls them but the code above, while the end of the window is only
+   * within a call's reach of what comes later here) */
+  .text : { */lxr_*.o(.text* .rodata*) *(.text*) *(.rodata*) . = ALIGN(4); } > slot
   .data : { *(.data*) *(.sdata*) . = ALIGN(4); } > slot
   __image_end = .;
   __text_end = ADDR(.data);                                      /* (the code's end: BOOT_DIAG compares up to it) */

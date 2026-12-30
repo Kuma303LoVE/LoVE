@@ -23,6 +23,7 @@ ALLOWED |= {(a, "harp_next") for a in ("render_block", "harp_step")}   # (OMNI's
 ALLOWED |= {(a, "riff_next") for a in ("render_block", "riff_step")}   # (ACID's RIFF, the same way)
 ALLOWED |= {(a, b) for a in ("render_block", "harp_step", "harp_sound", "sq_on") for b in ("harp_link", "halo_slid")}   # (a slide: with the window off the note is struck)
 ALLOWED |= {(a, "env_adsr") for a in ("env_make", "fm6_make", "fm6_block", "fm6_start")}   # (HALO's ADSR worked out: engine/fm6.c, while gb_flash_ok)
+ALLOWED |= {(a, "llxr_play") for a in ("lxr_start", "drum_start")}   # (a hit's values given to the LXR engine: lxr_start returns first when gb_flash_ok is 0)
 NOT_ROOTS = set(LXR_CALLS)                    # (their names end as the engines' parts do: not called through the table)
 GUARDED = {"kit_cached"}                      # (reads the window's tables only while gb_flash_ok says it is on)
 WIN_LO, WIN_HI = 0x02000000, 0x02080000
