@@ -2,7 +2,7 @@
 # A sound as DUST keeps it (engine/sample.h): each sample goes on by itself from the two before it, along one of 16 curves, and 4 bits say how far from there it
 # is. write(x): the bytes; read(b, n): the samples back, as the FM-1 reads them; size(n): what n samples take; most(b): the other way.
 # For each 32 samples: the curves ranked by the largest step they would leave, the best four tried with the steps round the right one, the least error kept (the
-# same search in web/src/files.js and tests/curves.h; every curve and step tried: 0.1 dB better, 13 times longer).
+# same search in web/src/files.js and app/curves.h; every curve and step tried: 0.1 dB better, 13 times longer).
 import struct, sys
 
 GROUP = 140                                     # 256 samples: the two before them, 8 x (curve, step), 128 bytes of codes
@@ -57,7 +57,7 @@ def read(b, n):
         y2 = y1; y1 = y; out.append(y)
     return out
 
-if __name__ == '__main__':                      # the same sound as tests/sound_test.c format_test and tests/editor_e2e.js: the same bytes (tests/curves.h CURVES_SAME)
+if __name__ == '__main__':                      # the same sound as tests/sound_test.c format_test and tests/editor_e2e.js: the same bytes (app/curves.h CURVES_SAME)
     r = 1; x = []; h = 2166136261
     for i in range(5000):
         a = 28000 - 5 * i; t = i * i // 7 & 1023; r = (r * 1664525 + 1013904223) & 0xFFFFFFFF

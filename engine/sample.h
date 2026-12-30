@@ -9,7 +9,7 @@
  *    4  a byte for each 32 samples: its curve (bits 4..7), its step, a power of two (bits 0..3)
  *   12  4 bits a sample, the low ones first: how many steps away, -8..7
  * (the last group: as many of these as it takes, by fours of bytes). A zone's data starts on a multiple of 4. No sample leaves 16 bits, whoever writes them
- * sees to it: web/src/files.js, tools/curves.py, tests/curves.h. */
+ * sees to it: web/src/files.js, tools/curves.py, app/curves.h. */
 #pragma once
 #include <stdint.h>
 #include "engine.h"

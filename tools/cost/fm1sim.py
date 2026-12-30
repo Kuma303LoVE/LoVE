@@ -184,6 +184,8 @@ def one(at, b, t):                                       # an instruction: (its 
     SH = {"<<": "SHL", ">>": "SHR", ">>>": "SAR"}
     m = re.match(R + r" = (\S+) (<<|>>>|>>) (\S+)$", t) or re.match(R + r" ()(<<|>>>|>>)= (\S+)$", t)
     if m: return "int", f"{val(m[1])} = {SH[m[3]]}({val(m[2] or m[1])}, {val(m[4])});"
+    m = re.match(R + r" = (\S+) \+ (\S+) \+ c$", t)              # (a sum of 64 bits: its top word, the carry of the addition before)
+    if m: return "int", f"{val(m[1])} = {val(m[2])} + {val(m[3])} + CARRY;"
     m = re.match(R + r" = (\S+) (\+|\||&|\^|\*|-) (\S+)$", t) or re.match(R + r" ()(\+|\||&|\^|\*|-)= (\S+)$", t)
     if m: return "mul" if m[3] == "*" else "int", f"{val(m[1])} = {val(m[2] or m[1])} {m[3]} {val(m[4])};"
     m = re.match(R + r" = (\S+)$", t)
@@ -198,7 +200,7 @@ labels = {tgt(a, b, t) for a, b, t in ins if "goto " in t and "<" in t} | {x for
 body, runs, cur, bad = {}, [], None, 0                    # runs: (function, {kind: how many}, text), counted when run
 def begin(k): runs.append([cur, {}, k]); return f"N({len(runs) - 1});"
 block = other = 0                                         # (a condition's instructions left, then its else's: bits 6-7, 4-5 of its last byte)
-for a, b, t in ins:
+for (a, b, t), after in zip(ins, ins[1:] + [(0, b'', '')]):
     if a in funcs: cur = a; body[cur] = [begin(a)]
     if cur is None: continue
     B = body[cur]
@@ -210,6 +212,9 @@ for a, b, t in ins:
         count("cond"); block, other = (b[3] >> 6) + 1, b[3] >> 4 & 3; B.append(f"if ({cond(m[2], m[1])}) {{ {begin(a)}   /* {t} */"); continue
     try: k, c = one(a, b, t)
     except ValueError as e: k, c = "bad", f"BAD(0x{a:x}u);"; bad += 1; print(f"{a:x} in {funcs[cur]}: {t}", file=sys.stderr)
+    m = re.match(R + r" \+= (\S+)$", t) if after[2].endswith(" + c") else None
+    if m: c = f"{{ uint32_t y = {val(m[2])}; {m[1]} += y; CARRY = {m[1]} < y; }}"
+    elif after[2].endswith(" + c"): k, c = "bad", f"BAD(0x{a:x}u);"; bad += 1; print(f"{a:x} in {funcs[cur]}: {t} (its carry)", file=sys.stderr)
     m = re.match(r"(push|pop|ret)(\d+)$", k)
     if m:
         count("store" if m[1] == "push" else "load", int(m[2]))
@@ -226,7 +231,7 @@ HDR = r'''/* made by tools/cost/fm1sim.py */
 #include <stdlib.h>
 #include <stdio.h>
 #pragma GCC diagnostic ignored "-Wunused-label"
-extern uint32_t r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, SP; extern uint8_t M[]; extern uint64_t CY, TK, C[];
+extern uint32_t r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, SP, CARRY; extern uint8_t M[]; extern uint64_t CY, TK, C[];
 extern const uint16_t W[];
 #define N(k) (C[k]++, CY += W[k])
 #define T (TK++, CY += 5)
@@ -264,7 +269,7 @@ for k in range(parts):
             o.write("    " + hook[funcs[a]] + "\n" if funcs[a] in hook else "    " + "\n    ".join(body[a]) + "\n")
             o.write("}\n")
         if not k:
-            o.write("uint32_t r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, SP; uint8_t M[MSIZE + 64]; uint64_t CY, TK, C[%d];\n" % len(runs))
+            o.write("uint32_t r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, SP, CARRY; uint8_t M[MSIZE + 64]; uint64_t CY, TK, C[%d];\n" % len(runs))
             o.write("const uint16_t W[] = { " + ", ".join(str(sum(COST[x] * n for x, n in c.items())) for _, c, _ in runs) + " };\n")
             o.write("void CALL(uint32_t a)\n{\n    switch (a) {\n" + "".join(f"    case 0x{a:x}u: F{a:x}(); return;\n" for a in fl) + "    }\n    fprintf(stderr, \"fm1sim: a call to %x\\n\", a); abort();\n}\n")
             o.write("const struct { const char *n; uint32_t a; } FN[] = { " + ", ".join(f'{{ "{funcs[a]}", {a} }}' for a in fl) + ", { 0, 0 } };\n")

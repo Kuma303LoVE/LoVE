@@ -130,6 +130,7 @@ void twin_flash_op(int kind, uint32_t a, uint32_t n)
     if (a >= pool_room[0][0] && a < pool_room[0][1]) ok = 0;
     if (a >= pool_room[1][0] && a < pool_room[1][1]) ok = 0;
     if ((ed_sm.on || ed_sm.phase) && a >= ed_sm.at && a < ed_sm.at + ed_sm.size) ok = 1;
+    if (st_place && !tw_audio_on && a >= st_place && a < st_place + POOL_SLOT_MAX) ok = 1;   /* (the start: the sounds DUST comes with) */
     if (ed_bk.phase && a >= ed_bk.at && a < ed_bk.at + 2u * POOL_SECT) ok = 1;
     if (!ok && tw_stray++ < 5) printf("[%8.3f] !! TWIN: %s out of its place, flash 0x%05X\n", tw_s(), kind == 1 ? "an erase" : "a write", a);
 }
@@ -901,6 +902,59 @@ static void sc_dustmodes(void)
     { int w = preset_named("WARM PAD");                     /* a hidden factory sample: never its name, never a favourite */
       EXPECT(!strcmp(snd_name(w), snd_name(SM_BASE)) && !fav_ok(w), "WARM PAD: its name shown (%s) or a favourite", snd_name(w)); }
     tap(B_HOME); wait_ms(200);
+}
+/* the sounds DUST comes with (app/starter.h): in the first free slots at the first start, played, erased for good; what is yours left as it was */
+static int starter_slot(const char *name) { char b[10]; for (int k = 0; k < SMP_NUSR; k++) if (smp_user_nz(k) && !strcmp(smp_user_name(k, b), name)) return k; return -1; }
+static void tw_pool_put(const pool_dir *d) { uint8_t b[POOL_DIR_BYTES]; uint32_t n = pool_write(d, b); memset(tw_flash + POOL_DIR_A, 0xFF, 2 * POOL_SECT); memcpy(tw_flash + POOL_DIR_A, b, n); }
+static void sc_starter(void)                  /* a new FM-1: both there, heard; the kit erased as the editor does it */
+{
+    boot_wait(); printf("[%8.3f]    the sound on\n", tw_s());
+    int f = starter_slot("SHAKU"), c = starter_slot("OBJECT"); gb_patch *q = &S.trk[0].patch; trk = 0;
+    EXPECT(f == 0 && c == 1 && pool.given == STARTER_SET && smp_user_nz(1) == 16, "the flute in slot %d, the kit in %d", f + 1, c + 1);
+    EXPECT(sm_kind(0) == 2 && sm_kind(1) == 0, "their kinds: %d %d", sm_kind(0), sm_kind(1));
+    for (int i = 0; i < 400 && splash_on; i++) wait_ms(10);
+    EXPECT(!msg_live && !msg_forever, "the start's message still there");
+    snd_load(0, SM_BASE); wait_ms(300); keydown(12); double pk = peak_over(500); keyup(12); wait_ms(500);
+    EXPECT(q->engine == ENG_SAMPLE && pk > 0.01, "the flute: not heard (%.4f)", pk); tap(B_EDIT); wait_ms(300); shot("starter-flute");
+    snd_load(0, SM_BASE + 1); wait_ms(300); EXPECT(dust_kit(q) && gb_ev(q, 0) == 2, "the kit not a KIT"); shot("starter-kit");
+    for (int i = 0; i < 16; i++) { int n = smp_zone_of(SMP_USR | 1u << 5 | (uint32_t)i)->lo; snd_note_on(&S, GB_OWNER(OWN_KEY, 0), 0, n, 0.8f); pk = peak_over(250); snd_note_off(&S, GB_OWNER(OWN_KEY, 0), 0, n); wait_ms(200); EXPECT(pk > 0.003, "the kit's sound %d: not heard (%.4f)", i + 1, pk); }
+    uint32_t fr = pool_free(&pool); uint8_t raw[2] = { 4, 1 }, rep[700]; uint32_t rn;
+    EXPECT(tw_ed(ED_SAMPLE, raw, 2, rep, &rn, 3000) == ED_SAMPLE && !smp_user_nz(1) && pool_free(&pool) >= fr + 200u * 1024u, "the kit not erased, or its room not given back (%u, %u)", fr, pool_free(&pool));
+    proj_save_keys(); wait_saved(4000); wait_ms(300);
+}
+static void sc_starter2(void)                 /* the start after: the flute there, the kit not back */
+{
+    boot_wait(); EXPECT(starter_slot("SHAKU") == 0 && starter_slot("OBJECT") < 0 && !pool.size[1] && !st_place, "what was erased came back, or the flute went");
+}
+static pool_dir tw_mine; static uint8_t tw_was[TW_FLASH];
+static void starter_mine(int slots, uint32_t kb)  /* a FM-1 of the beta before: slots of yours, no mark; kb: the second one's place */
+{
+    smp_bank_set(tw_flash + 0x4000 + SMP_BANK_AT); uint32_t len = make_slot(), at = pool_room[0][0]; memset(&tw_mine, 0, sizeof tw_mine); tw_mine.gen = 7;
+    memset(tw_flash + 0xE5000u - 0x5000u - 0x20000u, 0x5A, 0x20000u);     /* (another firmware's leavings in the free room: erased first) */
+    for (int k = 0; k < slots; k++) {
+        uint32_t size = k == 1 ? kb * 1024u : (512u + len + 4095u) & ~4095u;
+        if (at + size > pool_room[0][1]) { at = pool_room[1][0]; }
+        tw_mine.at[k] = at; tw_mine.size[k] = size; memset(tw_flash + at, 0xFF, size); memcpy(tw_flash + at, tw_slot, 512u + len); at += size;
+    }
+    tw_pool_put(&tw_mine);
+}
+static void starter_same(int slots) { for (int k = 0; k < slots; k++) EXPECT(pool.at[k] == tw_mine.at[k] && pool.size[k] == tw_mine.size[k] && smp_user_nz(k) && !memcmp(tw_flash + tw_mine.at[k], tw_was + tw_mine.at[k], tw_mine.size[k]), "slot %d of yours changed", k + 1); }
+static void sc_starterfull(void)              /* yours first: 2 slots there, room for the flute alone */
+{
+    boot_wait(); starter_same(2);
+    EXPECT(starter_slot("SHAKU") == 2 && starter_slot("OBJECT") < 0 && pool.given == STARTER_SET && pool.gen == 8, "the flute in slot %d, the kit in %d", starter_slot("SHAKU") + 1, starter_slot("OBJECT") + 1);
+}
+static void sc_startercut(void)               /* the power cut while they are written: yours whole, and the next start (sc_startercut2) does it all again */
+{
+    while (!st_place) wait_ms(1);
+    double at = (double)(tw_rnd() % 24000) / 10.0; wait_ms(at);
+    printf("[%8.3f]    POWER CUT (%.1f ms after they began; the sound on: %d)\n", tw_s(), at, tw_audio_on); tw_flash_cut(); twin_end(0);
+}
+static void sc_startercut2(void)
+{
+    boot_wait(); int f = starter_slot("SHAKU"), c = starter_slot("OBJECT");
+    EXPECT(f == 1 && c == 2 && pool.given == STARTER_SET && smp_user_nz(0) == 1, "after the cut: the flute in slot %d, the kit in %d", f + 1, c + 1);
+    for (int k = 1; k < 3; k++) { const uint8_t *h = tw_flash + pool.at[k]; EXPECT(crc32_ieee(0, h + 512, ed_r32(h + 16)) == ed_r32(h + 20), "slot %d: not whole", k + 1); }
 }
 static int send_sample(int k, uint32_t len, int chunk)
 {
@@ -4611,7 +4665,8 @@ static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
     { "boot", sc_boot }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
-    { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample }, { "editor", sc_editor },
+    { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample },
+    { "starter", sc_starter }, { "starter2", sc_starter2 }, { "starterfull", sc_starterfull }, { "startercut", sc_startercut }, { "startercut2", sc_startercut2 }, { "editor", sc_editor },
     { "uicost", sc_uicost }, { "monkey", sc_monkey }, { "midi", sc_midi }, { "rescue", sc_rescue }, { "calib", sc_calib }, { "settings", sc_settings }, { "play", sc_play }, { "fx", sc_fx }, { "editor2", sc_editor2 }, { "serve", sc_serve }, { "vis", sc_vis }, { "banksave", sc_banksave }, { "punch", sc_punch }, { "tour", sc_tour }, { "saveproj", sc_saveproj }, { "scenes", sc_scenes }, { "selwalk", sc_selwalk }, { "punchsnd", sc_punchsnd }, { "midiimp", sc_midiimp }, { "arpall", sc_arpall }, { "chordrec", sc_chordrec }, { "songeng", sc_songeng }, { "midi2", sc_midi2 }, { "savecrackle", sc_savecrackle }, { "pagecost", sc_pagecost }, { "punchbig", sc_punchbig }, { "bigproj", sc_bigproj }, { "bigcut", sc_bigcut }, { "crumb", sc_crumb }, { "nan", sc_nan }, { "kept", sc_kept }, { "fxpages", sc_fxpages }, { "halopre", sc_halopre } };
 static void (*tw_sc)(void);
 static void *tw_script(void *arg)
@@ -4663,6 +4718,11 @@ int main(int argc, char **argv)
         FILE *tb = fopen("assets/samples.bin", "rb");
         if (tb) { size_t m = fread(tw_flash + 0x4000 + SMP_BANK_AT, 1, TW_FLASH - 0x4000 - SMP_BANK_AT, tb); fclose(tb); (void)m; }
     }
+    /* the sounds DUST comes with: for their own scenarios; the others' FM-1 had them and erased them */
+    if (!f && tw_sc == sc_starterfull) starter_mine(2, 300);
+    else if (!f && tw_sc == sc_startercut) starter_mine(1, 0);
+    else if (!f && tw_sc != sc_starter) { pool_dir d; memset(&d, 0, sizeof d); d.given = STARTER_SET; tw_pool_put(&d); }
+    memcpy(tw_was, tw_flash, TW_FLASH);
     tw_flash_init();
     garble_all();
     tw_turn = 0; tw_wake = 0;
