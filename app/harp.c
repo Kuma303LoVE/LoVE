@@ -13,7 +13,7 @@ static const uint16_t RHY[HY_N][2] = { { 0xFFFF, 0x1111 }, { 0xDDDD, 0x1111 }, {
     { 0x1249, 0x0041 }, { 0x4A95, 0x0811 }, { 0x55AB, 0x0181 }, { 0x6DB7, 0x0921 }, { 0x005F, 0x0011 }, { 0x0841, 0x0001 } };
 static uint32_t hash(uint32_t x) { x ^= x >> 16; x *= 0x7FEB352Du; x ^= x >> 15; x *= 0x846CA68Bu; return x ^ x >> 16; }
 /* the strings of the run, low to high (ORD: as pressed) */
-static int strings(const uint8_t *om, const int8_t *held, int n, int8_t *L)
+static int strings(int oct, const uint8_t *om, const int8_t *held, int n, int8_t *L)
 {
     int8_t b[HARP_KEYS]; int size = om[OMV_HSIZE], N = 0;
     if (n > HARP_KEYS) n = HARP_KEYS;
@@ -23,7 +23,7 @@ static int strings(const uint8_t *om, const int8_t *held, int n, int8_t *L)
     for (int i = 0; i < n; i++) b[i] = held[i];
     if (om[OMV_HMODE] != AM_ORD) for (int i = 1; i < n; i++) { int8_t x = b[i]; int j = i; while (j > 0 && b[j - 1] > x) { b[j] = b[j - 1]; j--; } b[j] = x; }
     for (int o = 0; N < size; o++) for (int i = 0; i < n && N < size; i++) {
-        int x = b[i] + (n > 1 ? 3 : 1) * o, was = 0;
+        int x = b[i] + (n > 1 ? oct : 1) * o, was = 0;
         for (int j = 0; j < N; j++) was |= L[j] == x;
         if (!was) L[N++] = (int8_t)x;
     }
@@ -46,10 +46,11 @@ static int round_of(int m, int N)
     default: return N;
     }
 }
-void harp_pick(const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint32_t step, uint32_t seed, int *walk, harp_hit *h)
+void harp_pick(const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint32_t step, uint32_t seed, int *walk, harp_hit *h) { harp_pick_in(3, om, held, n, pos, step, seed, walk, h); }
+void harp_pick_in(int oct, const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint32_t step, uint32_t seed, int *walk, harp_hit *h)
 {
-    static const int8_t MV[HV_N] = { 0, 1, 2, 3, -1, -2 };
-    int8_t L[HARP_KEYS]; int N = strings(om, held, n, L), m = om[OMV_HMODE], three = om[OMV_HRATE] == 4 || om[OMV_HRATE] == 6 || om[OMV_HRATE] == 8;
+    const int8_t MV[HV_N] = { 0, 1, 2, (int8_t)oct, -1, -2 };
+    int8_t L[HARP_KEYS]; int N = strings(oct, om, held, n, L), m = om[OMV_HMODE], three = om[OMV_HRATE] == 4 || om[OMV_HRATE] == 6 || om[OMV_HRATE] == 8;
     uint32_t p = three ? pos % 12u : pos & 15u, r = hash(seed + step * 0x9E3779B9u), v = hash(seed ^ (pos + 1u) * 0x85EBCA6Bu);
     h->n = h->twice = h->go = 0; h->vel = 100;
     if (!N || m == AM_OFF || !((RHY[om[OMV_HRHY]][0] >> p) & 1u)) return;
@@ -58,7 +59,7 @@ void harp_pick(const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint3
     h->go = 1;
     switch (m) {
     case AM_REPEAT: x = held[n - 1]; break;
-    case AM_UP8: x = k < N ? L[k] : L[0] + 3 * ((L[N - 1] - L[0]) / 3 + 1); break;
+    case AM_UP8: x = k < N ? L[k] : L[0] + oct * ((L[N - 1] - L[0]) / oct + 1); break;
     case AM_CHORD: x = L[k]; break;
     case HM_CD: x = L[conv(k < N ? k : 2 * N - 2 - k, N)]; break;
     case HM_THIRDS: x = L[N > 2 ? k / 2 + 2 * (k & 1) : k]; break;
@@ -85,7 +86,7 @@ void harp_pick(const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint3
     }
     x += MV[om[OMV_HMOVE]] * (int)(turn & 3u);
     if (om[OMV_HVARY] && !acc && v % 200u < om[OMV_HVARY]) switch ((v >> 12) & 3u) {   /* VARY: one note in two at most, never a stressed one */
-    case 0: x += 3; break;
+    case 0: x += oct; break;
     case 1: x += (v >> 14) & 1u ? 1 : -1; break;
     case 2: h->twice = 1; break;
     default: return;                                          /* (a hole) */
@@ -93,7 +94,7 @@ void harp_pick(const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint3
     int d = om[OMV_HDBL], c = m == AM_CHORD ? (N < 3 ? N : 3) : 1;
     for (i = 0; i < c; i++) h->s[h->n++] = (int8_t)(c > 1 ? x + L[k + i] - L[k] : x);
     if ((d & HD_HARM) && c == 1) h->s[h->n++] = (int8_t)(x + 2);
-    if ((d & HD_OCT) || (d && c > 1)) h->s[h->n++] = (int8_t)(x + 3);
+    if ((d & HD_OCT) || (d && c > 1)) h->s[h->n++] = (int8_t)(x + oct);
     if (c > 1 && h->n == c + 1) for (i = 0; i < c; i++) if (h->s[i] == h->s[c]) { h->n--; break; }
     if (!acc) h->vel = (uint8_t)(100 - om[OMV_HACC] * 65 / 100);
 }

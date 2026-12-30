@@ -59,7 +59,7 @@ static void change(ui_view *u)
     case 30: u->dim ^= 1; break;
     case 31: FLIP(u->om_lit, 32); PICK(u->om_cur, 10); u->om_on ^= 1; break;
     case 32: FLIP(u->chop_lit, 16); break;
-    case 33: FLIP(u->arp_soft, 16); PICK(u->arp_seq[i], 101); break;
+    case 33: FLIP(u->arp_soft, 16); FLIP(u->arp_tie, 16); PICK(u->arp_seq[i], 101); break;
     case 34: PICK(u->drum_cur, 16); PICK(u->nr_cur, 16); PICK(u->nr_play, 64); PICK(u->slc_at, 16); break;
     case 35: PICK(u->ln_prog[t], 101); u->ln_next[t] = rnd(2) ? 255 : (uint8_t)i; break;
     case 36: PICK(u->ld[rnd(8)], 121); break;
@@ -188,7 +188,7 @@ static void page_shots(void)
     v.ev_on = 1; shoot(&v, "adsr"); v.ev_on = 2; shoot(&v, "adsr-own");
     v = base(); v.page = UI_LFO; v.trk = 1; TABS(0, "LFO", "LFO 2", "LFO DEST"); KNOBS("RATE 3.7Hz 72", "WAVE SIN 0", "PHASE 0 0", "FADE 0 0"); for (int w = 0; w < 5; w++) { char n[16]; v.prm[SP_LWAVE] = (uint8_t)(w * 25); snprintf(n, sizeof n, "lfo-%d", w); shoot(&v, n); }
     v.page = UI_FX; TABS(1, "PUNCH", "FX", "DIST", "CHORUS", "DELAY", "REVERB", "TRANCE", "INSERT", "INSERT 2"); KNOBS("DIST 10 10", "CHORUS 40 40", "DELAY 30 30", "REVERB 25 25"); shoot(&v, "sends");
-    v.page = UI_ARP; TABS(0, "ARP", "ARP 2"); KNOBS("MODE UPDN 21", "RATE 1/16 50", "OCT 1 0", "GATE 50 50"); v.arp_n = 16; for (int i = 0; i < 16; i++) v.arp_seq[i] = (uint8_t)(i % 5 == 4 ? 255 : i % 4 * 33); shoot(&v, "arp"); v.arp_soft = 0x5A5A; shoot(&v, "arp-accent"); v.dim = 1; shoot(&v, "arp-off"); v.dim = 0;
+    v.page = UI_ARP; TABS(0, "ARP", "ARP 2"); KNOBS("MODE UPDN 21", "RATE 1/16 50", "OCT 1 0", "GATE 50 50"); v.arp_n = 16; for (int i = 0; i < 16; i++) v.arp_seq[i] = (uint8_t)(i % 5 == 4 ? 255 : i % 4 * 33); shoot(&v, "arp"); v.arp_soft = 0x5A5A; shoot(&v, "arp-accent"); v.dim = 1; shoot(&v, "arp-off"); v.dim = 0; v.arp_tie = 0x0A0A; TABS(2, "RIFF", "RIFF 2", "RIFF 3", "RIFF 4"); KNOBS("ACCENT 30 30", "SLIDE 25 25", "OCT 0 0", "VARY 0 0"); shoot(&v, "riff"); v.arp_tie = 0;
     v.page = UI_SLICER; TABS(6, "PUNCH", "FX", "DIST", "CHORUS", "DELAY", "REVERB", "TRANCE", "INSERT", "INSERT 2"); KNOBS("MODE GATE 50", "PAT 3 18", "RATE 1/16 50", "DEPTH 70 70"); v.slc_pat = 0xB6DB; v.slc_depth = 70; v.slc_at = 5; for (int m = 0; m < 3; m++) { char n[16]; v.slc_mode = (uint8_t)m; snprintf(n, sizeof n, "trance-%d", m); shoot(&v, n); }
     /* DUST's sample, its cuts; the KIT's cells, SEL's chords */
     static uint8_t peak[112]; for (int i = 0; i < 112; i++) peak[i] = (uint8_t)(170 - i % 28 * 6);

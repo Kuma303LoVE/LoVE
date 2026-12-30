@@ -251,6 +251,12 @@ void omni_check(uint8_t *o)
     for (int i = 0; i < OMV_PADS; i++) if (o[i] > OMNI_MAX[i] || (i == SPV_POINT && o[i] < 54) || (i == SPV_XPOINT && o[i] < 24) || (i == OMV_HSIZE && o[i] < 2) || (i == OMV_HGATE && o[i] < 5) || (i == OMV_SSTR && o[i] < 4)) o[i] = OMNI0[i];
     for (int i = 0; i < OMNI_BTN; i++) if (o[OMV_PADS + i] >= 12 * OC_N) o[OMV_PADS + i] = BANK[o[OMV_UBASE]].ch[i];
 }
+uint32_t harm_over(int scale, int root, int n)
+{
+    uint32_t in = 0; int sc = scale ? scale : 2;
+    for (int i = 0; i < SIZE[sc]; i++) in |= 1u << ((STEPS[sc][i] + root - n % 12 + 24) % 12);
+    return in;
+}
 int omni_minor(int scale)
 {
     int m = 0, M = 0;

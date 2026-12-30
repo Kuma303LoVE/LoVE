@@ -73,7 +73,8 @@ run starter2 starter2 $O/starter/flash.bin
 run starterfull starterfull -            # samples of yours there already: not touched
 for s in $SEEDS 31 32 33 34; do run startercut-$s startercut - $s; run startercut2-$s startercut2 $O/startercut-$s/flash.bin $s; done
 # ACID, PULSE
-run acidflt acidflt -                    # the 303's FILTER, DIODE PURE ANALOG, on EDIT, kept, heard
+run acidflt acidflt -                    # ACID's FILTER, the 303's and the other synths', on EDIT, kept, heard
+run acidriff acidriff -                  # RIFF, ACID's arpeggiator: its pages, one voice, slides, accents, HOLD, REC, a save, kept
 run drums285 drums285 -                  # the drums' gestures, the hits lit, HOME held: the menu
 run shape shape -                        # each drum sound's TONE RESO DRIVE PUNCH, kept by the project
 run dmixer dmixer -                      # PULSE's MIX (LEVEL PAN MUTE)

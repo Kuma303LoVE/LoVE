@@ -69,7 +69,7 @@ typedef struct {
     union { ui_note nr[UI_NOTES_MAX]; uint8_t ev[2][112]; };   /* (ev: LoVE, UI_ENV: HALO's envelope as it is heard, 0..184 half px high; the sound's own) */
     uint8_t ev_on, ev_part[3];                     /* UI_ENV: ev holds a curve (2: and it left the sound's own); the columns where D, S, R begin */
     uint8_t dim;                                   /* what the picture shows is off (ARP OFF, GLISS OFF): dim */
-    uint8_t arp_n, arp_seq[16]; uint16_t arp_soft;   /* UI_ARP: the notes it would play, 0..100 high (255: a rest); those not stressed (HARP's ACCENT) */
+    uint8_t arp_n, arp_seq[16]; uint16_t arp_soft, arp_tie;   /* UI_ARP: the notes it would play, 0..100 high (255: a rest); those not stressed (HARP's ACCENT); those that slide into the next (RIFF) */
     uint16_t slc_pat; uint8_t slc_mode, slc_depth, slc_at;   /* UI_SLICER: the pattern (bit i), OFF GATE STUT, 0..100, the step playing */
     const uint8_t *wave; uint8_t wv_ls, wv_le, wv_hit, wcut_n, wcut[17];   /* the sample drawn: 112 peaks 0..180, in half px, its loop (255 none), a break's cuts (columns), the slice played */
     uint8_t chop_n, chop_s; uint16_t chop_lit; const uint8_t *kit_sheet, *kit_vol;   /* the 16 white keys as cells (DUST's KIT; SEL: the chords they play): how many, the sound of the first, those lit; their names, 6 letters at most, every 10 bytes (0: numbers), their volumes */

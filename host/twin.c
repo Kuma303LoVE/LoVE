@@ -1562,9 +1562,9 @@ static void sc_levels(void)
 static void sc_pagesafe(void)
 {
     boot_wait(); wait_ms(3500); select_track(2); wait_ms(60);
-    static const uint8_t P[] = { PG_ARP, PG_ARP2, PG_SEL, PG_PUNCH, PG_LFO };
+    static const uint8_t P[] = { PG_RIFF, PG_RIFF2, PG_RIFF3, PG_RIFF4, PG_SEL, PG_PUNCH, PG_LFO };
     for (unsigned i = 0; i < sizeof P; i++) { tap(B_HOME); go_page(P[i]); wait_ms(60); int was = preset_of[trk]; turn(ENC_PRESETS, 1); wait_ms(100); EXPECT(preset_of[trk] != was, "%s: PRESETS does nothing", PG_NAME[P[i]]); }
-    static const uint8_t U[] = { PG_SEL, PG_ARP, PG_ARP2, PG_ROLL, PG_GRID, PG_SONG, PG_PUNCH, PG_LFO };
+    static const uint8_t U[] = { PG_SEL, PG_RIFF, PG_RIFF4, PG_ROLL, PG_GRID, PG_SONG, PG_PUNCH, PG_LFO };
     int s = 1; while (s < HOME_NSEC - 1 && HOME_PG[s] != PG_REC) s++;
     for (unsigned i = 0; i < sizeof U; i++) {
         tap(B_HOME); select_track(U[i] == PG_ROLL || U[i] == PG_GRID ? 3 : 1); wait_ms(60); go_page(U[i]); wait_ms(60);
@@ -3619,7 +3619,7 @@ static void sc_duck(void)
     printf("[%8.3f]    DUCK on the PAD: depth 0 keeps %.2f of its level after the kick, depth 100 %.2f\n", tw_s(), r0, r1);
     EXPECT(r0 > 0.85 && r1 < 0.8 && r1 < r0 * 0.7, "DUCK's depth not heard: %.2f at 0, %.2f at 100", r0, r1);   /* (the pad moves by itself: compared) */
 }
-/* the 303's filter: DIODE (the default), PURE, ANALOG on an EDIT page of the ACID track, kept */
+/* ACID's filter: DIODE (the default), PURE, ANALOG, then the other synths' on an EDIT page of the ACID track, kept */
 static int knob_named(const char *n) { for (int i = 0; i < 4; i++) if (V.knob[i].label && !strcmp(V.knob[i].label, n)) return i; return -1; }
 static void sc_acidflt(void)
 {
@@ -3631,11 +3631,20 @@ static void sc_acidflt(void)
     for (int i = 0; i < 8 && kn < 0; i++) { turn(ENC_SELECT, 1); wait_ms(200); kn = knob_named("FILTER"); }
     EXPECT(kn >= 0, "ACID: no FILTER on EDIT's pages");
     if (kn < 0) return;
-    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 0 && !strcmp(V.knob[kn].value, "DIODE"), "ACID's FILTER not DIODE at first (%d '%s')", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    EXPECT(gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7) == 0 && !strcmp(V.knob[kn].value, "DIODE"), "ACID's FILTER not DIODE at first (%d '%s')", gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7), V.knob[kn].value);
     turn(ENC_KNOB1 + kn, 1); wait_ms(150);
-    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 1 && !strcmp(V.knob[kn].value, "PURE"), "FILTER +1: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    EXPECT(gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7) == 1 && !strcmp(V.knob[kn].value, "PURE"), "FILTER +1: %d '%s'", gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7), V.knob[kn].value);
     turn(ENC_KNOB1 + kn, 1); wait_ms(150); shot("acid-filter");
-    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 2 && !strcmp(V.knob[kn].value, "ANALOG"), "FILTER +2: %d '%s'", gb_pv(S.trk[2].patch.p, SP_FTYPE), V.knob[kn].value);
+    EXPECT(gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7) == 2 && !strcmp(V.knob[kn].value, "ANALOG"), "FILTER +2: %d '%s'", gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7), V.knob[kn].value);
+    {   /* the others: named, heard, about as loud as the 303's, the end of the list */
+        static const char *const N[] = { "MINI", "MS20", "SEM", "JUNO", "WASP" }; double p0; keydown(white_key[3]); p0 = peak_over(300); keyup(white_key[3]); wait_ms(300);
+        for (int i = 0; i < 5; i++) {
+            turn(ENC_KNOB1 + kn, 1); wait_ms(150); EXPECT(gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7) == 3 + i && !strcmp(V.knob[kn].value, N[i]), "FILTER %s: %d '%s'", N[i], gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7), V.knob[kn].value);
+            if (!i) shot("acid-mini");
+            keydown(white_key[3]); double p1 = peak_over(300); keyup(white_key[3]); wait_ms(300); EXPECT(p1 > p0 * 0.25 && p1 < p0 * 3.5, "%s: %.4f, ANALOG %.4f", N[i], p1, p0);
+        }
+        turn(ENC_KNOB1 + kn, 1); wait_ms(100); EXPECT(gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7) == 7, "past WASP: %d", gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7)); turn(ENC_KNOB1 + kn, -5); wait_ms(100);
+    }
     {   /* SAT, beside it: the squeeze full at first, down to 0 (clean), kept */
         int ks = knob_named("SAT");
         EXPECT(ks >= 0 && gb_pv(S.trk[2].patch.p, SP_A_SAT) == 127 && !strcmp(V.knob[ks].value, "100"), "ACID: no SAT 100 by FILTER (%d %d)", ks, gb_pv(S.trk[2].patch.p, SP_A_SAT));
@@ -3643,7 +3652,7 @@ static void sc_acidflt(void)
         EXPECT(gb_pv(S.trk[2].patch.p, SP_A_SAT) == 0, "SAT not down to 0 (%d)", gb_pv(S.trk[2].patch.p, SP_A_SAT));
     }
     check_project_roundtrip("ACID FILTER");
-    EXPECT(gb_pv(S.trk[2].patch.p, SP_FTYPE) == 2, "ACID's FILTER not kept (%d)", gb_pv(S.trk[2].patch.p, SP_FTYPE));
+    EXPECT(gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7) == 2, "ACID's FILTER not kept (%d)", gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7));
     EXPECT(gb_pv(S.trk[2].patch.p, SP_A_SAT) == 0, "ACID's SAT not kept (%d)", gb_pv(S.trk[2].patch.p, SP_A_SAT));
     keydown(white_key[3]); double pk = peak_over(300); keyup(white_key[3]); wait_ms(300);
     EXPECT(pk > 0.002, "ACID on ANALOG silent (%.4f)", pk);
@@ -4251,7 +4260,7 @@ static void sc_omniharp(void)
     EXPECT(hp_page(PG_HARP3), "HARP 3"); turn(ENC_KNOB1, 1); EXPECT(om[OMV_HHOLD], "HOLD"); shot("harp-3"); EXPECT(hp_page(PG_ARP), "ARP"); shot("harp-arp"); hp_page(PG_HARP);
     /* HOLD: it goes on; a new key replaces it; under another track too */
     tapkey(k); hp_run(400); EXPECT(hp_n >= 2 && H.n == 1, "HOLD: %d", hp_n); tapkey(white_key[6]); EXPECT(H.n == 1 && H.key[0] == 6, "HOLD, another: %d keys", H.n);
-    turn(ENC_ALGORITHM, 1); hp_run(300); EXPECT(hp_n >= 2 && sticky == PG_ARP, "under ACID: %d notes, page %d", hp_n, sticky); turn(ENC_ALGORITHM, -1);
+    turn(ENC_ALGORITHM, 1); hp_run(300); EXPECT(hp_n >= 2 && sticky == PG_RIFF, "under ACID: %d notes, page %d", hp_n, sticky); turn(ENC_ALGORITHM, -1);
     om_set(OMV_HHOLD, 0); EXPECT(!H.n && !om_heard(), "HOLD off: %d", om_heard());
     /* MIDI, the pad ARP */
     trs3(0x9B, 53, 100); hp_run(400); EXPECT(hp_n >= 2 && H.key[0] == 3, "MIDI: %d notes, string %d", hp_n, H.key[0]); trs3(0x8B, 53, 0); wait_ms(40); EXPECT(!om_heard(), "MIDI left on");
@@ -4299,6 +4308,68 @@ static void sc_harphear(void)
 }
 /* its listening tests: a file a bank (OMNI_BANK: that one, 1..20, 22..34 more of dance music, 35..66 the modes, over C): its two progressions played by AUTO,
  * a DX7 sound and a tempo of its style, the white keys over them; 21: with PULSE and ACID (FOLLOW). OMNI_LIST: HALO's sounds, named */
+/* ACID's RIFF: its pages; one key, several; one voice, accents, slides, rests; HOLD, REC, a save, kept; the keys let go, nothing left on.
+ * RIFF_EX=1..12: its listening tests, SND_EX=0..: a factory sound of ACID by the same line (from the first with another synth's filter) */
+static void rf_run(int ms) { hp_n = 0; int was = F.on ? F.snd : -1; uint32_t o = F.off_at; for (int i = 0; i < ms; i++) { wait_ms(1); if (F.on && (F.snd != was || F.off_at != o) && hp_n < 400) { hp_t[hp_n] = Q.playing ? Q.tick : roll_clock; hp_x[hp_n++] = F.snd | (F.nvel == 127) << 8 | F.tie << 9; } was = F.on ? F.snd : -1; o = F.off_at; } }
+static int rf_voices(void) { int n = 0; for (int i = 0; i < GB_NVOICE; i++) n += S.v[i].state == V_ON && S.v[i].track == 2; return n; }
+static void sc_acidriff(void)
+{
+    boot_wait(); new_project(0); wait_ms(1500); select_track(2); wait_ms(200);
+    EXPECT(!pg_shown(PG_ARP) && pg_shown(PG_RIFF), "ACID: ARP, not RIFF"); tap(B_ARP); wait_ms(200); EXPECT(sticky == PG_RIFF, "ARP on ACID: page %d", sticky); shot("riff-off");
+    turn(ENC_KNOB1, 1); EXPECT(arpc[2].mode == AM_UP, "MODE %d", arpc[2].mode); wait_ms(60); shot("riff");
+    /* one key: NOTES over it, the first at once */
+    rf[RF_ACCENT] = rf[RF_SLIDE] = 0; int k = white_key[3]; keydown(k); rf_run(1300); int lo = 127; for (int i = 0; i < hp_n; i++) if ((hp_x[i] & 127) < lo) lo = hp_x[i] & 127;
+    EXPECT(hp_n >= 9, "one key: %d notes", hp_n); for (int i = 0; i < hp_n; i++) { int d = (hp_x[i] & 127) - lo; EXPECT(d == 0 || d == 3 || d == 7 || d == 10 || d == 12, "MIN7: %d", d); }
+    keyup(k); wait_ms(60); EXPECT(!F.on && !rf_voices(), "the key let go: %d", rf_voices());
+    /* several: their own notes */
+    keydown(white_key[0]); keydown(white_key[2]); keydown(white_key[4]); rf_run(900); { uint32_t m = 0; for (int i = 0; i < hp_n; i++) m |= 1u << (hp_x[i] & 127) % 12; int c = __builtin_popcount(m); EXPECT(c == 3, "three keys: %d notes", c); }
+    keyup(white_key[0]); keyup(white_key[2]); keyup(white_key[4]); wait_ms(60); EXPECT(!F.on && !rf_voices(), "three keys let go: %d", rf_voices());
+    /* the 303's line */
+    rf[RF_ACCENT] = 60; rf[RF_SLIDE] = 50; rf[RF_OCT] = 20; arpc[2].prob = 80; F.ready = 0; keydown(k); rf_run(4000); { int a = 0, s = 0; for (int i = 0; i < hp_n; i++) { a += hp_x[i] >> 8 & 1; s += hp_x[i] >> 9 & 1; } EXPECT(a > 3 && a < hp_n && s > 3 && s < hp_n, "%d notes, %d accents, %d slides", hp_n, a, s); }
+    { int most = 0; for (int i = 0; i < 600; i++) { wait_ms(2); int n = rf_voices(); if (n > most) most = n; } EXPECT(most == 1, "%d voices at once", most); } keyup(k); wait_ms(60); EXPECT(!F.on && !rf_voices(), "left on: %d", rf_voices());
+    /* everything its knobs can do sounds, and ends */
+    for (int m = 1; m < HM_N; m++) { if (m == AM_CHORD) continue; arpc[2].mode = (uint8_t)m; rf[RF_NOTES] = (uint8_t)(m % RN_N); rf[RF_RHYTHM] = (uint8_t)(m % HY_N); F.ready = 0; keydown(k); rf_run(900); EXPECT(hp_n >= 2, "%s: %d notes", harp_mode(m), hp_n); keyup(k); wait_ms(40); EXPECT(!F.on && !rf_voices(), "%s left on", harp_mode(m)); }
+    riff_default(&arpc[2], rf); arpc[2].mode = AM_UP; F.ready = 0;
+    static const int P[] = { PG_RIFF2, PG_RIFF3, PG_RIFF4 }; for (int i = 0; i < 3; i++) { char b[16]; EXPECT(hp_page(P[i]), "RIFF %d", i + 2); snprintf(b, sizeof b, "riff-%d", i + 2); if (i == 1) { turn(ENC_KNOB3, 20); wait_ms(1200); } shot(b); }
+    hp_page(PG_RIFF2); turn(ENC_KNOB4, 1); EXPECT(arpc[2].hold, "HOLD"); tapkey(k); rf_run(500); EXPECT(hp_n >= 3 && F.n == 1, "HOLD: %d", hp_n); tapkey(white_key[5]); EXPECT(F.n == 1, "HOLD, another key: %d", F.n);
+    select_track(1); rf_run(400); EXPECT(hp_n >= 2, "under HALO: %d", hp_n); select_track(2); hp_page(PG_RIFF2); turn(ENC_KNOB4, -1); wait_ms(40); EXPECT(!F.n && !rf_voices(), "HOLD off: %d", rf_voices());
+    /* recorded: on the grid, its slides and accents in the clip; played back without it, one voice; PLAY and STOP under it */
+    rf[RF_SLIDE] = 50; arpc[2].hold = 1; rec_mode = 1; tap(B_REC); wait_ms(100); tapkey(k); rf_run(6000); { const seq_pat *q = &Q.t[2].pat[Q.t[2].cur]; int in = 0, sl = 0, ac = 0; for (int i = 0; i < q->n; i++) { in += q->ev[i].tick % SEQ_TPS < 6; sl += (q->ev[i].ratchet & SEQ_SLIDE) != 0; ac += q->ev[i].vel > 120; }
+        EXPECT(q->n >= 10 && in == q->n && sl > 1 && sl < q->n && ac > 0, "REC: %d notes, %d on the grid, %d slides, %d accents", q->n, in, sl, ac); }
+    save_project(1); rf_run(1500); { uint32_t gap = 0; for (int i = 1; i < hp_n; i++) if (hp_t[i] - hp_t[i - 1] > gap) gap = hp_t[i] - hp_t[i - 1]; EXPECT(hp_n > 7 && gap < 3 * SEQ_TPS, "during a save: %d notes, a hole of %u ticks", hp_n, gap); }
+    tap(B_PLAY); rf_run(600); EXPECT(hp_n >= 3, "after STOP: %d", hp_n); arpc[2].hold = 0; riff_stop(); wait_ms(300); EXPECT(!rf_voices(), "stopped: %d", rf_voices());
+    rf[RF_SEED] = 41; rf[RF_LOOP] = 7; rf[RF_NOTES] = RN_BLUES; { uint8_t w[RF_N]; arp_cfg c = arpc[2]; memcpy(w, rf, sizeof w); check_project_roundtrip("RIFF"); EXPECT(!memcmp(w, rf, sizeof w) && !memcmp(&c, &arpc[2], sizeof c), "not kept with the project"); }
+}
+static void sc_riffhear(void)
+{
+    static const struct { const char *nm, *snd; uint8_t bpm, key, a[7], r[RF_N]; } T[] = {   /* MODE RATE SIZE GATE SWING PROB HOLD · RHYTHM NOTES ACCENT SLIDE OCT VARY LOOP MOVE DICE */
+        { "01-UP-MIN7-ACID303", "ACID 303", 128, 0, { AM_UP, 5, 5, 55, 0, 100, 1 }, { 0, RN_MIN7, 30, 25, 0, 0, 11, 0, 0 } },
+        { "02-RANDOM-ACID-LOOP16", "ACID 303", 132, 0, { AM_RND, 5, 6, 55, 0, 90, 1 }, { 0, RN_ACID, 45, 45, 15, 0, 11, 0, 6 } },
+        { "03-PINKY-332-MS20-SCREAM", "MS20 SCREAM", 126, 0, { AM_PINKY, 5, 6, 50, 0, 100, 1 }, { 3, RN_MIN, 40, 20, 0, 0, 0, 0, 0 } },
+        { "04-WALK-PENTA-MINI-BASS", "MINI BASS", 104, 0, { AM_WALK, 5, 8, 70, 30, 85, 1 }, { 0, RN_PENTA, 25, 30, 0, 0, 11, 0, 12 } },
+        { "05-OCTAVES-JUNO-BASS", "JUNO BASS", 122, 0, { AM_UPDN, 5, 3, 45, 0, 100, 1 }, { 0, RN_OCT, 50, 0, 0, 0, 0, 0, 0 } },
+        { "06-BLUES-WASP-STING", "WASP STING", 112, 0, { HM_BROKEN, 5, 7, 55, 40, 85, 1 }, { 0, RN_BLUES, 40, 35, 10, 20, 12, 0, 22 } },
+        { "07-STAIRS-MOVE-SEM-RUBBER", "SEM RUBBER", 118, 0, { HM_STAIRS, 5, 6, 60, 0, 100, 1 }, { 0, RN_MIN7, 30, 25, 0, 0, 0, 1, 0 } },
+        { "08-LOOP7-MINI-PLUCK", "MINI PLUCK", 124, 0, { AM_CONV, 5, 6, 50, 0, 100, 1 }, { 0, RN_MIN7, 35, 30, 10, 0, 6, 0, 3 } },
+        { "09-TRIPLETS-JUNO-ACID", "JUNO ACID", 96, 0, { HM_CD, 6, 7, 55, 0, 90, 1 }, { 0, RN_DOM7, 35, 40, 0, 15, 11, 0, 31 } },
+        { "10-SLIDES-SCREAM303", "SCREAM 303", 134, 0, { AM_RND, 5, 4, 60, 0, 80, 1 }, { 0, RN_ACID, 50, 85, 25, 0, 8, 0, 17 } } };
+    static const int NOTE[4] = { 0, 0, 3, 1 };
+    boot_wait(); new_project(0); wait_ms(1500); select_track(2); wait_ms(200); const char *g = getenv("RIFF_EX"), *z = getenv("SND_EX");
+    if (g) {
+        int e = atoi(g) - 1; if (e < 0 || e >= (int)(sizeof T / sizeof T[0])) return;
+        snd_load(2, preset_named(T[e].snd)); seq_set_bpm(&Q, T[e].bpm); const uint8_t *a = T[e].a; arpc[2] = (arp_cfg){ .mode = a[0], .rate = a[1], .oct = a[2], .gate = a[3], .swing = a[4], .prob = a[5], .hold = a[6] }; memcpy(rf, T[e].r, sizeof rf); F.ready = 0;
+        wait_ms(500); wav_on(T[e].nm); wait_ms(50); for (int i = 0; i < 4; i++) { keydown(NOTE[i]); keyup(NOTE[i]); wait_ms((int)(4 * 60000.0 / T[e].bpm)); } riff_stop(); wait_ms(700); return;
+    }
+    int e = z ? atoi(z) : 0, p = preset_named("MINI BASS") + e; if (p >= gb_npresets) return;
+    char b[40]; snprintf(b, sizeof b, "%02d-%s", e + 1, gb_presets[p].name); for (char *c = b; *c; c++) if (*c == ' ') *c = '-';
+    /* the same line for all: long notes, then a run with accents and slides */
+    static const int8_t L[16] = { 0, 0, 12, 0, 3, 0, 10, 12, 0, 0, 7, 0, 3, 5, 0, 10 }; static const uint8_t AC[16] = { 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1 }, SL[16] = { 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0 };
+    snd_load(2, p); wait_ms(300); wav_on(b); wait_ms(50); int was = -1;
+    for (int i = 0; i < 3; i++) { static const int N[3] = { 36, 39, 31 }; play_on(1, 2, N[i], 0.75f); wait_ms(420); play_off(1, 2, N[i]); wait_ms(60); }
+    for (int i = 0; i < 48; i++) { int n = 33 + L[i % 16], a = AC[i % 16], s = SL[i % 16]; play_on(1, 2, n, a ? 1.0f : 0.7f); if (was >= 0) play_off(1, 2, was); was = -1; wait_ms(s ? 116 : 64); if (s) was = n; else { play_off(1, 2, n); wait_ms(52); } }
+    if (was >= 0) play_off(1, 2, was);
+    wait_ms(700);
+}
 /* OMNI's GLISS: each preset by the keys, strummed, by AUTO, by HALO's clip; the voices there in time, none left on.
  * GLISS_EX=1..16: its listening test, a file, that preset over four chords by AUTO */
 static float gl_far(void) { float f = 0; for (int i = 0; i < GB_NVOICE; i++) { const gb_voice *v = &S.v[i]; if (v->state == V_ON && v->track == 1) f = fmaxf(f, fabsf(v->pitch - v->pitch_tgt)); } return f; }
@@ -4663,7 +4734,7 @@ static const struct { const char *name; void (*fn)(void); } SC[] = {
     { "midimap", sc_midimap }, { "halosound", sc_halosound }, { "kitclip", sc_kitclip }, { "dustslot", sc_dustslot }, { "levels", sc_levels }, { "pagetrk", sc_pagetrk }, { "omnistrum", sc_omnistrum }, { "strumhear", sc_strumhear }, { "pagesafe", sc_pagesafe }, { "asks", sc_asks }, { "values", sc_values },
     { "omni", sc_omni }, { "omnisplit", sc_omnisplit }, { "omniauto", sc_omniauto }, { "omniharp", sc_omniharp }, { "harphear", sc_harphear }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear }, { "omnigliss", sc_omnigliss }, { "recmodes", sc_recmodes }, { "omniglissa", sc_omniglissa }, { "omniglissb", sc_omniglissb },
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
-    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt },
+    { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt }, { "acidriff", sc_acidriff }, { "riffhear", sc_riffhear },
     { "boot", sc_boot }, { "load", sc_load }, { "reboot", sc_reboot }, { "sounds", sc_sounds }, { "ukit", sc_ukit }, { "pages", sc_pages }, { "instpages", sc_instpages }, { "dustmodes", sc_dustmodes }, { "patlen", sc_patlen }, { "dswing", sc_dswing }, { "seqblocks", sc_seqblocks }, { "kitsheet", sc_kitsheet }, { "core2", sc_core2 }, { "follow", sc_follow }, { "pulseplay", sc_pulseplay }, { "charge", sc_charge }, { "dsample", sc_dsample }, { "ukits", sc_ukits }, { "record", sc_record }, { "quantrec", sc_quantrec }, { "groove", sc_groove },
     { "powercut", sc_powercut }, { "aftercut", sc_after_cut }, { "sample", sc_sample },
     { "starter", sc_starter }, { "starter2", sc_starter2 }, { "starterfull", sc_starterfull }, { "startercut", sc_startercut }, { "startercut2", sc_startercut2 }, { "editor", sc_editor },

@@ -20,7 +20,7 @@ SECTIONS {
    * window off (fw/main.c). The image: the stub at 0x120, this at 0x600, then the RAM image (fw/xip.ld) */
   .xtext : {
     */ui.o(.text* .rodata*) */gfx.o(.text* .rodata*) */fonts.o(.text* .rodata*) */presets.o(.text* .rodata*)
-    */preset_data.o(.text* .rodata*) */engdesc.o(.text* .rodata*) */project.o(.text* .rodata*) */harmony.o(.text* .rodata*) */harp.o(.text* .rodata*) */strum.o(.text* .rodata*) */starter.o(.text* .rodata*)
+    */preset_data.o(.text* .rodata*) */engdesc.o(.text* .rodata*) */project.o(.text* .rodata*) */harmony.o(.text* .rodata*) */harp.o(.text* .rodata*) */riff.o(.text* .rodata*) */strum.o(.text* .rodata*) */starter.o(.text* .rodata*)
     */main.o(.rodata*) */usersnd.o(.text* .rodata*) */xbank.o(.text* .rodata*) */vis.o(.text* .rodata*) */slice_scan.o(.text* .rodata*) */love_pads.o(.rodata*)
     */sound.o(.xtext*)                                              /* (first of the code: it calls the slot's start, 2 MB away) */
     *(.xtext*)

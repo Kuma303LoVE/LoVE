@@ -1048,7 +1048,7 @@ static void rec_write(seq_t *s, int i, uint32_t now, int closing)   /* the key h
     int64_t rel = (int64_t)st - (int64_t)k->origin;
     uint32_t local = (uint32_t)(((rel % (int64_t)len) + (int64_t)len) % (int64_t)len);
     uint32_t l = (int32_t)(now - st) > 0 ? now - st : 0; if (l < SEQ_TPS / 8) l = SEQ_TPS / 8; if (l > len - 1) l = len - 1;
-    seq_ev e = { (uint16_t)local, (uint16_t)l, (uint8_t)note, s->held[i].vel, SEQ_ALWAYS, (uint8_t)(s->rec_free ? 1 | SEQ_FREE : 1) };
+    seq_ev e = { (uint16_t)local, (uint16_t)l, (uint8_t)note, s->held[i].vel, SEQ_ALWAYS, (uint8_t)((s->rec_free ? 1 | SEQ_FREE : 1) | (s->rec_slide ? SEQ_SLIDE : 0)) };
     seq_pat *p = &k->pat[k->cur];
     /* the same note played again within half a step of one already there (a loop played over and over):
      * it takes that one's place, as a step holds a note once; the take goes on adding the other notes.

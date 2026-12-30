@@ -432,6 +432,7 @@ static void graph_arp(const ui_view *v, uint16_t c)
         int x = 6 + i * 14 + i / 4 * 4;
         if (v->arp_seq[i] == 255) { rect(x, oy + 85, 8, 1, C_DIM); continue; }
         int y = oy + 80 - v->arp_seq[i] * 60 / 100;
+        if ((v->arp_tie >> i) & 1u) rect(x + 8, y + 2, 6 + (i % 4 == 3) * 4, 2, scale565(c, 3, 5));   /* (a slide: on to the next) */
         rect(x, y, 8, 6, (v->arp_soft >> i) & 1u ? scale565(c, 3, 5) : c);
     }
 }

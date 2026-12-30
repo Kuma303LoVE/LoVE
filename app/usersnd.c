@@ -3,6 +3,7 @@
  * (32), a spare byte, then the places (US_REC bytes each, usersnd.h). */
 #include "usersnd.h"
 #include "presets.h"
+#include "harp.h"
 
 static uint32_t used;
 uint16_t us_fav[US_NFAV] = { 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF };
@@ -83,20 +84,23 @@ void us_take(const gb_sound *snd, int t, const float *own, const char *name, us_
     for (int j = 0; j < GB_NPARAM; j++) s->p[j] = q8(own[j]);
 }
 /* the arpeggio's 4 bytes, each + 1: its MODE's place here, its RATE's, the octaves, the gate over 127 */
-static const uint8_t MODE[15] = { AM_OFF, AM_UP, AM_DN, AM_UPDN, AM_RND, AM_ORD, AM_REPEAT, AM_DNUP, AM_UP8, AM_CONV, AM_DIVG, AM_PINKY, AM_THUMB, AM_WALK, AM_CHORD },
-                     RATE[7] = { 0, 1, 3, 5, 2, 4, 6 };
+static const uint8_t MODE[20] = { AM_OFF, AM_UP, AM_DN, AM_UPDN, AM_RND, AM_ORD, AM_REPEAT, AM_DNUP, AM_UP8, AM_CONV, AM_DIVG, AM_PINKY, AM_THUMB, AM_WALK, AM_CHORD, HM_CD, HM_THIRDS, HM_STAIRS, HM_BROKEN, HM_SHUF },
+                     RATE[7] = { 0, 1, 3, 5, 2, 4, 6 }, RATE_A[9] = { 0, 2, 5, 7, 4, 6, 8, 1, 3 };   /* (ACID's RIFF: HARP_RATE's places, two dotted more; its octaves: SIZE) */
 void us_arp_get(const us_sound *s, arp_cfg *c)
 {
     int m = s->arp[0] - 1, r = s->arp[1] - 1, o = s->arp[2] - 1, g = ((s->arp[3] - 1) * 100 + 63) / 127;
-    c->mode = m > 0 && m < 15 ? MODE[m] : AM_OFF;
+    int a = s->engine == ENG_ACID;
+    c->mode = m > 0 && m < (a ? 20 : 15) ? MODE[m] : AM_OFF; if (a && c->mode == AM_CHORD) c->mode = AM_UP;
     if (c->mode == AM_OFF) return;
-    c->rate = r >= 0 && r < 7 ? RATE[r] : 3; c->oct = (uint8_t)(o < 1 ? 1 : o > 4 ? 4 : o); c->gate = (uint8_t)(g < 5 ? 5 : g > 100 ? 100 : g);
+    if (a) c->rate = r >= 0 && r < 9 ? RATE_A[r] : 5; else c->rate = r >= 0 && r < 7 ? RATE[r] : 3;
+    c->oct = (uint8_t)(o < 1 ? 1 : a ? (o > HARP_KEYS ? HARP_KEYS : o) : o > 4 ? 4 : o); c->gate = (uint8_t)(g < 5 ? 5 : g > 100 ? 100 : g);
 }
 void us_arp_put(us_sound *s, const arp_cfg *c)
 {
     for (int i = 0; i < 4; i++) s->arp[i] = 0;
     if (c->mode == AM_OFF) return;
-    for (int i = 0; i < 15; i++) if (MODE[i] == c->mode) s->arp[0] = (uint8_t)(i + 1);
-    for (int i = 0; i < 7; i++) if (RATE[i] == c->rate) s->arp[1] = (uint8_t)(i + 1);
+    for (int i = 0; i < 20; i++) if (MODE[i] == c->mode) s->arp[0] = (uint8_t)(i + 1);
+    if (s->engine == ENG_ACID) { for (int i = 0; i < 9; i++) if (RATE_A[i] == c->rate) s->arp[1] = (uint8_t)(i + 1); }
+    else for (int i = 0; i < 7; i++) if (RATE[i] == c->rate) s->arp[1] = (uint8_t)(i + 1);
     s->arp[2] = (uint8_t)(c->oct + 1); s->arp[3] = (uint8_t)((c->gate * 127 + 50) / 100 + 1);
 }

@@ -351,7 +351,7 @@ const panText = x => { const p = Math.floor(x * 100 + 0.5) - 50; return p ? (p <
 const filtText = x => { const p = Math.round(Math.abs(x) * 100); return p ? (x < 0 ? 'LP ' : 'HP ') + p : 'OFF'; };              /* -1..1: a one-knob filter */
 /* a value's choices (fw/main.c SP_UI, ACID_UI, FM6_UI, INS_UI; app/engdesc.c): by engine first, then what they all have; null = a number */
 const OFF_ON = ['OFF', 'ON'], SYNCS = ['OFF', '4BAR', '2BAR', '1BAR', '1/2', '1/4', '1/8', '8T', '1/16', '16T', '1/32'];
-const ENG_LISTS = { ACID: { 5: ['SAW', 'REESE', '808', 'SQR'], 27: ['303', 'WIDE'], 30: ['OD', 'DS', 'TURBO', 'METAL'], 34: ['DIODE', 'PURE', 'ANALOG'] },
+const ENG_LISTS = { ACID: { 5: ['SAW', 'REESE', '808', 'SQR'], 27: ['303', 'WIDE'], 30: ['OD', 'DS', 'TURBO', 'METAL'], 34: ['DIODE', 'PURE', 'ANALOG', 'MINI', 'MS20', 'SEM', 'JUNO', 'WASP'] },
   FM6: { 32: ['ON', 'OFF'] }, SAMPLE: { 3: OFF_ON }, SLICE: { 1: ['4', '8', '16', '32', 'AUTO'], 4: ['ONE', 'GATE', 'LOOP'], 5: OFF_ON } };
 const SP_LISTS = { 17: ['SIN', 'TRI', 'SAW', 'SQR', 'S&H'], 24: SYNCS, 25: ['NOTE', 'FREE'], 26: ['BI', 'UNI'], 27: OFF_ON, 28: ['POLY', 'MONO', 'LEG', 'UNI'],
   30: ['RATE', 'TIME'], 31: ['LAST', 'LOW', 'HIGH'], 36: ['OFF', 'SOFT', 'HARD', 'FOLD', 'FUZZ', 'CRUSH', 'PHASR', 'FLANG', 'CHOR'], 41: ['OFF', 'GATE', 'STUT'],

@@ -64,7 +64,7 @@
 <tr><td>83</td><td>NOTE</td><td>NOTE</td><td>NOTE</td></tr>
 <tr><td>84</td><td>·</td><td>ADSR ON / OFF</td><td>·</td></tr>
 <tr><td>85</td><td>DETUNE</td><td>DETUNE</td><td>·</td></tr>
-<tr><td>86</td><td>·</td><td>·</td><td>FILTER (DIODE PURE ANALOG)</td></tr>
+<tr><td>86</td><td>·</td><td>·</td><td>FILTER (DIODE PURE ANALOG MINI MS20 SEM JUNO WASP)</td></tr>
 <tr><td>87</td><td>DIST</td><td>DIST</td><td>DIST</td></tr>
 <tr><td>88</td><td>INSERT TYPE</td><td>INSERT TYPE</td><td>INSERT TYPE</td></tr>
 <tr><td>89</td><td>INSERT KNOB 2</td><td>INSERT KNOB 2</td><td>INSERT KNOB 2</td></tr>

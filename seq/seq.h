@@ -120,6 +120,7 @@ typedef struct seq {
     uint16_t rec_got;                    /* the take has begun (REPLACE on the drums: a bit a sound) */
     uint32_t rec_end[16];                /* REPLACE: up to there what was in the clip goes; ONCE: the take ends there ([0]); the track's ticks */
     struct { uint8_t on, note; uint32_t at; } rec_new[8];   /* notes just written a little ahead of now (QUANT, SWING): heard already, not again on this pass */
+    uint8_t rec_slide;                   /* the note seq_key ends now slides into the next (RIFF) */
     uint8_t rec_free;                    /* what seq_key records now is SEQ_FREE (the arp, a roll) */
     void (*note_on)(struct seq *, int trk, int note, int vel);
     void (*note_off)(struct seq *, int trk, int note);

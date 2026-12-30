@@ -5,7 +5,7 @@
 #include "../engine/lxr/love_lxr.h"
 
 #define PMAGIC 0x4A504247u                      /* "GBPJ" */
-#define PVERSION 46u                              /* one more at each change of these bytes (web/src/projects.js PJ_VER too). A file of another version is refused */
+#define PVERSION 47u                              /* one more at each change of these bytes (web/src/projects.js PJ_VER too). A file of another version is refused */
 #define PRJ_NPAT 16                               /* the patterns a track of a file may have (SEQ_NPAT here) */
 _Static_assert(SEQ_NTRK == GB_NTRACK, "a project's tracks: the sequencer's, the engine's");
 static uint8_t bip(float x) { int v = (int)(x * 100.0f + 100.5f); return (uint8_t)(v < 0 ? 0 : v > 200 ? 200 : v); }   /* -1..1 -> 0..200 */
@@ -211,6 +211,7 @@ static void save_tail(wr *wp, const seq_t *q, const gb_sound *s, const project_e
     for (int i = 0; i < PRJ_NPAT * PRJ_SCN; i++) w8(&w, x && x->scn && i < SEQ_NPAT * PRJ_SCN ? x->scn[i / PRJ_SCN][i % PRJ_SCN] : 0u);   /* each scene's name and colour */
     for (int i = 0; i < SEQ_NTRK * PRJ_NPAT * PRJ_CLN; i++) w8(&w, x && x->cln && i < SEQ_NTRK * SEQ_NPAT * PRJ_CLN ? x->cln[i] : 0u);   /* each clip's name */
     { uint8_t o[OMNI_BYTES]; omni_default(o); for (int i = 0; i < OMNI_BYTES; i++) w8(&w, x && x->omni ? x->omni[i] : o[i]); }   /* HALO's split keyboards */
+    for (int i = 0; i < RF_N; i++) w8(&w, x ? x->riff[i] : 0u);   /* ACID's RIFF */
     *wp = w;
 }
 static __attribute__((noinline)) uint32_t tail_len(const seq_t *q, const gb_sound *s, const project_extra *x)
@@ -419,6 +420,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
     chk.n += PRJ_NPAT * PRJ_SCN;
     chk.n += SEQ_NTRK * PRJ_NPAT * PRJ_CLN;
     chk.n += OMNI_BYTES;
+    chk.n += RF_N;
     if (chk.bad || chk.n > len) return -1;
     if (check_only) return 0;
     /* the real load */
@@ -631,6 +633,7 @@ static int load_body(seq_t *q, gb_sound *s, project_extra *x, rd r, int check_on
         for (int i = 0; i < SEQ_NTRK * PRJ_NPAT * PRJ_CLN; i++) { uint32_t c = r8(&r); if (x && x->cln && i < SEQ_NTRK * SEQ_NPAT * PRJ_CLN) x->cln[i] = (uint8_t)c; }   /* the clips' names */
         for (int i = 0; i < OMNI_BYTES; i++) { uint32_t c = r8(&r); if (x && x->omni) x->omni[i] = (uint8_t)c; }   /* HALO's split keyboards */
         if (x && x->omni) omni_check(x->omni);
+        for (int i = 0; i < RF_N; i++) { uint32_t c = r8(&r); if (x) x->riff[i] = (uint8_t)(c > RIFF_TOP[i] ? RIFF_TOP[i] : c); }
     }
     if (q->hist) q->hist->n_undo = q->hist->n_redo = 0;
     return 0;

@@ -20,6 +20,7 @@ LXR_CALLERS = ("lxr_render", "lxr_block", "lxr_start", "drum_render", "drum_bloc
 LXR_CALLS = ("llxr_render", "llxr_block", "llxr_ready", "llxr_click")   # (llxr_ready: its first call builds the LXR's tables)
 ALLOWED |= {(a, b) for a in LXR_CALLERS for b in LXR_CALLS}
 ALLOWED |= {(a, "harp_next") for a in ("render_block", "harp_step")}   # (OMNI's HARP, its next note worked out ahead while the window is on)
+ALLOWED |= {(a, "riff_next") for a in ("render_block", "riff_step")}   # (ACID's RIFF, the same way)
 ALLOWED |= {(a, "env_adsr") for a in ("env_make", "fm6_make", "fm6_block", "fm6_start")}   # (HALO's ADSR worked out: engine/fm6.c, while gb_flash_ok)
 NOT_ROOTS = set(LXR_CALLS)                    # (their names end as the engines' parts do: not called through the table)
 GUARDED = {"kit_cached"}                      # (reads the window's tables only while gb_flash_ok says it is on)

@@ -7,6 +7,7 @@
 #include "../seq/seq.h"
 #include "psound.h"
 #include "store.h"
+#include "riff.h"
 #define PRJ_HOME 80
 #define PRJ_SCN 7                                    /* a scene's name (6 characters, 0 ends it) and colour (0 none, 1..8) */
 #define PRJ_CLN 6                                    /* a clip's name (6 characters, 0 ends it) */
@@ -35,6 +36,7 @@ typedef struct {
     uint8_t kvol[16];                                /* DUST's KIT, each sound's volume 0..100 */
     uint8_t *cln;                                    /* each clip's name, [SEQ_NTRK][SEQ_NPAT][PRJ_CLN] (0: not kept) */
     uint8_t *omni;                                   /* HALO's split keyboards, OMNI_BYTES (harmony.h; 0: not kept) */
+    uint8_t riff[RF_N];                              /* ACID's RIFF beside its arp (riff.h) */
     uint8_t (*scn)[PRJ_SCN];                         /* each scene's name and colour (SEQ_NPAT; 0: not kept) */
     int8_t *kpit; uint8_t *kdec, *kply;              /* each KIT cell's PITCH, DECAY (127 off), PLAY 1..4, 16 each (0: not kept) */
 } project_extra;
