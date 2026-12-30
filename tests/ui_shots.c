@@ -241,7 +241,7 @@ static void splash_shots(void)
 {
     static const uint16_t ms[7] = { 200, 500, 800, 1200, 1450, 1700, 2500 };
     ui_view v; memset(&v, 0, sizeof v); v.page = UI_SPLASH;
-    for (int i = 0; i < 7; i++) { char n[16]; vis_splash(ms[i], "0.9 B6.5 · BUILD 4F2A"); snprintf(n, sizeof n, "start-%04u", ms[i]); still(&v, n); }
+    for (int i = 0; i < 7; i++) { char n[16]; vis_splash(ms[i], "0.9 B6.6 · BUILD 4F2A"); snprintf(n, sizeof n, "start-%04u", ms[i]); still(&v, n); }
 }
 int main(void)
 {

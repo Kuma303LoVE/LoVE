@@ -1202,7 +1202,7 @@ The FM-1 holds **one project** at a time: each track's 16 patterns with their so
 
 NEW always asks for confirmation. LOAD asks when there are unsaved changes.
 
-**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B6.5 only reads its own projects, not those of 6.4 and earlier. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN: SAVE OVER IT**: only do it again if you want to replace it.
+**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B6.6 does not read those of 6.4 and earlier. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN: SAVE OVER IT**: only do it again if you want to replace it.
 
 Until then, nothing you do is saved by itself. The screen reminds you with **AUTOSAVE OFF: HOLD SAVE TWICE**: hold <kbd>SAVE</kbd> for 1 s, twice, and your new project replaces the old one. The autosave is then back on.
 
@@ -1348,7 +1348,7 @@ The **Generators** tab writes patterns for the four tracks from a genre.
 | **MIDI 2** | **FX CH**, **DR MAP**, **REMOTE**, **LEARN CLEAR** |
 | **SYNC** | **SYNC**, **CLOCK OUT** |
 | **LOAD** | the processor's load, by track and by core |
-| **SYSTEM** | **VERSION** (0.9 B6.5, for example; the start screen shows it with the build number, to give when you report a fault) and **HARDWARE CALIBRATION**, the calibration of the buttons and knobs (to confirm) |
+| **SYSTEM** | **VERSION** (0.9 B6.6, for example; the start screen shows it with the build number, to give when you report a fault) and **HARDWARE CALIBRATION**, the calibration of the buttons and knobs (to confirm) |
 
 **Reading LOAD**: CORE 1 shows the average load and the highest since power-on, for example 71/93%. Past the mark, at 85%, LoVE cuts notes to avoid crackles. If that happens often, play fewer notes at once or remove some effects.
 

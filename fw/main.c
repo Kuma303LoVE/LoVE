@@ -52,7 +52,7 @@
 #include "../hal/fm1/irq.h"
 #include "cputest.h"
 
-#define VERSION "0.9 B6.5"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B6.6"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 #ifndef BUILD
 #define BUILD "TEST"                           /* (fw/build.sh: four letters worked out from the sources: other sources, another build; the same, the same) */
 #endif
