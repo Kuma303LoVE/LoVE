@@ -13,6 +13,7 @@
 
 
 
+#if LXR_MOD   /* (LoVE: shim/fm1_prefix.h) */
 #include "Soundengine/MIDI/ParameterArray.h"
 #include "Soundengine/DSPAudio/DrumVoice.h"
 #include "Soundengine/DSPAudio/CymbalVoice.h"
@@ -740,3 +741,4 @@ void parameterArray_init()
 	//######## End of sound Parameters ########
 	//#########################################
 }
+#endif

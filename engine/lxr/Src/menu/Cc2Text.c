@@ -11,6 +11,7 @@
  * Public License version 3, with the additional permission and terms in
  * NOTICE.md. See LICENSE and NOTICE.md in the root of the repository.
  */ 
+#if LXR_MOD   /* (LoVE: shim/fm1_prefix.h) */
 #include "menu/CcNr2Text.h"
 #include "menu/menu.h"
 
@@ -492,4 +493,4 @@ uint8_t voiceFromModTargValue(uint8_t val)
 		}
 	}
 }
-
+#endif

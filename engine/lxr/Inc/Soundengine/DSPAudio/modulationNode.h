@@ -29,6 +29,7 @@ typedef struct ModulatorStruct
 
 } ModulationNode;
 
+#if LXR_MOD
 //TODO move into corresponding voice
 extern ModulationNode velocityModulators[6];
 
@@ -41,4 +42,10 @@ void modNode_reassignVeloMod();
 void modNode_originalValueChanged(uint16_t idx);
 void modNode_setDestination(ModulationNode* vm, uint16_t dest);
 void modNode_updateValue(ModulationNode* vm, float val);
+#else
+#define modNode_updateValue(m, v) ((void)0)
+#define modNode_resetTargets() ((void)0)
+#define modNode_reassignVeloMod() ((void)0)
+#define modNode_originalValueChanged(p) ((void)0)
+#endif
 #endif /* VELOCITYMODULATION_H_ */

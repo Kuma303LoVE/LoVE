@@ -12,6 +12,7 @@
  */
 
 //-------------------------------------------------------------
+#if LXR_MOD   /* (LoVE: shim/fm1_prefix.h) */
 #include "Soundengine/FxBus.h"
 #include "Soundengine/DSPAudio/lfo.h"
 #include "Soundengine/DSPAudio/random.h"
@@ -288,3 +289,4 @@ void lfo_retrigger(uint8_t voice)
 	if(hatVoice.lfo.retrigger == voice+1) lfo_retriggerOne(&hatVoice.lfo);
 }
 //-------------------------------------------------------------
+#endif

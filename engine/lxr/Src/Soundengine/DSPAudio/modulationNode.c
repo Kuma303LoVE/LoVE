@@ -13,6 +13,7 @@
 
 
 
+#if LXR_MOD   /* (LoVE: shim/fm1_prefix.h) */
 #include "Soundengine/DSPAudio/modulationNode.h"
 #include "Soundengine/DSPAudio/DrumVoice.h"
 #include "Soundengine/DSPAudio/CymbalVoice.h"
@@ -236,4 +237,4 @@ void modNode_updateValue(ModulationNode* vm, float val)
 	}
 #endif
 }
-
+#endif

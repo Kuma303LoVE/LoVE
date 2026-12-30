@@ -34,6 +34,7 @@ uint8_t activeParameters[NUM_PARAMS];
 extern uint8_t parameterOrder[END_OF_SOUND_PARAMETERS];
 
 //-----------------------------------------------------------
+#if LXR_MOD
 // what the sound engine does when the front panel sets a modulation target (CortexParser.c)
 static void setModTarget(uint16_t param, uint8_t modTargetIdx)
 {
@@ -57,6 +58,7 @@ static void setModTarget(uint16_t param, uint8_t modTargetIdx)
 		}
 	}
 }
+#endif
 //-----------------------------------------------------------
 // Tack's one change to the kit data: the PWM waveform subtracts two copies of a saw offset by the pulse width, so
 static bool isOscWave(uint16_t p)
@@ -78,10 +80,12 @@ static uint8_t adjustValue(uint16_t p, uint8_t value)
 	return value;
 }
 //-----------------------------------------------------------
+#if LXR_MOD
 static bool isModTarget(uint16_t p)
 {
 	return (p >= PAR_VEL_DEST_1 && p < PAR_VEL_DEST_1 + 6) || (p >= PAR_TARGET_LFO1 && p < PAR_TARGET_LFO1 + 6);
 }
+#endif
 //-----------------------------------------------------------
 static void sendCC(uint16_t p, uint8_t value)
 {
@@ -102,7 +106,9 @@ static void sendCC(uint16_t p, uint8_t value)
 // every parameter as a CC
 static void sendParam(uint16_t p, uint8_t value)
 {
+#if LXR_MOD
 	if(isModTarget(p) && value < getNumModTargets()) setModTarget(p, value);
+#endif
 	sendCC(p, value);
 }
 //-----------------------------------------------------------
@@ -110,6 +116,7 @@ void lxr_host_kitAsLoaded(const uint8_t* values, uint8_t* out)
 {
 	for(int i = 0; i < END_OF_SOUND_PARAMETERS; i++)
 		out[i] = adjustValue(i, values[i]);
+#if LXR_MOD
 	const uint8_t nmt = getNumModTargets();
 	for(int i = 0; i < 6; i++)
 	{
@@ -117,12 +124,14 @@ void lxr_host_kitAsLoaded(const uint8_t* values, uint8_t* out)
 		if(out[PAR_TARGET_LFO1 + i] >= nmt) out[PAR_TARGET_LFO1 + i] = 0;
 		if(out[PAR_VOICE_LFO1 + i] < 1 || out[PAR_VOICE_LFO1 + i] > 6) out[PAR_VOICE_LFO1 + i] = 1;
 	}
+#endif
 }
 //-----------------------------------------------------------
 void lxr_host_loadKit(const uint8_t* values)
 {
 	lxr_host_kitAsLoaded(values, activeParameters);
 
+#if LXR_MOD
 	// as preset_sendDrumsetParametersImmediate(): mod targets first, then every parameter in parameterOrder
 	for(int i = 0; i < 6; i++)
 	{
@@ -130,6 +139,7 @@ void lxr_host_loadKit(const uint8_t* values)
 		setModTarget(PAR_TARGET_LFO1 + i, activeParameters[PAR_TARGET_LFO1 + i]);
 	}
 
+#endif
 	// three of a kit's bytes are MIDI's NRPN controllers and no sound's: sent in a row they would be a message
 	for(uint32_t i = 0; i < END_OF_SOUND_PARAMETERS; i++)
 	{
@@ -172,6 +182,7 @@ void lxr_host_init(void)
 {
 	// the parts of soundengine_init() that don't touch the codec or sequencer
 	mixer_init();
+#if LXR_MOD
 	parameterArray_init();
 
 	// "no modulation target" is a NULL ptr. On the STM32 that reads harmless flash at address 0,
@@ -182,6 +193,7 @@ void lxr_host_init(void)
 
 	for(int i = 0; i < 6; i++)
 		modNode_init(&velocityModulators[i]);
+#endif
 
 	initDrumVoice();
 	Snare_init();

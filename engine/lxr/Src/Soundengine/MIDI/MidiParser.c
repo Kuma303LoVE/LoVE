@@ -34,7 +34,9 @@
 
 static uint16_t midiParser_activeNrpnNumber = 0;
 
+#if LXR_MOD
 uint8_t midiParser_originalCcValues[0xff];
+#endif
 
 // this will be set to some value if we are ignoring all mtc messages until the next 0 message
 static uint8_t midiParser_mtcIgnore=1;
@@ -144,6 +146,9 @@ static void midiParser_nrpnHandler(uint16_t value)
 /** handle all incoming CCs and invoke action*/
 void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFloatModulator, float v)
 {
+#if !LXR_MOD
+	if(isFloatModulator) return;		/* (only a modulator sends a float) */
+#endif
 
 	struct
 	{
@@ -166,9 +171,11 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 	{
 
 		const uint16_t paramNr = msg.data1-1;
+#if LXR_MOD
 		if(updateOriginalValue && !isFloatModulator) {
 			midiParser_originalCcValues[msg.data1] = value.itg;
 		}
+#endif
 
 		switch(msg.data1)
 		{
@@ -855,6 +862,7 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 				setDistortionShape(&hatVoice.distortion,value.flt);
 				break;
 
+#if LXR_MOD
 			case FREQ_LFO1:
 			case FREQ_LFO2:
 			case FREQ_LFO3:
@@ -885,6 +893,7 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 				hatVoice.lfo.modTarget.amount = value.flt;
 				break;
 
+#endif
 			case VOICE_DECIMATION1:
 			case VOICE_DECIMATION2:
 			case VOICE_DECIMATION3:
@@ -908,9 +917,11 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 	{
 		const uint16_t paramNr = msg.data1 + 1 + 127;
 
+#if LXR_MOD
 		if(updateOriginalValue && !isFloatModulator) {
 			midiParser_originalCcValues[paramNr] = value.itg;
 		}
+#endif
 		switch(msg.data1)
 		{
 
@@ -1149,6 +1160,7 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 				hatVoice.volumeMod = value.itg != 0;
 				break;
 
+#if LXR_MOD
 			case CC2_VELO_MOD_AMT_1:
 			case CC2_VELO_MOD_AMT_2:
 			case CC2_VELO_MOD_AMT_3:
@@ -1305,6 +1317,7 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 				hatVoice.lfo.phaseOffset = value.flt * 0xffffffff;
 				break;
 
+#endif
 			case CC2_AUDIO_OUT1:
 			case CC2_AUDIO_OUT2:
 			case CC2_AUDIO_OUT3:
@@ -1328,6 +1341,7 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 				break;
 				*/
 
+#if LXR_MOD
 			case CC2_MUTE_1:
 			case CC2_MUTE_2:
 			case CC2_MUTE_3:
@@ -1349,6 +1363,7 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 			}
 				break;
 
+#endif
 			case CC2_PWM_1:
 			case CC2_PWM_2:
 			case CC2_PWM_3:
@@ -1364,6 +1379,7 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 				hatVoice.pwm = value.flt;
 				break;
 
+#if LXR_MOD
 			case CC2_FX_TYPE:
 #if 1
 				if( fxBus.fxType != value.itg) FxBus_prepareFxChange(value.itg);
@@ -1426,6 +1442,7 @@ void midiParser_ccHandler(MidiMsg msg, uint8_t updateOriginalValue, uint8_t isFl
 				Delay_setMode(&fxBus.delay, value.itg);
 			break;
 
+#endif
 			default:
 				break;
 		}
