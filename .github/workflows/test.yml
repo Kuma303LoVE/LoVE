@@ -9,3 +9,8 @@ jobs:
         run: python3 tools/leakcheck.py
       - name: The PC tests (sound, sequencer, saves, import, MIDI, screens)
         run: make test
+      - name: The page that plays LoVE (web/play.tmpl.html), its texts held against every page of the screen
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq clang-18 lld-18
+          CLANG=clang-18 WASM_LD=wasm-ld-18 python3 tools/mkplay.py build/love.wasm build/play.html --slots assets/play
+          node tests/play_tips_test.js build/love.wasm build/play.html

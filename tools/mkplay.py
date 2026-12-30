@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # LoVE in a web page: the firmware's own sources compiled to WebAssembly (host/web.c), nothing of the firmware changed.
-#   python3 tools/mkplay.py OUT.wasm        (clang and wasm-ld, 18 or later)
+#   python3 tools/mkplay.py OUT.wasm [OUT.html --slots assets/play]        (clang and wasm-ld, 18 or later)
 import glob, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -36,7 +36,7 @@ bad = [e for _, e in res if e]
 if bad: sys.exit('\n'.join(bad))
 subprocess.run([LD, '--no-entry', '--fatal-warnings', '--gc-sections', '--strip-all', '-z', 'stack-size=262144', '-o', sys.argv[1]] + [o for o, _ in res], check=True)
 print('%s: %d bytes' % (sys.argv[1], os.path.getsize(sys.argv[1])))
-# the page: mkplay.py OUT.wasm OUT.html [--slots FOLDER --credits TEXT] (FOLDER: DUST's samples, files 0, 1, 2.. as the editor makes them)
+# the page: mkplay.py OUT.wasm OUT.html [--slots FOLDER] (DUST's samples: files 0, 1, 2.. as the editor makes them, and CREDITS.txt, shown at the page's foot)
 if len(sys.argv) > 2 and not sys.argv[2].startswith('-'):
     import base64, gzip, struct, zlib
     sys.path.insert(0, 'tools'); import mkeditor
@@ -44,7 +44,7 @@ if len(sys.argv) > 2 and not sys.argv[2].startswith('-'):
     seg = [(0x4000 + 0x55000, open('assets/samples-none.bin', 'rb').read())]      # (SMP_BANK_AT where HOST is defined: fw/main.c)
     if opt('--slots'):
         at, d = 0x7D000, struct.pack('<IIHH4x', 0x4C50564C, 1, 1, 24)               # the pool and its directory: app/pool.h
-        names = sorted(os.listdir(opt('--slots')), key=int)
+        names = sorted((n for n in os.listdir(opt('--slots')) if n.isdigit()), key=int)
         for n in names:
             b = open(os.path.join(opt('--slots'), n), 'rb').read(); size = (len(b) + 4095) & ~4095
             seg.append((at, b)); d += struct.pack('<II', at, size); at += size
@@ -61,5 +61,5 @@ if len(sys.argv) > 2 and not sys.argv[2].startswith('-'):
     z = lambda b: base64.b64encode(gzip.compress(b, 9, mtime=0)).decode()
     t = open('web/play.tmpl.html', encoding='utf-8').read().replace('/*FONTS*/\n', mkeditor.fonts())
     for k, v in {'HEART': 'data:image/png;base64,' + base64.b64encode(open('web/love-heart.png', 'rb').read()).decode(), 'VERSION': re.search(r'^#define VERSION "([^"]*)"', s, re.M).group(1),
-                 'TIPS': __import__('json').dumps(tips, ensure_ascii=False).replace('<', '\\u003c'), 'CREDITS': opt('--credits') and ' ' + opt('--credits'), 'WASM': z(open(sys.argv[1], 'rb').read()), 'SEED': z(b''.join(struct.pack('<II', a, len(b)) + b for a, b in seg))}.items(): t = t.replace('__%s__' % k, v)
+                 'TIPS': __import__('json').dumps(tips, ensure_ascii=False).replace('<', '\\u003c'), 'CREDITS': opt('--slots') and ' ' + open(os.path.join(opt('--slots'), 'CREDITS.txt'), encoding='utf-8').read().strip(), 'WASM': z(open(sys.argv[1], 'rb').read()), 'SEED': z(b''.join(struct.pack('<II', a, len(b)) + b for a, b in seg))}.items(): t = t.replace('__%s__' % k, v)
     open(sys.argv[2], 'w', encoding='utf-8').write(t); print('%s: %d bytes' % (sys.argv[2], len(t)))

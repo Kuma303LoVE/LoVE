@@ -26,7 +26,7 @@ jobs:
       - name: Tools
         run: |
           pip install numpy pillow markdown
-          sudo apt-get update -q && sudo apt-get install -yq poppler-utils
+          sudo apt-get update -q && sudo apt-get install -yq poppler-utils clang-18 lld-18
           npm install --no-save playwright && npx playwright install --with-deps chromium
       - name: The pi32v2 LLVM toolchain (pi32v2-23.1.5-2)
         run: |
@@ -55,7 +55,9 @@ jobs:
       - name: The manual, the sheets, the site
         run: |
           python3 docs/manual/build.py && python3 docs/manual/midi.py && python3 docs/manual/sheets.py --pdf
-          python3 tools/mksite.py site-out --manual build/manual/LoVE-manual-EN-*.pdf --video media/LoVE-demo.mp4
+          CLANG=clang-18 WASM_LD=wasm-ld-18 python3 tools/mkplay.py build/love.wasm build/play.html --slots assets/play
+          node tests/play_tips_test.js build/love.wasm build/play.html
+          python3 tools/mksite.py site-out --manual build/manual/LoVE-manual-EN-*.pdf --video media/LoVE-demo.mp4 --play build/play.html
           python3 tools/leakcheck.py site-out
       - name: The release's files
         env:
