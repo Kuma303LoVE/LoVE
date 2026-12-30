@@ -164,7 +164,7 @@ static const uint8_t PAD_MODEL[16] = { 0, 0, 1, 2, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3,
     P(LFO, "LFO") P(LFO2, "LFO 2") P(LFODEST, "LFO DEST") P(DFILT, "FILTER")            /* LFO (FILTER: PULSE) */ \
     P(SEL, "SEL") P(SEL2, "SEL 2") P(KIT, "KIT")                                        /* SEL (KIT: PULSE), then HALO's two split keyboards */ \
     P(OMNI, "OMNI") P(OMNI2, "OMNI 2") P(OMNI3, "OMNI 3") P(GLISS, "GLISS") P(STRUM, "STRUM") P(STRUM2, "STRUM 2") P(SPLIT, "SPLIT") P(SPLIT2, "SPLIT 2") \
-    P(HARP, "HARP") P(HARP2, "HARP 2") P(HARP3, "HARP 3") P(RIFF, "RIFF") P(RIFF2, "RIFF 2") P(RIFF3, "RIFF 3") P(RIFF4, "RIFF 4") P(ARP, "ARP") P(ARP2, "ARP 2") P(ROLL, "ROLL")   /* ARP (HARP: OMNI's white keys; RIFF: ACID; ROLL: PULSE) */ \
+    P(HARP, "HARP") P(HARP2, "HARP 2") P(HARP3, "HARP 3") P(HARP4, "HARP 4") P(RIFF, "RIFF") P(RIFF2, "RIFF 2") P(RIFF3, "RIFF 3") P(RIFF4, "RIFF 4") P(ARP, "ARP") P(ARP2, "ARP 2") P(ROLL, "ROLL")   /* ARP (HARP: OMNI's white keys; RIFF: ACID; ROLL: PULSE) */ \
     P(PUNCH, "PUNCH") P(FX, "FX") P(DIST, "DIST") P(CHO, "CHORUS") P(DLY, "DELAY") P(REV, "REVERB") P(SLC, "TRANCE") P(INS, "INSERT") P(INSMIX, "INSERT 2")   /* FX */ \
     P(MIX, "MIX") P(MUTE, "MUTE") P(TEMPO, "TEMPO") P(MASTER, "MASTER") P(DUCK, "DUCK") P(GLUE, "GLUE") P(COLOR, "COLOUR") P(TEX1, "TEXTURE") P(TEX2, "TEXTURE 2")   /* GLO */ \
     P(CLIPS, "CLIPS") P(SONG, "SONG") P(PROJ, "PROJECT") P(USER, "USER") P(SCENES, "SCENES") P(TOOLS, "TOOLS")   /* SAVE */ \
@@ -180,7 +180,7 @@ static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VO
                      GRP_ENV[3] = { PG_HADSR, PG_ENV, PG_ENVDEST }, GRP_DENV[1] = { PG_DAMP },
                      GRP_LFO[3] = { PG_LFO, PG_LFO2, PG_LFODEST }, GRP_DLFO[1] = { PG_DFILT },
                      GRP_SEL[10] = { PG_SEL, PG_SEL2, PG_OMNI, PG_OMNI2, PG_OMNI3, PG_GLISS, PG_STRUM, PG_STRUM2, PG_SPLIT, PG_SPLIT2 }, GRP_DSEL[2] = { PG_KIT, PG_ENV },
-                     GRP_ARP[9] = { PG_HARP, PG_HARP2, PG_HARP3, PG_RIFF, PG_RIFF2, PG_RIFF3, PG_RIFF4, PG_ARP, PG_ARP2 }, GRP_DARP[1] = { PG_ROLL },
+                     GRP_ARP[10] = { PG_HARP, PG_HARP2, PG_HARP3, PG_HARP4, PG_RIFF, PG_RIFF2, PG_RIFF3, PG_RIFF4, PG_ARP, PG_ARP2 }, GRP_DARP[1] = { PG_ROLL },
                      GRP_FX[9] = { PG_PUNCH, PG_FX, PG_DIST, PG_CHO, PG_DLY, PG_REV, PG_SLC, PG_INS, PG_INSMIX },   /* (the sends, then each one's effect in their order) */
                      GRP_GLO[9] = { PG_MIX, PG_MUTE, PG_TEMPO, PG_MASTER, PG_DUCK, PG_GLUE, PG_COLOR, PG_TEX1, PG_TEX2 },
                      GRP_SAVE[6] = { PG_CLIPS, PG_SONG, PG_PROJ, PG_USER, PG_SCENES, PG_TOOLS };
@@ -673,7 +673,7 @@ static struct { uint8_t n, note[16], vel[16], keys, latched; int trk; uint32_t g
 /* OMNI's HARP (app/harp.h): the white keys held, by their string; the note the step at plays, worked out ahead (ready:
  * harp_next, in the flash) so that a save does not stop it; what sounds; seed: this run's chance */
 static uint8_t lo_n;                                          /* the low part's entries (below) */
-static struct { int8_t key[HARP_KEYS]; uint8_t n, keys, latched, vel, nsnd, snd[4], ready, nx, nxt[4], nvel, twice, go, again, avel, bass, rec; uint16_t iv; uint32_t org, grid, at, on_at, off_at, again_at, ch_at, step, seed; int walk, nwalk; } H;
+static struct { int8_t key[HARP_KEYS]; uint8_t n, keys, latched, vel, nsnd, snd[4], ready, nx, nxt[4], nvel, twice, go, again, avel, bass, rec, slide, tie; uint16_t iv; uint32_t org, grid, at, on_at, off_at, again_at, ch_at, step, seed; int walk, nwalk; } H;
 /* ACID's RIFF (app/riff.h; its settings: arpc[2] and rf): the keys held, what sounds (tie: it slides into the next note), the next one
  * worked out ahead as HARP's */
 static uint8_t rf[RF_N];
@@ -817,6 +817,7 @@ static int om_hush(int n)                                             /* the cli
     for (int i = 0; i < p->n; i++) if (p->ev[i].note == n) { int d = (p->ev[i].tick - now + len) % len; if ((d < SEQ_TPS || len - d < SEQ_TPS) && om_ev_chord(p, i)) return 1; }
     return 0;
 }
+static int halo_slid(int n);
 static void sq_on(seq_t *s, int t, int n, int v)
 {
     (void)s;
@@ -832,6 +833,7 @@ static void sq_on(seq_t *s, int t, int n, int v)
     }
     if (t == 2 && om_struck()) om_clip();                                /* (on the chord's own beat already) */
     if (t == 2) { int m = n + om_sh[n % 12]; m = m < 0 || m > 127 ? n : m; if (om_moved[n]) play_off(GB_OWNER(OWN_SEQ, t), t, n + om_moved[n]); om_moved[n] = (int8_t)(m - n); n = m; }   /* (OMNI's BASS: ACID over the chord's root) */
+    if (t == 1 && (v & SEQ_ON_SLID) && flash_xip_on() && halo_slid(n)) return;
     float vel = (v & SEQ_ON_ACC) ? 1.25f : (float)(v & 127) * (1.0f / 127.0f);   /* ACCENT: harder than 127 */
     snd_slide(&S, t, (v & SEQ_ON_SLID) != 0);                             /* after a SLIDE: a glide to it */
     play_on(GB_OWNER(OWN_SEQ, t), t, n, vel);
@@ -1278,7 +1280,7 @@ COLD static int pg_on(int pg, int t)
     if (pg == PG_OMNI) return t == 1 && m != OM_SPLIT;         /* (HALO's two keyboards: one on, the other's pages away) */
     if (pg == PG_SPLIT) return t == 1 && m != OM_OMNI;
     if (pg == PG_SPLIT2) return t == 1 && m == OM_SPLIT;
-    if ((pg > PG_OMNI && pg <= PG_STRUM2) || (pg >= PG_HARP && pg <= PG_HARP3)) return t == 1 && m == OM_OMNI;
+    if ((pg > PG_OMNI && pg <= PG_STRUM2) || (pg >= PG_HARP && pg <= PG_HARP4)) return t == 1 && m == OM_OMNI;
     if (pg >= PG_RIFF && pg <= PG_ARP2) return t == 2 ? pg <= PG_RIFF4 : pg > PG_RIFF4;   /* (ACID's arpeggiator is RIFF) */
     if (pg == PG_USER) return !is_drum(t);                     /* (PULSE's: its KITs) */
     if (pg == PG_HADSR) return en == ENG_FM6;
@@ -2291,7 +2293,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
             sel_pic(v, h);
         } else if (pg >= PG_OMNI && pg <= PG_SPLIT2) {         /* HALO's split keyboards: OMNI its chords, SPLIT its two sides */
             om_view(v, pg);
-        } else if (pg >= PG_HARP && pg <= PG_HARP3) {
+        } else if (pg >= PG_HARP && pg <= PG_HARP4) {
             harp_view(v, pg);
         } else if (pg >= PG_RIFF && pg <= PG_RIFF4) {
             riff_view(v, pg);
@@ -2905,6 +2907,22 @@ static void arp_step(void)                                  /* in the audio bloc
     if ((int32_t)(now - A.grid) >= 0) A.grid += ((now - A.grid) / iv + 1u) * iv;   /* (at once, however far behind: a loop here could run for seconds) */
     A.at = A.grid + ((A.step & 1u) ? iv / 2u * c->swing / 100u : 0u);   /* SWG: the odd notes late */
 }
+/* ---- a slide on HALO: the voice that plays a goes on to b, in so many ticks */
+COLD static int halo_slide(gb_owner o, int a, int b, float ticks)
+{
+    float bl = ticks * 60.0f * GB_SR / ((float)GB_BLOCK * 4.0f * (float)SEQ_TPS * Q.bpm); uint8_t way = (uint8_t)(b | GB_WAY_FULL), f[4], t[4]; gb_slide g[4];
+    for (int i = 0; i < 4; i++) { f[i] = (uint8_t)a; t[i] = (uint8_t)b; g[i] = (gb_slide){ 0, bl, bl, &way, 1 }; }
+    return snd_link(&S, o, 1, f, t, g);
+}
+/* the clip's note n, that a slide of the clip's goes into (never one of OMNI's chords) */
+__attribute__((noinline)) COLD static int halo_slid(int n)
+{
+    const seq_track *k = &Q.t[1]; const seq_pat *p = &k->pat[k->cur]; int len = p->steps * SEQ_TPS, now = (int)((seq_local(&Q, 1, Q.tick) - k->origin) % (uint32_t)len), at = -1, from = -1, best = len;
+    for (int i = 0; i < p->n; i++) { int d = (p->ev[i].tick - now + len) % len; if (p->ev[i].note == n && (d < SEQ_TPS || len - d < SEQ_TPS) && !(om[OMV_MODE] == OM_OMNI && om_ev_chord(p, i))) at = p->ev[i].tick; }
+    if (at < 0) return 0;
+    for (int j = 0; j < p->n; j++) { int d = (at - p->ev[j].tick + len) % len, e = p->ev[j].note - n; e = e < 0 ? -e : e; if ((p->ev[j].ratchet & SEQ_SLIDE) && d && e && d * 64 + e < best * 64) { best = d + 1; from = p->ev[j].note; } }
+    return from >= 0 && halo_slide(GB_OWNER(OWN_SEQ, 1), from, n, SEQ_TPS / 2u);
+}
 /* ---- HARP: OMNI's white keys, run on the grid (app/harp.h) */
 static void harp_quiet(void)                                /* what it plays now, ended */
 {
@@ -2914,10 +2932,13 @@ static void harp_quiet(void)                                /* what it plays now
     }
     H.nsnd = 0; H.rec = 0;
 }
+__attribute__((noinline)) COLD static int harp_link(const uint8_t *x, int n, int vel);
 static void harp_sound(const uint8_t *x, int n, int vel, uint32_t off)
 {
-    harp_quiet();
-    for (int i = 0; i < n; i++) {
+    int on = H.tie && flash_xip_on() && harp_link(x, n, vel);   /* (a slide: the last note's own voice goes on) */
+    H.tie = 0;
+    if (!on) harp_quiet();
+    for (int i = on ? n : 0; i < n; i++) {
         H.snd[i] = x[i];
         play_on(GB_OWNER(OWN_ARP, 1), 1, H.snd[i], (float)vel * (1.0f / 127.0f));
         if (!(x[i] == H.bass && (lo_n || Q.tick - H.ch_at < SEQ_TPS / 2u)) && rec_key(1, x[i], vel, 1, 0, 0)) H.rec |= (uint8_t)(1u << i);   /* (not the chord's own bass, held or just struck: the take has it) */
@@ -2936,7 +2957,7 @@ static void harp_step(void)                                 /* in the audio bloc
     uint32_t iv = H.iv, len = iv * om[OMV_HGATE] / 100u;
     if (H.nx) {
         if (H.twice) { len /= 2u; H.again = H.nx; H.avel = (uint8_t)((H.nvel * 3 + 3) / 4); H.again_at = H.at + iv / 2u; }
-        harp_sound(H.nxt, H.nx, H.nvel, now + len);
+        harp_sound(H.nxt, H.nx, H.nvel, now + (H.slide ? 4u * iv : len)); H.tie = H.slide;   /* (a slide goes on until the next note, over the rests; none came: ended) */
     }
     H.on_at = now;
     if (H.go) { H.step++; H.walk = H.nwalk; }
@@ -2965,15 +2986,15 @@ static void riff_step(void)                                 /* in the audio bloc
 {
     uint32_t now = Q.playing ? Q.tick : roll_clock;
     if (!F.n || arpc[2].mode == AM_OFF) { if (F.on) riff_off(0); F.n = F.again = 0; return; }
-    if (F.on && !F.tie && (int32_t)(now - F.off_at) >= 0) riff_off(0);
+    if (F.on && (int32_t)(now - F.off_at) >= 0) riff_off(0);
     if (F.again && (int32_t)(now - F.again_at) >= 0) { F.again = 0; riff_sound(F.snd, 0, now + F.iv / 4u); }   /* (struck twice: VARY) */
     if (!F.ready && flash_xip_on()) riff_next();
     if (!F.ready || (int32_t)(now - F.at) <= 0) return;       /* (a tick after its place, as HARP: OMNI's chord of that place is there) */
     uint32_t iv = F.iv, len = iv * arpc[2].gate / 100u;
     if (F.nx) {
         F.again = F.twice; F.again_at = F.at + iv / 2u;
-        riff_sound(F.nx, F.slide, now + (F.twice ? len / 2u : len));
-    } else if (F.on && F.tie) riff_off(0);                    /* (a slide goes to a note, not to a rest) */
+        riff_sound(F.nx, F.slide, now + (F.slide ? 4u * iv : F.twice ? len / 2u : len));   /* (a slide goes on until the next note, over the rests; none came: ended) */
+    }
     if (F.first) F.step = 0;
     if (F.go) { F.step++; F.walk = F.nwalk; }
     F.grid = F.org + ((now - F.org) / iv + 1u) * iv;
@@ -3381,9 +3402,25 @@ __attribute__((noinline)) COLD static void harp_next(void)    /* (in the audio b
 {
     harp_hit h; H.nwalk = H.walk; H.iv = HARP_TICKS[om[OMV_HRATE]];
     harp_pick(om, H.key, H.n, (H.grid - H.org) / H.iv, H.step, H.seed, &H.nwalk, &h);
-    H.nx = 0; H.twice = h.twice; H.go = h.go;
+    H.nx = 0; H.twice = h.twice; H.go = h.go; H.slide = h.slide;
     for (int i = 0; i < h.n; i++) { int x = harp_note(h.s[i]), was = 0; for (int j = 0; j < H.nx; j++) was |= H.nxt[j] == x; if (!was) H.nxt[H.nx++] = (uint8_t)x; }
     int v = H.vel * h.vel / 100; H.nvel = (uint8_t)(v < 1 ? 1 : v); H.ready = 1;
+}
+/* a slide (SLIDE, GLIDE): the voices sounding go to the notes x, nothing struck. 0: they cannot (not HALO's DX7 in POLY, another number of notes): struck */
+__attribute__((noinline)) COLD static int harp_link(const uint8_t *x, int n, int vel)
+{
+    gb_owner o = GB_OWNER(OWN_ARP, 1); uint8_t from[4], rec = 0;
+    if (n != H.nsnd) return 0;
+    for (int i = 0; i < n; i++) if (x[i] == H.snd[i] || !halo_slide(o, H.snd[i], x[i], (float)H.iv * (float)om[OMV_HGLIDE] * 0.01f)) { if (!i) return 0; play_off(o, 1, H.snd[i]); play_on(o, 1, x[i], (float)vel * (1.0f / 127.0f)); }
+    memcpy(from, H.snd, 4);
+    for (int i = 0; i < n; i++) {
+        out_note(o, 1, x[i], vel, 1); out_note(o, 1, from[i], 0, 0); H.snd[i] = x[i];
+        Q.rec_free = 1; if ((H.rec >> i) & 1u) { Q.rec_slide = 1; rec_key(1, from[i], 0, 0, 0, 0); Q.rec_slide = 0; }
+        if (rec_key(1, x[i], vel, 1, 0, 0)) rec |= (uint8_t)(1u << i);
+        Q.rec_free = 0;
+    }
+    H.rec = rec;
+    return 1;
 }
 COLD static uint32_t riff_chord(int *bass)                    /* OMNI's chord as it is heard: its pitch classes (0: none), its bass */
 {
@@ -3883,7 +3920,7 @@ COLD static void om_fresh(void)                               /* the mode as it 
     om_cur = 0; om_undo = 0; om_rel = (uint8_t)(omni_ch(om, 0) % 12); om_type = (uint8_t)(omni_ch(om, 0) / 12); low_lastn = 0; om_has = 0; gl.n = 0;
     om_root = (uint8_t)(om_omni() ? (om_tonic() + om_rel) % 12 : harm[1].root);
     om_key[0] = harm[1].root; om_key[1] = harm[1].scale; om_key[2] = (uint8_t)harm[1].transpose;
-    if (sticky >= PG_HARP && sticky <= PG_HARP3 && !om_omni()) sticky = PG_ARP;
+    if (sticky >= PG_HARP && sticky <= PG_HARP4 && !om_omni()) sticky = PG_ARP;
     if (om_page(sticky) && !pg_shown(sticky)) go_page(om[OMV_MODE] == OM_SPLIT ? PG_SPLIT : PG_OMNI);   /* (the other's page: this one's) */
     om_changed();
 }
@@ -4100,19 +4137,20 @@ COLD static void om_view(ui_view *v, int pg)
 COLD static void harp_turn(int pg, int kn, int d, int da)
 {
     int i = OMV_HMODE + 4 * (pg - PG_HARP) + kn, v = om[i];
-    static const uint8_t TOP[12] = { HM_N - 1, HR_N - 1, HARP_KEYS, HY_N - 1, 100, 100, 100, 100, 1, HV_N - 1, HD_N - 1, 1 };
-    int fine = pg == PG_HARP2;
+    static const uint8_t TOP[14] = { HM_N - 1, HR_N - 1, HARP_KEYS, HY_N - 1, 100, 100, 100, 100, 1, HV_N - 1, HD_N - 1, 1, 100, 100 };
+    if (i > OMV_HGLIDE) return;
+    int fine = pg == PG_HARP2 || pg == PG_HARP4;
     om_set(i, clampi(v + (fine ? 2 * da : d), i == OMV_HSIZE ? 2 : i == OMV_HGATE ? 5 : 0, TOP[i - OMV_HMODE]));
 }
 COLD static void harp_view(ui_view *v, int pg)
 {
-    static const char *const LB[12] = { "MODE", "RATE", "SIZE", "RHYTHM", "GATE", "SWING", "ACCENT", "VARY", "HOLD", "MOVE", "DOUBLE", "LOCK" };
+    static const char *const LB[14] = { "MODE", "RATE", "SIZE", "RHYTHM", "GATE", "SWING", "ACCENT", "VARY", "HOLD", "MOVE", "DOUBLE", "LOCK", "SLIDE", "GLIDE" };
     const uint8_t *x = om + OMV_HMODE + 4 * (pg - PG_HARP); const char *const *nm = LB + 4 * (pg - PG_HARP);
     v->page = UI_ARP; v->dim = !om[OMV_HMODE];
     if (pg == PG_HARP) {
         knob(v, 0, nm[0], harp_mode(x[0]), x[0] * 100 / (HM_N - 1), 0); knob(v, 1, nm[1], HARP_RATE[x[1]], x[1] * 100 / (HR_N - 1), 0);
         knob_n(v, 2, nm[2], x[2], (x[2] - 2) * 100 / (HARP_KEYS - 2)); knob(v, 3, nm[3], HARP_RHYTHM[x[3]], x[3] * 100 / (HY_N - 1), 0);
-    } else if (pg == PG_HARP2) for (int k = 0; k < 4; k++) knob_p(v, k, nm[k], x[k]);
+    } else if (pg != PG_HARP3) for (int k = 0; k < (pg == PG_HARP2 ? 4 : 2); k++) knob_p(v, k, nm[k], x[k]);
     else {
         knob_on(v, 0, nm[0], x[0]); knob(v, 1, nm[1], HARP_MOVE[x[1]], x[1] * 100 / (HV_N - 1), 0);
         knob(v, 2, nm[2], HARP_DOUBLE[x[2]], x[2] * 100 / (HD_N - 1), 0); knob_on(v, 3, nm[3], x[3]);
@@ -4122,7 +4160,7 @@ COLD static void harp_view(ui_view *v, int pg)
     static const int8_t DEMO[1] = { 6 }; int wk = 0, lo = 127, hi = 0; uint32_t st = 0;
     for (int i = 0; i < 16; i++) {
         harp_hit h; harp_pick(o, H.n ? H.key : DEMO, H.n ? H.n : 1, (uint32_t)i, st, 1u, &wk, &h); st += h.go;
-        q[i] = h.n ? (uint8_t)harp_note(h.s[0]) : 255; v->arp_soft |= (uint16_t)((h.n && h.vel < 100) << i);
+        q[i] = h.n ? (uint8_t)harp_note(h.s[0]) : 255; v->arp_soft |= (uint16_t)((h.n && !h.acc) << i); v->arp_tie |= (uint16_t)((h.n && h.slide) << i);
         if (h.n) { if (q[i] < lo) lo = q[i]; if (q[i] > hi) hi = q[i]; }
     }
     v->arp_n = 16;
@@ -6618,7 +6656,7 @@ COLD static void page_turn(int pg, int kn, int d, int da) /* page pg's KNOB kn +
 {
     gb_track *k = &S.trk[trk]; seq_track *s = &Q.t[trk]; int en = k->patch.engine;
     if (pg >= PG_OMNI && pg <= PG_SPLIT2) { om_turn(pg, kn, d, da); return; }
-    if (pg >= PG_HARP && pg <= PG_HARP3) { harp_turn(pg, kn, d, da); return; }
+    if (pg >= PG_HARP && pg <= PG_HARP4) { harp_turn(pg, kn, d, da); return; }
     if (pg >= PG_RIFF && pg <= PG_RIFF4) { riff_turn(pg, kn, d, da); return; }
     if (dk_row(pg) >= 0) {                                /* PULSE: this sound's SOURCE FILTER HIT AMP MIX, 2 a detent (CHOKE 1) */
         int n = last_note & 15, f = DKP[dk_row(pg)][kn];

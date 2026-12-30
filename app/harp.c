@@ -46,17 +46,39 @@ static int round_of(int m, int N)
     default: return N;
     }
 }
-void harp_pick(const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint32_t step, uint32_t seed, int *walk, harp_hit *h) { harp_pick_in(3, om, held, n, pos, step, seed, walk, h); }
+/* the places of a bar: the beats and what pulls against them (3, 6, 10, 14) are leant on; a slide goes from a weak place up to a strong one */
+void harp_feel(int three, uint32_t pos, int stress, int gap, int to, uint32_t chance, int *lean, int *slide)
+{
+    static const uint8_t L4[16] = { 78, 14, 34, 70, 44, 12, 74, 22, 58, 16, 66, 36, 52, 28, 62, 24 }, L3[12] = { 78, 20, 46, 56, 18, 60, 66, 22, 48, 54, 30, 62 },
+                         S4[16] = { 18, 30, 22, 66, 16, 36, 40, 74, 14, 32, 58, 42, 20, 46, 34, 80 }, S3[12] = { 20, 30, 64, 18, 34, 70, 16, 32, 60, 22, 36, 78 };
+    uint32_t b = pos + (uint32_t)(gap ? gap - 1 : 0); int d = to < 0 ? -to : to;
+    int l = (three ? L3[pos % 12u] : L4[pos & 15u]) + (stress ? 12 : 0) + (gap && to <= -5 ? 12 : 0) + (int)(chance % 25u) - 12;   /* (the top of a leap down stands out) */
+    int s = (three ? S3[b % 12u] : S4[b & 15u]) + (d <= 2 || d == 12 ? 10 : d <= 5 ? 6 : d > 12 ? -25 : 0) + (to > 0 ? 4 : 0) + (int)((chance >> 8) % 25u) - 12;
+    *lean = l < 1 ? 1 : l > 99 ? 99 : l; *slide = !gap || !to ? 0 : s < 1 ? 1 : s > 99 ? 99 : s;
+}
+int harp_takes(int score, int amount) { return amount > 0 && score > 88 * (100 - amount) / 100; }
+void harp_pick(const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint32_t step, uint32_t seed, int *walk, harp_hit *h)
+{
+    harp_hit x = { 0 }; int gap = 0, l, s, r = om[OMV_HRATE], wk;
+    harp_pick_in(3, om, held, n, pos, step, seed, walk, h);
+    if (!h->n) return;
+    wk = *walk;
+    for (uint32_t st = step + h->go; gap < HARP_AHEAD && !x.n; st += x.go) { gap++; harp_pick_in(3, om, held, n, pos + (uint32_t)gap, st, seed, &wk, &x); }
+    harp_feel(r == 4 || r == 6 || r == 8, pos, h->acc, x.n ? gap : 0, (x.s[0] - h->s[0]) * 4, hash(seed ^ (pos + 7u) * 0xD6E8FEB9u), &l, &s);
+    h->acc = l > 61; h->slide = !h->twice && x.n == h->n && harp_takes(s, om[OMV_HSLIDE]);
+    l = l > 70 ? 0 : l < 20 ? 100 : (70 - l) * 2;             /* (how soft: all the shades between, as a hand plays) */
+    h->vel = (uint8_t)(100 - om[OMV_HACC] * 65 / 100 * l / 100);
+}
 void harp_pick_in(int oct, const uint8_t *om, const int8_t *held, int n, uint32_t pos, uint32_t step, uint32_t seed, int *walk, harp_hit *h)
 {
     const int8_t MV[HV_N] = { 0, 1, 2, (int8_t)oct, -1, -2 };
     int8_t L[HARP_KEYS]; int N = strings(oct, om, held, n, L), m = om[OMV_HMODE], three = om[OMV_HRATE] == 4 || om[OMV_HRATE] == 6 || om[OMV_HRATE] == 8;
     uint32_t p = three ? pos % 12u : pos & 15u, r = hash(seed + step * 0x9E3779B9u), v = hash(seed ^ (pos + 1u) * 0x85EBCA6Bu);
-    h->n = h->twice = h->go = 0; h->vel = 100;
+    h->n = h->twice = h->go = h->acc = h->slide = 0; h->vel = 100;
     if (!N || m == AM_OFF || !((RHY[om[OMV_HRHY]][0] >> p) & 1u)) return;
     int acc = three && !om[OMV_HRHY] ? p % 3u == 0 : (RHY[om[OMV_HRHY]][1] >> p) & 1, P = round_of(m, N), k = (int)(step % (uint32_t)P), i, x;
     uint32_t turn = step / (uint32_t)P;
-    h->go = 1;
+    h->go = 1; h->acc = (uint8_t)acc;
     switch (m) {
     case AM_REPEAT: x = held[n - 1]; break;
     case AM_UP8: x = k < N ? L[k] : L[0] + oct * ((L[N - 1] - L[0]) / oct + 1); break;
@@ -96,5 +118,4 @@ void harp_pick_in(int oct, const uint8_t *om, const int8_t *held, int n, uint32_
     if ((d & HD_HARM) && c == 1) h->s[h->n++] = (int8_t)(x + 2);
     if ((d & HD_OCT) || (d && c > 1)) h->s[h->n++] = (int8_t)(x + oct);
     if (c > 1 && h->n == c + 1) for (i = 0; i < c; i++) if (h->s[i] == h->s[c]) { h->n--; break; }
-    if (!acc) h->vel = (uint8_t)(100 - om[OMV_HACC] * 65 / 100);
 }
