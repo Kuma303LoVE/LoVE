@@ -1075,7 +1075,12 @@ static void page_notes(const ui_view *v)
         if (nw < 4) nw = 4;
         if (x + nw > x0 + w) nw = x0 + w - x;
         int bh = rh > 3 ? rh - 1 : rh, by = y;
-        if (n->flags & NR_GHOST) gfx_rframe(x, by, nw, bh, 2, 1, c);
+        int ch = n->flags / NR_PROB;
+        if (ch) {                                         /* now and then: its frame, filled from the bottom by its chance */
+            uint16_t k = (n->flags & (NR_GHOST | NR_SOFT)) ? gfx_mix(BG, c, 18) : c; int in = bh - 2, fh = ch == 7 ? 0 : (in * ch + 3) / 7;
+            gfx_fill(x, by, nw, bh, BG); gfx_rframe(x, by, nw, bh, 2, 1, k); if (fh < 1 && ch < 7) fh = 1;
+            if (fh) gfx_fill(x + 1, by + bh - 1 - fh, nw - 2, fh, k);
+        } else if (n->flags & NR_GHOST) gfx_rframe(x, by, nw, bh, 2, 1, c);
         else gfx_rfill(x, by, nw, bh, 2, (n->flags & NR_SOFT) ? gfx_mix(BG, c, 18) : c);
         if (n->flags & NR_ACC) gfx_fill(x + 1, by, nw - 2, bh > 5 ? 3 : 1, WHITE);
         if (n->flags & NR_SLIDE) gfx_fill(x + nw, by + bh / 2, 8, 2, WHITE);

@@ -45,7 +45,8 @@ BUTTONS = [
          hold=("ERASE", "+ a key: erases its notes; the knobs shift, lengthen or transpose the pattern; OCT− undoes, OCT+ redoes. On PULSE, + a black key: mute sounds")),
     dict(key="SEQ", pages=[
         ("GRID", ["SOUND", "STEP", "FORCE", "PROB"], "PULSE: the drum grid", ("PULSE",)),
-        ("NOTES", ["STEP", "NOTE", "LEN", "FORCE"], "DUST, HALO, ACID: the piano roll; hold OCT+ for the note's sheet", SYNTH),
+        ("NOTES", ["STEP", "NOTE", "LEN", "FORCE"], "DUST, HALO, ACID: the piano roll; hold OCT+ to nudge, move, copy or delete the note", SYNTH),
+        ("NOTES 2", ["STEP", "DECAY", "RATCH", "PROB"], "DUST, HALO, ACID: the same piano roll; the step's own decay, its repeats (below x1: a slide), its chance", SYNTH),
         ("PATTERN", ["LEN", "DIV", "SWING", "GATE"], "length, speed, swing, length of the notes", None),
         ("SWING", ["SOUND", "SWING", "", ""], "PULSE: one sound's own swing (AUTO: the pattern's)", ("PULSE",))],
          hold=("STEPS", "one key per step; SELECT or OCT− OCT+: the next 16 steps; a step held: the knobs set its note; no step held: NOTE, QUANT, GATE, LEN")),

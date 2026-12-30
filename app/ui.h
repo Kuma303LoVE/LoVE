@@ -33,7 +33,7 @@ typedef struct { const char *label; char value[10]; int8_t bar; uint8_t hot, btn
 typedef struct { char text[11]; uint8_t style, flags; uint16_t col; uint8_t trks; } ui_tile;   /* trks (CLIPS, a scene): bit t the track has notes there, bit 4+t it plays it */
 /* a note of the NOTES page: where (quarter steps in the 16 shown), how long, its pitch, NR_* */
 typedef struct { uint8_t x, len, pitch, flags; } ui_note;
-enum { NR_SEL = 1, NR_ACC = 2, NR_SLIDE = 4, NR_SOFT = 8, NR_GHOST = 16 };
+enum { NR_SEL = 1, NR_ACC = 2, NR_SLIDE = 4, NR_SOFT = 8, NR_GHOST = 16, NR_PROB = 32 };   /* NR_PROB x 1..6: plays now and then, filled that many sevenths; x 7: in or out of a fill, hollow; 0 always */
 #define UI_NOTES_MAX 64
 /* a row of SONG: the entry's number, its clip (the track's), its bars, SR_* */
 typedef struct { uint8_t num, pat, flags; uint16_t bars; } ui_songrow;

@@ -799,7 +799,7 @@ static void sc_patlen(void)                   /* the pattern's length: SEQ, SELE
     for (int t = 0; t < NTRK; t++) {
         for (int i = 0; i < 4 && sticky != PG_NOTES && sticky != PG_GRID; i++) { tap(B_SEQ); wait_ms(200); }   /* (SEQ reopens its last page; again: the next) */
         EXPECT(sticky == PG_NOTES || sticky == PG_GRID, "track %d: SEQ is not NOTES/GRID (%d)", t + 1, sticky);
-        turn(ENC_SELECT, 1); wait_ms(200);
+        turn(ENC_SELECT, sticky == PG_NOTES ? 2 : 1); wait_ms(200);
         EXPECT(sticky == PG_PAT, "track %d: SEQ + SELECT is not PATTERN (%d)", t + 1, sticky);
         int was = Q.t[trk].pat[Q.t[trk].cur].steps;
         turn(ENC_KNOB1, -4); wait_ms(200);
@@ -3563,35 +3563,52 @@ static void sc_freetake(void)
         tap(B_SEQ); wait_ms(200);
     }
 }
-/* NOTES' sheet, PROB: on DUST, HALO and ACID the step's chance in GRID's notches, on that step alone, FILL
- * in its place and back; the lines after it (MOVE, COPY, DELETE) still do theirs */
+/* NOTES 2 (SEQ tapped twice) on DUST, HALO and ACID: a step's DECAY, RATCH, PROB, straight on the knobs, on that step alone; a
+ * note moved, copied, erased from the sheet takes its DECAY along; heard: the step's note dies away sooner, long after the step too */
+static int tail_kit, tail_early;                                     /* (DUST: 1 a KIT, 2 a SLICE) */
+static double tail_of(int t, int dec)                    /* the level from a half to a whole second into a 12 steps' note, its DECAY dec (-1: none) */
+{
+    new_project(0); trk = t; wait_ms(200);
+    if (t == 0) snd_load(0, tail_kit ? preset_named(tail_kit == 1 ? "KIT 16" : "LOOP 16") : 0);
+    seq_add(&Q, t, 0, 12 * SEQ_TPS, 48, 110); ne_step = ne_sub = 0;
+    if (t == 2) for (int i = 0; i < 3; i++) { static const float A[3] = { 0.05f, 0.3f, 0.9f }; base[2][SP_E0 + i] = S.trk[2].patch.p[SP_E0 + i] = A[i]; }   /* (its DEC closes the filter: CUT low, ENV up) */
+    if (dec >= 0) dec_put(0, dec);
+    sm_set(&S.trk[t].send_rev, 0); sm_set(&S.trk[t].send_dly, 0); sm_set(&S.trk[t].send_cho, 0);
+    seq_play(&Q, 1); double q = rms_over(200); wait_ms(300); double p = rms_over(500); if (getenv("TAIL")) printf("  %d: %.5f then %.5f\n", dec, q, p); seq_play(&Q, 0); wait_ms(300); return tail_early ? q : p;
+}
 static void sc_noteprob(void)
 {
     boot_wait();
     for (int t = 0; t < 3; t++) {
-        int c = -1, d = -1;
-        new_project(0); trk = t; wait_ms(200); ne_step = ne_sub = 0; ne_row = 4;
-        seq_add(&Q, t, 0, SEQ_TPS, 48, 100); seq_add(&Q, t, 4 * SEQ_TPS, SEQ_TPS, 50, 100);
+        int c = -1, d = -1; uint8_t k[2];
+        new_project(0); trk = t; wait_ms(200); ne_step = ne_sub = 0; ne_row = 1; k[0] = DEC_K[0][S.trk[t].patch.engine]; k[1] = DEC_K[1][S.trk[t].patch.engine];
+        seq_add(&Q, t, 0, SEQ_TPS, 48, 100); seq_add(&Q, t, 4 * SEQ_TPS, 2 * SEQ_TPS, 50, 100); seq_add(&Q, t, 8 * SEQ_TPS, SEQ_TPS, 53, 100); seq_add(&Q, t, 12 * SEQ_TPS, 3 * SEQ_TPS, 55, 100);
         for (int i = 0; i < 4 && sticky != PG_NOTES; i++) { tap(B_SEQ); wait_ms(300); }
-        press(B_OCTU); wait_ms(600); release(B_OCTU); wait_ms(100);
-        EXPECT(ne_sheet && V.page == UI_NOTES, "track %d: OCT+ held on NOTES: no sheet", t + 1);
-        turn(ENC_KNOB1, -1); wait_ms(150);
-        EXPECT(!strcmp(V.knob[0].value, "PROB") && !strcmp(V.knob[1].label, "PROB") && !strcmp(V.knob[1].value, "100%"), "track %d: the line %s, %s %s (PROB 100%%)", t + 1, V.knob[0].value, V.knob[1].label, V.knob[1].value);
-        turn(ENC_KNOB2, 3); wait_ms(150);
+        if (t == 2) shot("notes-1");
+        tap(B_SEQ); wait_ms(300);
+        EXPECT(sticky == PG_NOTES2 && V.page == UI_NOTES && !strcmp(V.knob[1].label, "DECAY") && !strcmp(V.knob[2].label, "RATCH") && !strcmp(V.knob[3].label, "PROB") && !strcmp(V.knob[3].value, "100%") && !strcmp(V.knob[1].value, "--"),
+               "track %d, SEQ again: page %d, %s %s %s", t + 1, sticky, V.knob[1].label, V.knob[2].label, V.knob[3].label);
+        turn(ENC_KNOB4, 3); wait_ms(150);
         seq_step_info(&Q, t, 0, &c, 0); seq_step_info(&Q, t, 4, &d, 0);
-        EXPECT(c == SEQ_CHANCE + 5 && d == SEQ_ALWAYS && !strcmp(V.knob[1].value, "50 %"), "track %d: PROB right 3: %d, step 5 %d, shown %s (50 %%, step 5 alone)", t + 1, c, d, V.knob[1].value);
-        char nm[24]; snprintf(nm, sizeof nm, "noteprob-%d", t + 1); shot(nm);
-        turn(ENC_KNOB1, -1); wait_ms(100); turn(ENC_KNOB2, -1); wait_ms(100);
-        seq_step_info(&Q, t, 0, &c, 0); EXPECT(c == SEQ_CHANCE + 5, "track %d: FILL turned below NORMAL: PROB lost (%d)", t + 1, c);
-        turn(ENC_KNOB2, 1); wait_ms(100); seq_step_info(&Q, t, 0, &c, 0); EXPECT(c == SEQ_FILL, "track %d: FILL: %d", t + 1, c);
-        turn(ENC_KNOB1, 1); wait_ms(100); EXPECT(!strcmp(V.knob[1].value, "FILL"), "track %d: PROB over a FILL shows %s", t + 1, V.knob[1].value);
-        turn(ENC_KNOB2, 1); wait_ms(100); seq_step_info(&Q, t, 0, &c, 0); EXPECT(c == SEQ_ALWAYS, "track %d: PROB from FILL: %d (100 %%)", t + 1, c);
-        turn(ENC_KNOB2, 20); wait_ms(100); seq_step_info(&Q, t, 0, &c, 0); EXPECT(c == SEQ_CYCLE + 17, "track %d: PROB to its end: %d (2 OF 2)", t + 1, c);
-        /* the other lines after it: MOVE, COPY, DELETE still theirs */
-        turn(ENC_KNOB1, 1); wait_ms(100); turn(ENC_KNOB2, 1); wait_ms(100); EXPECT(ne_step == 1 && seq_step_has(&Q, t, 1, 48), "track %d: MOVE: on step %d", t + 1, ne_step + 1);
-        turn(ENC_KNOB1, 1); wait_ms(100); tap(B_OCTU); wait_ms(100); EXPECT(seq_count(&Q, t) == 3 && ne_row == 4, "track %d: COPY: %d notes, line %d", t + 1, seq_count(&Q, t), ne_row);
-        turn(ENC_KNOB1, 2); wait_ms(100); tap(B_OCTU); wait_ms(100); EXPECT(seq_count(&Q, t) == 2 && !ne_sheet, "track %d: DELETE: %d notes", t + 1, seq_count(&Q, t));
+        EXPECT(c == SEQ_CHANCE + 5 && d == SEQ_ALWAYS && !strcmp(V.knob[3].value, "50 %"), "track %d: PROB right 3: %d, step 5 %d, shown %s (50 %%, step 5 alone)", t + 1, c, d, V.knob[3].value);
+        turn(ENC_KNOB4, 20); wait_ms(100); seq_step_info(&Q, t, 0, &c, 0); EXPECT(c == SEQ_NOFILL, "track %d: PROB to its end: %d (NO FILL)", t + 1, c);
+        turn(ENC_KNOB4, -6); wait_ms(100); seq_step_info(&Q, t, 0, &c, 0); EXPECT(c == SEQ_CHANCE + 5, "track %d: PROB back 6: %d (50 %%)", t + 1, c);
+        turn(ENC_KNOB3, 2); wait_ms(100); { int r = 0; seq_step_info(&Q, t, 0, 0, &r); EXPECT(r == 3, "track %d: RATCH right 2: x%d", t + 1, r); }
+        turn(ENC_KNOB3, -3); wait_ms(100); EXPECT(seq_step_flags(&Q, t, 0) & SEQ_SLIDE, "track %d: RATCH below x1: no slide", t + 1);
+        turn(ENC_KNOB2, -4); wait_ms(100);
+        { int x = seq_lock_get(&Q, t, 0, k[0]); EXPECT(x >= 2 && seq_lock_get(&Q, t, 4, k[0]) < 0 && strcmp(V.knob[1].value, "--"), "track %d: DECAY: lock %d, shown %s", t + 1, x, V.knob[1].value);
+          seq_step_cond(&Q, t, 4, SEQ_CHANCE + 9); seq_step_cond(&Q, t, 8, SEQ_CHANCE + 3); seq_step_cond(&Q, t, 12, SEQ_FILL); wait_ms(200);
+          char nm[24]; snprintf(nm, sizeof nm, "noteprob-%d", t + 1); wait_ms(1700); shot(nm);
+          /* the sheet: MOVE, COPY, DELETE, the DECAY along */
+          press(B_OCTU); wait_ms(600); release(B_OCTU); wait_ms(100); EXPECT(ne_sheet && !strcmp(V.knob[0].value, "MOVE"), "track %d: OCT+ held on NOTES 2: no sheet", t + 1);
+          turn(ENC_KNOB2, 1); wait_ms(100); EXPECT(ne_step == 1 && seq_step_has(&Q, t, 1, 48) && seq_lock_get(&Q, t, 1, k[0]) == x && seq_lock_get(&Q, t, 0, k[0]) < 0 && seq_lock_get(&Q, t, 0, k[1]) < 0, "track %d: MOVE: on step %d, its DECAY %d (%d)", t + 1, ne_step + 1, seq_lock_get(&Q, t, 1, k[0]), x);
+          turn(ENC_KNOB1, 1); wait_ms(100); tap(B_OCTU); wait_ms(100); EXPECT(seq_count(&Q, t) == 5 && ne_row == 1 && seq_lock_get(&Q, t, 1, k[0]) == x && seq_lock_get(&Q, t, ne_step, k[0]) == x, "track %d: COPY: %d notes, line %d, DECAY %d", t + 1, seq_count(&Q, t), ne_row, seq_lock_get(&Q, t, ne_step, k[0]));
+          int at = ne_step; turn(ENC_KNOB1, 2); wait_ms(100); tap(B_OCTU); wait_ms(100); EXPECT(seq_count(&Q, t) == 4 && !ne_sheet && seq_lock_get(&Q, t, at, k[0]) < 0, "track %d: DELETE: %d notes", t + 1, seq_count(&Q, t)); }
+        ne_step = 1; ne_sub = 0; wait_ms(100); turn(ENC_KNOB2, 4); wait_ms(100); EXPECT(seq_lock_get(&Q, t, 1, k[0]) < 0 && seq_lock_get(&Q, t, 1, k[1]) < 0 && !strcmp(V.knob[1].value, "--"), "track %d: DECAY turned back: still %s", t + 1, V.knob[1].value);
     }
+    for (int t = 0; t < 3; t++) { double own = tail_of(t, -1), sh = tail_of(t, 70), ln = tail_of(t, 230); printf("track %d, %d, from 0.5 s to 1 s: own %.4f, DECAY short %.4f, long %.4f\n", t + 1, preset_of[t], own, sh, ln); EXPECT(sh < own * 0.8 && sh < ln * 0.4, "track %d: DECAY not heard", t + 1); }
+    for (tail_kit = 1; tail_kit < 3; tail_kit++) { tail_early = 1; double own = tail_of(0, -1), sh = tail_of(0, 12); printf("DUST %s: own %.4f, DECAY short %.4f\n", tail_kit == 1 ? "KIT" : "SLICE", own, sh); EXPECT(own > 0 && sh < own * 0.7, "DUST's %s: DECAY not heard", tail_kit == 1 ? "KIT" : "SLICE"); }
+    tail_kit = tail_early = 0;
 }
 /* patterns switched on the bar, eight times (where other grooveboxes leave a hole of some 35 ms),
  * each with its own sound (a DX7 pad, then a piano): no half late, the new pattern's first hit heard at once, its sound on */
