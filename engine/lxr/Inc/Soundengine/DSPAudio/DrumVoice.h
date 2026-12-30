@@ -54,7 +54,9 @@ typedef struct VoiceStruct
 	float 		offset;				//the start offset for the waveform - used to generate clicks
 
 	TransientGenerator transGen;
+#if LXR_MOD
 	Lfo 		lfo;
+#endif
 	SlopeEg2	oscVolEg;
 	float 		egValueOscVol;
 	float 		volEgValueBlock[OUTPUT_DMA_SIZE];

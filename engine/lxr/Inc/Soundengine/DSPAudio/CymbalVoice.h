@@ -52,7 +52,9 @@ typedef struct CymbalStruct
 	ResonantFilter filter;
 	uint8_t		filterType;
 
+#if LXR_MOD
 	Lfo 		lfo;
+#endif
 	TransientGenerator transGen;
 	Distortion distortion;
 

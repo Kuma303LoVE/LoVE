@@ -60,7 +60,9 @@ typedef struct SnareStruct
 	DecayEg		oscPitchEg;
 	float		egPitchModAmount;
 
+#if LXR_MOD
 	Lfo 		lfo;
+#endif
 	TransientGenerator transGen;
 
 	SlopeEg2		oscVolEg;
