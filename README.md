@@ -23,9 +23,8 @@ section, and an editor that runs in your browser.
 
 - **Back up your FM-1 first.** That file is your way back to the firmware you have now.
 - **A new beta may not open the projects of the one before.** Record or finish what matters before you update.
-- **So far, LoVE has been tried on one model: an FM-1 with the logo under the screen.** Yours looks different? Your report helps most.
-- **FM-1s sold since autumn 2026 have another memory chip** (`0xB36014`). LoVE has code for it but has not been tried on
-  one yet. If yours is one, wait for a first report, or be ready to restore your backup.
+- **LoVE has been tried on a newer FM-1, with the logo under the screen.** It has not been tried on an older one, without
+  that logo: its memory chip is another one. If yours is older, wait for a first report, or be ready to restore your backup.
 - Installing any third-party firmware is at your own risk.
 
 ## Install

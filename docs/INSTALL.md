@@ -2,12 +2,12 @@
 
 You need an M-VAVE FM-1, a USB **data** cable, a computer, and about ten minutes. Keep the FM-1 plugged in throughout.
 
-> **Tried so far** on an FM-1 with the logo under the screen. We don't know yet if the logo's place says anything about the
-> memory chip: trust the number, not the look.
+> **Tried so far** on a newer FM-1, with the logo under the screen. Not on an older one yet: wait for a first report.
 >
-> **Which memory chip?** FM-1s sold since autumn 2026 carry a UC25HQ80 chip, number `0xB36014`; M-Flasher shows the number
-> when it connects. LoVE has not been tried on that chip yet, and one such unit did not start after m-bootloader was
-> installed on it. With that chip, wait for a first report.
+> **Which memory chip?** Newer FM-1s (logo under the screen) have another chip than the older ones,
+> [says Adafruit](https://learn.adafruit.com/fm-1-firmware-flasher). M-Flasher shows its number: `0xB36014` is the newer one,
+> `0x856014` the older one. One unit with the newer chip did not start after m-bootloader was installed on it: LoVE does not
+> need m-bootloader, M-Flasher is enough.
 
 ## 1. Back up (do not skip this)
 

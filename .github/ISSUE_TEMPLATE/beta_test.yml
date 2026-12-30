@@ -31,7 +31,7 @@ body:
     id: logo
     attributes:
       label: The logo on your FM-1
-      description: "So far, LoVE has been tried on an FM-1 with the logo under the screen."
+      description: "So far, LoVE has been tried on a newer FM-1, with the logo under the screen."
       options:
         - Under the screen
         - Somewhere else
