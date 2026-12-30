@@ -25,8 +25,13 @@ h1{font-size:30px;line-height:1;margin:0;display:flex}h1 a{color:#ffcee9;text-de
 button,a.b{font:700 17px/1 'Barlow Condensed','Arial Narrow',sans-serif;color:rgb(var(--l));background:rgba(6,10,28,.9);border:2px solid rgba(var(--l),.5);border-radius:12px;min-height:38px;padding:0 14px;cursor:pointer;text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center}
 button:hover{border-color:rgb(var(--l))}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #dev{display:block;width:100%;height:auto;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none}
-#go{position:absolute;inset:0;width:100%;height:100%;justify-content:center;font-size:clamp(26px,3vw,46px);border:0;border-radius:20px;background:rgba(0,0,0,.82);color:#ffcee9;text-align:center}
-#go[hidden]{display:none}
+#go{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px;border-radius:20px;background:rgba(0,0,0,.86);color:#ffcee9;text-align:center;font-weight:700;font-size:clamp(20px,2.4vw,36px)}
+#go[hidden],#skip[hidden]{display:none}#go button{justify-content:center;white-space:normal;line-height:1.08;font-size:clamp(18px,1.6vw,24px);min-height:44px;color:#ffcee9;border-color:#783f5e}#go button:hover{border-color:#ff4fb0}
+#go #try{font-size:clamp(22px,2.6vw,40px);padding:14px 20px;background:#ff86c9;border-color:#ff86c9;color:#0a0a0c}
+/* the three moves: the bar tells one at a time, what to touch is lit in LoVE's pink */
+.bar.moves{border-color:#ff4fb0}.moves i{color:#ff86c9}.moves b{color:#ffcee9}#skip{margin-left:auto;flex:none;min-height:32px;color:#ffb8df;border-color:#783f5e}
+.aim rect,.kn.aim .cap{stroke:#ff4fb0!important;stroke-width:9!important;animation:aim 1.1s ease-in-out infinite alternate}.kn.aim .fn,.kn.aim .hw{fill:#ff86c9;fill-opacity:1}@keyframes aim{to{stroke:#ffcee9}}
+@media(prefers-reduced-motion:reduce){.aim rect,.kn.aim .cap{animation:none}}
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 44px;padding:26px 0 40px}
 h2{font-size:24px;line-height:1.1;margin:0 0 4px;color:rgb(var(--l))}.how p{margin:0 0 6px}kbd{font:inherit;color:#fff}
 footer{padding:0 0 34px;font-size:16px;opacity:.8}footer p{margin:0;max-width:95ch}
@@ -54,10 +59,10 @@ text{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;te
 @media(max-width:560px){.w{padding:0 8px}header{gap:0 7px}h1{font-size:24px}h1 a{gap:5px}h1 img{height:21px}button,a.b{padding:0 8px}.bar{font-size:15px;padding:0 8px;gap:8px}}
 @media(max-width:900px){.how{grid-template-columns:minmax(0,1fr)}}
 </style></head><body><div class="bg"></div><div class="w">
-<header><h1><a href="https://kuma303love.github.io/LoVE/" title="LoVE's home page" aria-label="LoVE's home page"><img alt="" src="__HEART__">LoVE</a></h1><p class="bar" aria-label="What this control does"><i id="where"></i><span><b id="what"></b><span id="does"></span></span></p>
+<header><h1><a href="https://kuma303love.github.io/LoVE/" title="LoVE's home page" aria-label="LoVE's home page"><img alt="" src="__HEART__">LoVE</a></h1><p class="bar" aria-label="What this control does"><i id="where"></i><span><b id="what"></b><span id="does"></span></span><button id="skip" hidden>Skip</button></p>
 <button id="midi">MIDI keyboard</button><button id="reset">Start over</button><a class="b" href="https://kuma303love.github.io/LoVE/#install">Get it for the FM-1</a></header>
 <main class="scene"><svg id="dev" viewBox="-14 -14 1868 1126" role="group" aria-label="The FM-1's panel"></svg>
-<div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><button id="go">Start</button></div></main>
+<div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><div id="go"><button id="try">Try it in __MOVES__ moves</button><button id="free">Just play</button></div></div></main>
 <section class="how">
 <div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound. What each knob does on the page open is written over it; point at a control and the bar at the top tells more.</p></div>
 <div><h2>Knobs and buttons</h2><p>Drag a knob up or down, or use the wheel over it. To keep a button held, <kbd>Shift</kbd> + click it (or right-click); click again to let go.</p></div>
@@ -74,9 +79,10 @@ class Engine {
     const x = this.x; new Uint8Array(x.memory.buffer, x.web_flash(), 0x100000).set(flash.image);
     x.web_pot(flash.pot); x.web_start(); this.view();
     if (flash.fresh) { for (let i = 0; i < 700; i++) x.web_half(); x.web_turn(6, 1); for (let i = 0; i < 40; i++) x.web_half(); x.web_turn(6, 1); for (let i = 0; i < 500; i++) x.web_half(); }
+    if (flash.moves) x.web_moves(1);
     this.dirty = x.web_dirty();
   }
-  view() { const x = this.x, b = x.memory.buffer; this.out = new Float32Array(b, x.web_out(), 512); this.lcd = new Uint16Array(b, x.web_lcd(), 57600); this.led = new Uint8Array(b, x.web_leds(), 41); this.st = new Uint8Array(b, x.web_state(), 7); }
+  view() { const x = this.x, b = x.memory.buffer; this.out = new Float32Array(b, x.web_out(), 512); this.lcd = new Uint16Array(b, x.web_lcd(), 57600); this.led = new Uint8Array(b, x.web_leds(), 41); this.st = new Uint8Array(b, x.web_state(), 11); }
   info() { let s = '', a = this.x.web_info(); const b = new Uint8Array(this.x.memory.buffer); while (b[a]) s += String.fromCharCode(b[a++]); return s; }   // (web.c tells its fields)
   // a quick click is kept 6 halves (35 ms) at least: the firmware sees it
   on(m) {
@@ -84,6 +90,7 @@ class Engine {
     else if (m.k === 'turn') this.x.web_turn(m.e, m.d);
     else if (m.k === 'pot') this.x.web_pot(m.v);
     else if (m.k === 'midi') this.x.web_midi(m.v);
+    else if (m.k === 'moves') this.x.web_moves(m.n);
   }
   half() {
     const x = this.x; this.n++;
@@ -148,7 +155,7 @@ function turn(e, d) { const k = knobs[e]; k.g.classList.add('on'); clearTimeout(
 // ---- fingers and mouse
 const fingers = new Map(), at = (x, y) => document.elementFromPoint(x, y)?.closest?.('[data-id],[data-e]');
 dev.addEventListener('contextmenu', v => v.preventDefault());
-dev.addEventListener('pointerdown', v => { const g = v.target.closest('[data-id],[data-e]'); if (!g) return; v.preventDefault(); start(); g.dataset.e && g.focus({ preventScroll: true });
+dev.addEventListener('pointerdown', v => { const g = v.target.closest('[data-id],[data-e]'); if (!g) return; v.preventDefault(); start(false); g.dataset.e && g.focus({ preventScroll: true });
   if (g.dataset.e) { fingers.set(v.pointerId, { e: +g.dataset.e, y: v.clientY, x: v.clientX, r: 0 }); dev.setPointerCapture(v.pointerId); return; }
   const id = +g.dataset.id; if (id < 14 && (v.shiftKey || v.button === 2 || holds[id].has('kept'))) return keep(id);
   if (v.button) return; dev.setPointerCapture(v.pointerId); fingers.set(v.pointerId, { id }); set(id, v.pointerId, true); });
@@ -172,6 +179,7 @@ const drop = () => { holds.forEach((h, i) => { for (const w of [...h]) if (w !==
   say(); try { navigator.keyboard?.getLayoutMap().then(say, () => {}); } catch {} }
 // ---- the bar: what the control pointed at or turned does on the page open (web/play.tips.txt); nothing pointed at: the keys
 const TIPS = __TIPS__, ROWS = ['level', 'pan', 'filter', 'chorus', 'delay', 'reverb'];
+let mv = 0;                                                       // the move being shown (below)
 let info = 'TRACKS|DUST|SAMPLE|8|LEVEL|PAN|LO CUT|HI CUT|||0|'.split('|'), lit = '';
 function tip(kind, name) { const [pg, t, m] = info; for (const k of [`${t} ${m}:${pg}`, `${t}:${pg}`, pg, `${t} ${m}:*`, `${t}:*`, '*']) { const v = TIPS[k]?.[kind][name]; if (v) return v; } return ''; }
 let one = 'keys'; const said = {};
@@ -186,7 +194,7 @@ function tell() {
   for (let i = 0; i < 4; i++) { const l = info[4 + i], n = l && l !== '--' ? l : ''; name(knobs[2 + i].fn, n, 33); said[2 + i] = [n, n ? tip('k', l).replace('{row}', ROWS[row]) : 'Nothing on this page.', 'KNOB' + (i + 1)]; }
   other();
 }
-function other() { let n, x;
+function other() { let n, x; if (mv) return;
   if (one[0] === 'b') { n = NAMES[one.slice(1)]; const [, t, m] = info, v = TIPS[`${t} ${m}:BUTTONS`]?.c[n] || TIPS[t + ':BUTTONS']?.c[n] || TIPS.BUTTONS.c[n], [tap, held] = v.split(' | '); x = tap + (held ? ' Held: ' + held : ''); }
   else { const [a, b, hw] = said[one]; x = b; n = one === 'keys' || one === 'oct' ? (hw === 'OCT' ? 'OCT- OCT+' : hw) + (a ? ' · ' + a : '') : a || hw; }
   $('what').textContent = n; $('does').textContent = x || ''; }
@@ -203,23 +211,52 @@ function got(m) {
   if (m.lcd) { const s = new Uint16Array(m.lcd); for (let i = 0; i < 57600; i++) { const c = s[i], r = c >> 11, g = c >> 5 & 63, b = c & 31; px[i] = 0xff000000 | (b << 3 | b >> 2) << 16 | (g << 2 | g >> 4) << 8 | (r << 3 | r >> 2); } if (!want) want = requestAnimationFrame(paint); }
   if (m.st) { const c = COL[m.st[0]] || COL[0]; root.style.setProperty('--c', c[0]); root.style.setProperty('--l', c[1]); for (let i = 0; i < 4; i++) { const v = m.st[3 + i], b = v > 100 ? -1 : v; if (knobs[2 + i].bar !== b) bar(2 + i, b); }
     m.led.forEach((l, i) => { const g = parts[i]; if (g._l !== l) { g.classList.remove('l' + g._l); g._l = l; if (l) g.classList.add('l' + l); } }); }
-  if (m.flash) store('put', m.flash);
+  if (m.flash && !guest) store('put', m.flash);
   if (m.info) { info = m.info.split('|'); tell(); }
+  if (m.st) now = m.st; if (mv && (m.st || m.info)) move();
 }
 let miniAt = 0; function paint() { want = 0; ctx.putImageData(pic, 0, 0); const t = performance.now(); if (t - miniAt > 90) mini2(); else { clearTimeout(mini2.t); mini2.t = setTimeout(mini2, 95); } }
 function mini2() { miniAt = performance.now(); mini.setAttribute('href', $('lcd').toDataURL()); }
+// ---- the first moves, on a project of their own (web_moves in host/web.c): a chord, HARP, ACID's FOLLOW. The visitor makes them on the
+// panel; each is known by what the firmware is doing (web_state), never by what was clicked, and a way astray is shown the way back
+const MOVES = __NMOVES__, BLACK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22].map(k => 14 + k), WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26].map(k => 14 + k);   // (black: OMNI's ten chords)
+let now = [], guest = 0, chord = 0, changes = 0, aimed = [];
+function aim(...l) { for (const g of aimed) g.classList.remove('aim'); aimed = l; for (const g of l) g.classList.add('aim'); }
+function next() { mv++; changes = 0; if (mv === 3 && MOVES > 2) send({ k: 'moves', n: 2 }); }
+function move() {
+  const [t, play, , , , , , omni, c, harp, follow] = now, page = info[0], kn = e => knobs[e].g, keys = l => l.map(i => parts[i]);
+  if (t === undefined) return;
+  if (c && c !== chord) { chord = c; changes++; }
+  if (mv === 1 && changes > 1) next();
+  if (mv === 2) { if (harp < 2) changes = 0; else if (changes) next(); }
+  if (mv === 3 && MOVES > 2) { if (!follow) changes = 0; else if (changes > 2) next(); }
+  const say = (a, b, ...l) => { $('where').textContent = mv > MOVES ? '' : mv + ' of ' + MOVES; $('what').textContent = a; $('does').textContent = b; aim(...l); };
+  if (mv > MOVES) { $('skip').textContent = 'Close'; return say('You make the calls. LoVE\u2019s got you.', guest ? 'Keep playing. Your own project comes back when you reload the page.' : 'Keep playing: REC writes it into a clip.'); }
+  if (t !== 1) return say('Back to HALO.', 'Turn ALGORITHM until the screen says HALO.', kn(1));
+  if (!omni) return say('OMNI is off.', 'Shift + click SEL to hold it, click OCT+, then SEL again.', parts[3], parts[1]);
+  if (!play) return say('Press PLAY.', 'The groove starts again.', parts[12]);
+  if (mv === 1) return changes ? say('That was a chord.', 'Press another black key.', ...keys(BLACK)) : say('Press a black key.', 'It plays a whole chord.', ...keys(BLACK.slice(0, 5)));
+  if (mv === 2) return harp > 1 ? say('That is HARP.', 'Now press another black key: the pattern takes the new chord.', ...keys(BLACK)) : harp ? say('Press a white key.', 'HARP turns it into a pattern, on the chord\u2019s own notes.', ...keys(WHITE))
+    : page === 'HARP' ? say('Drag KNOB 1 up.', 'MODE leaves OFF: HARP is on.', kn(2)) : info[3] === '10' ? say('Turn SELECT left.', 'Back to the page called HARP.', kn(0)) : say('Tap ARP.', 'It opens HARP, the white keys\u2019 arpeggiator.', parts[10]);
+  return follow ? say('Press black keys.', 'The bassline moves to each chord, and the pattern with it.', ...keys(BLACK)) : page === 'OMNI 2' ? say('Drag KNOB 4 up.', 'ACID goes from FREE to FOLLOW.', kn(5))
+    : info[3] === '3' ? say('Turn SELECT.', 'Find the page called OMNI 2.', kn(0)) : say('Tap SEL.', 'It opens OMNI 2, where the bass learns to follow.', parts[3]);
+}
+function leave() { mv = 0; aim(); $('skip').hidden = true; document.querySelector('.bar').classList.remove('moves'); tell(); }
+$('skip').onclick = leave;
 // ---- the project kept in this browser
 const store = (op, v) => new Promise(ok => { try { const r = indexedDB.open('love-play', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onerror = () => ok(null);
   r.onsuccess = () => { const t = r.result.transaction('f', op === 'get' ? 'readonly' : 'readwrite').objectStore('f'), q = op === 'get' ? t.get('b6') : op === 'put' ? t.put(v, 'b6') : t.delete('b6'); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); }; } catch { ok(null); } });
 const unzip = async s => new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(s), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 const ready = (async () => { const [wasm, seed, kept] = await Promise.all([unzip(DATA.wasm), unzip(DATA.seed), store('get')]), image = new Uint8Array(0x100000).fill(255), d = new DataView(seed.buffer);
   for (let i = 0; i < seed.length;) { const a = d.getUint32(i, true), n = d.getUint32(i + 4, true); image.set(seed.subarray(i + 8, i + 8 + n), a); i += 8 + n; }
-  if (kept) image.set(new Uint8Array(kept), 0x70000); return { wasm: wasm.buffer, image, fresh: !kept }; })();
-async function start() {
+  return { wasm: wasm.buffer, image, kept }; })();
+async function start(moves) {
   if (started) return; started = 1; $('go').textContent = '…';
   try {
     const A = window.AudioContext || window.webkitAudioContext; let ac; try { ac = new A({ sampleRate: 44100, latencyHint: 'interactive' }); } catch { ac = new A(); }
-    ac.resume(); const r = await ready, flash = { image: r.image, fresh: r.fresh, pot: Math.round(pot) }, src = $('eng').textContent, early = []; send = m => early.push(m);
+    ac.resume(); const r = await ready, flash = { image: r.image, fresh: moves || !r.kept, moves, pot: Math.round(pot) }, src = $('eng').textContent, early = [];
+    if (moves) guest = r.kept ? 1 : 0; else if (r.kept) r.image.set(new Uint8Array(r.kept), 0x70000);   // (the moves leave a kept project alone: nothing is saved over it)
+    send = m => early.push(m);
     const on = m => { got(m); };
     try {
       const u = URL.createObjectURL(new Blob([src + $('wk').textContent], { type: 'text/javascript' })); await ac.audioWorklet.addModule(u);
@@ -230,10 +267,10 @@ async function start() {
       const c = document.createElement('script'); c.textContent = src + 'window.LoveEngine = Engine'; document.head.append(c); const x = new LoveEngine(r.wasm, flash, on); let t = ac.currentTime + .1; send = m => x.on(m); window.loveMode = 'page';
       setInterval(() => { if (t < ac.currentTime) t = ac.currentTime + .03; while (t < ac.currentTime + .12) { const b = ac.createBuffer(2, 512, 44100); x.fill(b.getChannelData(0), b.getChannelData(1)); const s = ac.createBufferSource(); s.buffer = b; s.connect(window.loveOut ||= ac.createGain()); loveOut.connect(ac.destination); s.start(t); t += b.duration; } }, 20);
     }
-    early.forEach(send); $('go').hidden = true; for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => ac.state !== 'running' && ac.resume(), true); document.addEventListener('visibilitychange', () => document.hidden || ac.resume()); window.loveAudio = ac;
+    early.forEach(send); $('go').hidden = true; if (moves) { mv = 1; document.querySelector('.bar').classList.add('moves'); $('skip').hidden = false; move(); } for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => ac.state !== 'running' && ac.resume(), true); document.addEventListener('visibilitychange', () => document.hidden || ac.resume()); window.loveAudio = ac;
   } catch (e) { console.error(e); $('go').textContent = 'This browser cannot run it'; }
 }
-$('go').onclick = start;
+$('try').onclick = () => start(true); $('free').onclick = () => start(false);
 let sure = 0; $('reset').onclick = async () => { if (!sure) { $('reset').textContent = 'Erase my project?'; sure = setTimeout(() => { sure = 0; $('reset').textContent = 'Start over'; }, 4000); return; } await store('del'); location.reload(); };
 // ---- a MIDI keyboard on the computer
 if (!navigator.requestMIDIAccess) $('midi').remove(); else $('midi').onclick = async () => { const b = $('midi'); try { const a = await navigator.requestMIDIAccess(), hook = () => { const l = [...a.inputs.values()]; l.forEach(i => i.onmidimessage = v => { const d = v.data; if (d[0] < 0xF0) send({ k: 'midi', v: (d[0] >> 4 | d[0] << 8 | (d[1] || 0) << 16 | (d[2] || 0) << 24) >>> 0 }); }); b.textContent = l.length ? 'MIDI: ' + l[0].name.slice(0, 20) : 'No MIDI keyboard found'; }; a.onstatechange = hook; hook(); } catch { b.textContent = 'MIDI is not allowed here'; } };
