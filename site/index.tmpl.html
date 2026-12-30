@@ -29,6 +29,7 @@ nav a{font-weight:700;text-decoration:none;padding:10px 0}nav a:hover{text-decor
 .trk:nth-child(even) .in{grid-template-columns:300px minmax(0,1fr)}.trk:nth-child(even) .scr{order:-1}
 .trk h2{font-size:clamp(48px,7.4vw,82px)}.trk p{font-size:22px}.trk .scr{border:0}
 .t1{background:var(--c1)}.t2{background:var(--c2)}.t3{background:var(--c3)}.t4{background:var(--c4)}
+.film{padding:0 0 clamp(48px,7vw,92px)}.film video{display:block;width:100%;height:auto;aspect-ratio:16/9;margin-top:22px;background:#000;border:2px solid var(--line)}
 .sec{padding:clamp(48px,7vw,92px) 0}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,5vw,64px);margin-top:32px}
 .two h3{margin-top:18px}.two p{margin-top:6px}
@@ -51,46 +52,49 @@ footer{padding:36px 0 60px;color:var(--dim);font-size:19px}footer p{max-width:90
 <header class="in">
 <nav><a href="#install">Install</a><a href="editor.html">Web editor</a><a href="#test">Test it</a><a href="#files">Downloads</a><a href="__REPO__">GitHub</a></nav>
 <div class="hero"><div>
-<h1>Your FM-1 becomes a four-track groovebox</h1>
-<p>LoVE is a free firmware for the M-VAVE FM-1: a sampler, FM pads, an acid bass and a drum synth, with a sequencer, clips and effects you play with your hands. No computer needed once it's installed.</p>
+<h1>A four-track groovebox firmware for the FM-1</h1>
+<p>Sampler, FM synth, 303-style bass and drum synth, with a sequencer, clips and effects. Free, for the M-VAVE FM-1.</p>
 
-<div class="btns"><a class="btn main" href="#install">Install LoVE</a><a class="btn" href="__MANUAL__">Read the manual (PDF)</a></div>
+<div class="btns"><a class="btn main" href="#install">Install LoVE</a><!--VIDEO--><a class="btn" href="#video">Demo</a><!--/VIDEO--><a class="btn" href="__MANUAL__">Manual (PDF)</a></div>
 <p class="small">Beta __VERSION__. Open source (GPL-3.0), non-commercial.</p>
 </div><img class="scr" src="__IMG_boot__" width="480" height="480" alt="LoVE's start screen: a pink heart over the name"></div>
 </header>
 <main>
+<!--VIDEO--><section class="film" id="video"><div class="in"><h2>Demo</h2>
+<video controls playsinline preload="none" width="1600" height="900" poster="__POSTER__" aria-label="LoVE's demo"><source src="LoVE-demo.mp4" type="video/mp4"></video>
+<p class="small">Recorded in the simulator, then mastered. DUST's samples are not included.</p></div></section><!--/VIDEO-->
 <div>
-<section class="trk t1"><div class="in"><div><h2>DUST</h2><p>Your own sounds. Send a sample from the web editor, then play it across the keys, cut a loop into up to 32 slices, or put a different sound on each key.</p></div><img class="scr" src="__IMG_dust__" width="480" height="480" alt="DUST: a loop cut into slices" loading="lazy"></div></section>
-<section class="trk t2"><div class="in"><div><h2>HALO</h2><p>Pads, keys and basses from a six-operator FM synth, with 160 DX7 sounds. In OMNI mode the black keys play chords and the white keys play their notes, with strumming, glides and an arpeggiator.</p></div><img class="scr" src="__IMG_halo__" width="480" height="480" alt="HALO: ten chords laid out like the black keys" loading="lazy"></div></section>
-<section class="trk t3"><div class="in"><div><h2>ACID</h2><p>A 303-style bass: three filters, accent, slide, a sub and a drive with four pedals. Turn a knob while recording and the movement stays in the loop.</p></div><img class="scr" src="__IMG_acid__" width="480" height="480" alt="ACID: the filter's curve" loading="lazy"></div></section>
-<section class="trk t4"><div class="in"><div><h2>PULSE</h2><p>Sixteen synthesized drum sounds and ten kits. Every hit has its own pitch, envelope, filter and drive, and its own swing.</p></div><img class="scr" src="__IMG_pulse__" width="480" height="480" alt="PULSE: a kick's envelope" loading="lazy"></div></section>
+<section class="trk t1"><div class="in"><div><h2>DUST</h2><p>Sampler. Load your samples from the web editor: one across the keys, a loop in up to 32 slices, or one sound per key.</p></div><img class="scr" src="__IMG_dust__" width="480" height="480" alt="DUST: a loop cut into slices" loading="lazy"></div></section>
+<section class="trk t2"><div class="in"><div><h2>HALO</h2><p>Six-operator FM synth, 160 DX7 sounds. In OMNI mode the black keys play chords and the white keys their notes.</p></div><img class="scr" src="__IMG_halo__" width="480" height="480" alt="HALO: ten chords laid out like the black keys" loading="lazy"></div></section>
+<section class="trk t3"><div class="in"><div><h2>ACID</h2><p>303-style bass. Three filters, accent, slide, sub, distortion. Knob movements can be recorded.</p></div><img class="scr" src="__IMG_acid__" width="480" height="480" alt="ACID: the filter's curve" loading="lazy"></div></section>
+<section class="trk t4"><div class="in"><div><h2>PULSE</h2><p>Drum synth. Sixteen sounds, ten kits. Each sound has its own pitch, envelope, filter, drive and swing.</p></div><img class="scr" src="__IMG_pulse__" width="480" height="480" alt="PULSE: a kick's envelope" loading="lazy"></div></section>
 </div>
-<section class="sec"><div class="in"><h2>Made to be played live</h2>
-<div class="two"><div><img class="scr" src="__IMG_clips__" width="480" height="480" alt="Clips and scenes" loading="lazy"><h3>Clips and scenes</h3><p>Sixteen clips per track. One key launches a clip, another launches a whole scene, always on the bar.</p></div>
-<div><img class="scr" src="__IMG_strum__" width="480" height="480" alt="Strummed chords" loading="lazy"><h3>Chords that move</h3><p>Pick a progression, strum it like a guitar, or let each chord slide into the next.</p></div></div></div></section>
-<section class="warn"><div class="in"><h2>It's a beta: know this first</h2>
-<ul><li><b>Back up your FM-1</b>That file is how you get back the firmware you have now.</li>
-<li><b>Projects may not carry over</b>A new beta may not open the projects of the one before. Record what matters before you update.</li>
-<li><b>Newer FM-1s: not tried yet</b>Units sold since autumn 2026 have another memory chip (0xB36014). M-Flasher shows the number. With that one, wait for a first report. LoVE has been tried on an FM-1 with the logo under the screen.</li></ul></div></section>
-<section class="sec" id="install"><div class="in"><h2>Install in ten minutes</h2>
-<ol><li><div><h3>Back up</h3><p>Open <a href="https://github.com/jvitkauskas/m-flasher/releases/latest">M-Flasher</a> (Windows, macOS, Linux), connect the FM-1 with a USB data cable, click DOWNLOAD MODE, then back up the whole memory. Keep that file to yourself.</p></div></li>
-<li><div><h3>Install the .fwsc file</h3><p>Choose “Install firmware (.fwsc)” and pick <a href="__FWSC__">LoVE's file</a>. Switch the FM-1 off and on: the heart appears. Turn MASTER up gently.</p></div></li>
-<li><div><h3>Go back whenever you like</h3><p>Switch on while holding OCT-, press REC, and restore your backup with M-Flasher. The FM-1 is exactly as it was.</p></div></li></ol>
-<p class="small">Already have m-bootloader? <a href="install.html">Install from the browser</a> with Chrome or Edge. Something went wrong? <a href="__REPO__/blob/main/docs/INSTALL.md">The full guide</a> covers it.</p></div></section>
-<section class="sec panel" id="test"><div class="in"><h2>Fifteen minutes to help</h2>
-<ol><li><div><h3>The install</h3><p>Did it work the first time? Which step was unclear?</p></div></li>
-<li><div><h3>Four tracks at once</h3><p>Drums, bass and chords together for two minutes. Any crackle, any note cut short?</p></div></li>
-<li><div><h3>Save, off, on</h3><p>Hold SAVE for a second, switch off, switch on. Is everything back?</p></div></li></ol>
-<div class="btns"><a class="btn main" href="__REPO__/issues/new?template=beta_test.yml">Send my test report</a><a class="btn" href="__REPO__/blob/main/TESTING.md">The tests, step by step</a><a class="btn" href="__REPO__/issues/new?template=bug_report.yml">Report a bug</a></div>
-<p class="small">Reports are public and need a GitHub account.</p></div></section>
-<section class="sec" id="controllers"><div class="in"><h2>Bring your controller</h2><p>Every setting has its own MIDI CC. The Arturia MiniLab 3 has ready-made programs. For any other controller, make a page from the template and share it.</p>
+<section class="sec"><div class="in"><h2>Clips and chords</h2>
+<div class="two"><div><img class="scr" src="__IMG_clips__" width="480" height="480" alt="Clips and scenes" loading="lazy"><h3>Clips and scenes</h3><p>Sixteen clips per track. White keys launch clips, black keys launch scenes, on the bar.</p></div>
+<div><img class="scr" src="__IMG_strum__" width="480" height="480" alt="Strummed chords" loading="lazy"><h3>Chords</h3><p>65 progressions, with strum, glide and arpeggiator.</p></div></div></div></section>
+<section class="warn"><div class="in"><h2>Before you install</h2>
+<ul><li><b>Back up your FM-1</b>It is the only way back to your current firmware.</li>
+<li><b>Projects may not carry over</b>A new beta may not open older projects.</li>
+<li><b>Newer FM-1s: not tried yet</b>If M-Flasher shows chip 0xB36014, wait for a first report.</li></ul></div></section>
+<section class="sec" id="install"><div class="in"><h2>Install</h2>
+<ol><li><div><h3>Back up</h3><p>In <a href="https://github.com/jvitkauskas/m-flasher/releases/latest">M-Flasher</a>, with a USB data cable: DOWNLOAD MODE, then back up the whole memory.</p></div></li>
+<li><div><h3>Install the .fwsc file</h3><p>“Install firmware (.fwsc)”, pick <a href="__FWSC__">LoVE's file</a>, then switch the FM-1 off and on.</p></div></li>
+<li><div><h3>Go back</h3><p>Switch on holding OCT-, press REC, restore your backup with M-Flasher.</p></div></li></ol>
+<p class="small">With m-bootloader: <a href="install.html">install from the browser</a> (Chrome, Edge). Problem? <a href="__REPO__/blob/main/docs/INSTALL.md">Full guide</a>.</p></div></section>
+<section class="sec panel" id="test"><div class="in"><h2>Test it</h2>
+<ol><li><div><h3>The install</h3><p>Did it work the first time?</p></div></li>
+<li><div><h3>Four tracks at once</h3><p>Two minutes. Any crackle or cut note?</p></div></li>
+<li><div><h3>Save, off, on</h3><p>Hold SAVE one second, restart. Is everything back?</p></div></li></ol>
+<div class="btns"><a class="btn main" href="__REPO__/issues/new?template=beta_test.yml">Send my test report</a><a class="btn" href="__REPO__/blob/main/TESTING.md">All the tests</a><a class="btn" href="__REPO__/issues/new?template=bug_report.yml">Report a bug</a></div>
+<p class="small">Public, GitHub account needed.</p></div></section>
+<section class="sec" id="controllers"><div class="in"><h2>MIDI controllers</h2><p>Every setting has a MIDI CC. Programs for the Arturia MiniLab 3 are ready; add yours from the template.</p>
 <div class="btns"><a class="btn main" href="__REPO__/tree/main/controllers">Controller pages</a><a class="btn" href="__REPO__/issues/new?template=controller.yml">Share yours</a></div></div></section>
 <section class="sec" id="files"><div class="in"><h2>Downloads, beta __VERSION__</h2>
 <table class="files"><tr><td><a href="__FWSC__">Firmware (.fwsc)</a></td><td>For M-Flasher. SHA-256: <code>__SHA__</code></td></tr>
-<tr><td><a href="editor.html">Web editor</a></td><td>Samples, sounds, notes and backups, in Chrome, Edge or Opera. It talks to your FM-1 only.</td></tr>
+<tr><td><a href="editor.html">Web editor</a></td><td>Chrome, Edge or Opera</td></tr>
 <tr><td>Manual (PDF)</td><td><a href="__MANUAL__">Read it</a></td></tr>
 <tr><td><a href="__REPO__">Source code</a></td><td>GPL-3.0</td></tr></table></div></section>
 </main>
-<footer><div class="in"><p>LoVE is a modified version of <a href="https://github.com/isod89/sloop3-fm1">SLOOP 3</a> (GPL-3.0), itself descended from Felucca. Its drums come from the open-source LXR firmware. Every credit is in the <a href="__REPO__#credits-and-licences">README</a>. It is not made, approved or supported by M-VAVE or by the makers of the instruments named here. Installing third-party firmware is at your own risk.</p>
-<p>This page has no tracker, no cookie and no account.</p></div></footer>
+<footer><div class="in"><p>LoVE is a modified <a href="https://github.com/isod89/sloop3-fm1">SLOOP 3</a> (GPL-3.0), with drums from the LXR firmware. <a href="__REPO__#credits-and-licences">All credits</a>. Not affiliated with M-VAVE or any brand named here. Install at your own risk.</p>
+<p>No tracker, no cookie.</p></div></footer>
 </body></html>

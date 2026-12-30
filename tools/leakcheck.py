@@ -19,16 +19,29 @@ if os.path.exists(WORDS):
     LEAKS += [('a private word', re.compile(l.strip().encode())) for l in open(WORDS, encoding='utf-8') if l.strip()]
 def git(*a): return subprocess.run(['git', *a], capture_output=True, check=True).stdout
 def bytes_(b, where): return ['%s: %s (%s)' % (where, w, m.group()[:40].decode('latin-1')) for w, r in LEAKS for m in [r.search(b)] if m]
+def labels(b):
+    # a film: all of it but its packed pictures and sound (the box mdat), where any short word comes up by chance
+    out, i = b'', 0
+    while i + 8 <= len(b):
+        n = int.from_bytes(b[i:i + 4], 'big')
+        if n == 1: n = int.from_bytes(b[i + 8:i + 16], 'big')
+        if n < 8: n = len(b) - i
+        if b[i + 4:i + 8] != b'mdat': out += b[i:i + n]
+        i += n
+    return out
 def look(p):
-    bad = bytes_(open(p, 'rb').read(), p)
+    b = open(p, 'rb').read()
+    bad = bytes_(labels(b) if p.endswith('.mp4') else b, p)
     if p.endswith('.pdf'): bad += bytes_(subprocess.run(['pdftotext', p, '-'], capture_output=True, check=True).stdout, p)   # (its words are packed)
     return bad
 def commits(rng):
     bad = []
     for c in git('rev-list', *rng.split()).decode().split():
         bad += bytes_(git('log', '-1', '--format=%an <%ae>%n%cn <%ce>%n%B', c), 'commit ' + c[:9])
-        add = b'\n'.join(l for l in git('show', '--format=', '--text', '--unified=0', c).split(b'\n') if l[:1] == b'+')
+        add = b'\n'.join(l for l in git('show', '--format=', '--text', '--unified=0', c, '--', ':/', ':(top,exclude)*.mp4').split(b'\n') if l[:1] == b'+')
         bad += bytes_(add, 'the lines commit %s adds' % c[:9])
+        for l in git('ls-tree', '-r', c).decode().splitlines():
+            if l.endswith('.mp4'): bad += bytes_(labels(git('cat-file', 'blob', l.split()[2])), 'the film of commit ' + c[:9])
     return bad
 def main():
     a = sys.argv[1:]

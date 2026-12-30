@@ -47,10 +47,15 @@ jobs:
           v=$(sed -n 's/^#define VERSION "\([^"]*\)".*/\1/p' fw/main.c | tr 'A-Z ' 'a-z-'); test -n "$v"
           test -f "docs/releases/$v.md" || test "$ONLINE" != true
           echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: The demo (the branch media, one file, so that a clone of the code stays light)
+        uses: actions/checkout@v4
+        with:
+          ref: media
+          path: media
       - name: The manual, the sheets, the site
         run: |
           python3 docs/manual/build.py && python3 docs/manual/midi.py && python3 docs/manual/sheets.py --pdf
-          python3 tools/mksite.py site-out --manual build/manual/LoVE-manual-EN-*.pdf
+          python3 tools/mksite.py site-out --manual build/manual/LoVE-manual-EN-*.pdf --video media/LoVE-demo.mp4
           python3 tools/leakcheck.py site-out
       - name: The release's files
         env:
