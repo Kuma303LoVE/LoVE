@@ -28,6 +28,10 @@ for i, f in enumerate(lxr):
     if f.endswith('stub.c') or f.endswith('stubs.c'):
         t = re.sub(r'^void (\w+)\(\) \{\}', lambda m: 'void %s(%s) {}' % (m[1], ARGS.get(m[1], '')), open(f).read(), flags=re.M)
         lxr[i] = O + '/' + os.path.basename(f); open(lxr[i], 'w').write(t)
+# the sounds DUST comes with: bytes of the program, no .incbin here
+t, n = re.subn(r'^__asm__\(".*?assets/starter\.bin.*$', lambda m: '_Alignas(4) const uint8_t starter_bin[] = {%s};' % ','.join(map(str, open('assets/starter.bin', 'rb').read())), open('app/starter.c', encoding='utf-8').read(), flags=re.M)
+if n != 1: sys.exit('mkplay: assets/starter.bin is no longer taken in as expected')
+open(O + '/starter.c', 'w', encoding='utf-8').write(t); src[src.index('app/starter.c')] = O + '/starter.c'; fw.append('-Iapp')
 def cc(a):
     f, flags = a; o = '%s/%s.o' % (O, f.replace('/', '_')); r = subprocess.run(flags + ['-c', f, '-o', o], capture_output=True, text=True)
     return o, (f + '\n' + r.stderr) if r.returncode else ''
@@ -43,7 +47,7 @@ if len(sys.argv) > 2 and not sys.argv[2].startswith('-'):
     opt = lambda n: sys.argv[sys.argv.index(n) + 1] if n in sys.argv else ''
     seg = [(0x4000 + 0x55000, open('assets/samples-none.bin', 'rb').read())]      # (SMP_BANK_AT where HOST is defined: fw/main.c)
     if opt('--slots'):
-        at, d = 0x7D000, struct.pack('<IIHH4x', 0x4C50564C, 1, 1, 24)               # the pool and its directory: app/pool.h
+        at, d = 0x7D000, struct.pack('<IIHHB3x', 0x4C50564C, 1, 1, 24, 1)          # the pool and its directory (app/pool.h), marked as having had DUST's own sounds
         names = sorted((n for n in os.listdir(opt('--slots')) if n.isdigit()), key=int)
         for n in names:
             b = open(os.path.join(opt('--slots'), n), 'rb').read(); size = (len(b) + 4095) & ~4095

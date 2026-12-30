@@ -67,7 +67,8 @@ LoVE is under the GPL-3.0 ([LICENSE](LICENSE)). It is a modified version, made i
 - **[m-bootloader](https://github.com/jvitkauskas/m-bootloader)**, **[M-Flasher](https://github.com/jvitkauskas/m-flasher)**
   and the [pi32v2 toolchain](https://github.com/jvitkauskas/pi32v2-llvm) are by Julius Vitkauskas. LoVE contains none of their code.
 - **Fonts**: [Barlow Condensed](https://github.com/jpt/barlow) and [Inter](https://github.com/rsms/inter), SIL Open Font License 1.1.
-- The firmware contains no samples. Those used by the tests are synthesized by `tools/mklovebank.py`.
-  Those of the web page that plays LoVE are credited in [assets/play](assets/play/CREDITS.txt).
+- **DUST's two sounds**, a flute and a kit: Fluid R3 GM (Frank Wen, MIT), Sonic Pi's samples (CC0) and a voice by CMU Flite: [docs/SOUNDS-DUST.md](docs/SOUNDS-DUST.md).
+  The samples used by the tests are synthesized by `tools/mklovebank.py`.
+  Those of the web page that plays LoVE: [assets/play](assets/play/CREDITS.txt).
 
 LoVE is not made, approved or supported by M-VAVE, SLOOP, Erica Synths, Sonic Potions, Yamaha or Arturia. Product names belong to their owners.
