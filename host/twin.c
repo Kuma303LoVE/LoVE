@@ -3995,11 +3995,11 @@ static void sc_omni(void)
     turn(ENC_KNOB1, 2); turn(ENC_KNOB2, 1); EXPECT(om[OMV_PADS + 3] == OMNI_CH(4, OC_SUS2) && om_heard() == 4 && om_root == 4, "the button: %d, %d notes", om[OMV_PADS + 3], om_heard()); wait_ms(200); shot("omni-3");
     turn(ENC_KNOB4, -1); EXPECT(om[OMV_BANK] == omni_user() && om[OMV_PADS + 3] == OMNI_CH(4, OC_SUS2), "USER written on, then lost"); turn(ENC_KNOB2, -1);
     /* ACID's sequence over E minor; its notes end with it */
-    EXPECT(to_page(PG_OMNI2), "OMNI 2 not reached"); turn(ENC_KNOB4, 1); wait_ms(100); EXPECT(om[OMV_ACID] && om_sh[0] == 4 && om_sh[4] == 3, "ACID over E: C + %d, E + %d", om_sh[0], om_sh[4]);
+    EXPECT(to_page(PG_OMNI2), "OMNI 2 not reached"); turn(ENC_KNOB4, 1); wait_ms(100); EXPECT(om[OMV_ACID] == AF_FOLLOW && om_sh[0] == -1 && !om_sh[4] && om_sh[9] == -2, "ACID on E minor: C + %d, E + %d, A + %d", om_sh[0], om_sh[4], om_sh[9]); turn(ENC_KNOB4, 1); EXPECT(om[OMV_ACID] == AF_ROOT && om_sh[0] == 4 && om_sh[4] == 3, "ACID over E: C + %d, E + %d", om_sh[0], om_sh[4]);
     for (int st = 0; st < 16; st += 2) seq_step_toggle(&Q, 2, st, 36, 100);
     tap(B_PLAY); wait_ms(1500); tapkey(1); wait_ms(1200); tapkey(1); tap(B_PLAY); wait_ms(700); EXPECT(!held_on(2) && !om_heard(), "ACID: %d notes left on, HALO %d", held_on(2), om_heard());
-    for (int i = 0; i < 128; i++) EXPECT(!om_moved[i], "ACID's note %d still moved", i);
-    seq_clear(&Q, 2); turn(ENC_KNOB4, -1);
+    EXPECT(!ac_n, "%d of ACID's notes still in the list", ac_n);
+    seq_clear(&Q, 2); turn(ENC_KNOB4, -2);
     /* a MIDI keyboard counts from its C: its first black key is the first chord, its C the first white note */
     trs3(0x9B, 51, 100); trs3(0x8B, 51, 0); EXPECT(om_heard() == 4 && om_root == 0, "MIDI: the C button (%d notes, root %d)", om_heard(), om_root);
     trs3(0x9B, 48, 100); EXPECT(om_heard() == 5 && held_on(1) == 1, "MIDI: a string"); for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].trk == 1) EXPECT(mh[i].note == omni_string(0, OC_MAJ, 53, OMNI_FM1, 0), "MIDI: its C plays %d", mh[i].note);
@@ -4082,44 +4082,49 @@ static void sc_omnisplit(void)
     sel_oct(1); EXPECT(to_page(PG_OMNI3), "OMNI 3 not reached"); pad15(121); EXPECT(sticky == PG_SPLIT, "SPLIT by its pad: page %d", sticky); pad15(121);
     check_project_roundtrip("SPLIT");
 }
-/* ACID over OMNI's chords (FOLLOW): a line of roots, thirds, fifths and sevenths, one held over the bar, one struck a little before it: under AUTO, the
- * clip's chords, the keys, bank after bank, every 5 ms the note heard is one of the chord's */
+/* ACID over OMNI's chords (OMNI 2's ACID, FOLLOW then ROOT): whatever plays it (the clip, a key held, RIFF, MIDI), under AUTO, the keys, the clip's
+ * chords, bank after bank, every 5 ms the note heard is one a bass plays under the chord; a chord changes under it: it goes with it, nothing left on */
 static int ob_bad, ob_n; static uint32_t ob_t; static int ob_r = -1, ob_ty;
 static void ob_look(int ms, const char *who)
 {
     for (int i = 0; i < ms; i += 5) {
         wait_ms(5);
         if (om_root != ob_r || om_type != ob_ty) { ob_r = om_root; ob_ty = om_type; ob_t = time_ticks(); }
-        if (time_ticks() - ob_t < 60000u * lsb) continue;     /* (a slide's time) */
+        if (time_ticks() - ob_t < 40000u * lsb) continue;     /* (a slide's time) */
         for (int q = 0; q < GB_NVOICE; q++) if (S.v[q].state == V_ON && S.v[q].track == 2) {
-            uint8_t c[5]; int m = omni_chord(om_root, om_type, c), x = (S.v[q].note - harm[1].transpose + 120) % 12, bad = 1, rub = 0; ob_n++;
-            for (int j = 0; j < m; j++) { int d = (x - c[j] % 12 + 12) % 12; if (!d) bad = 0; if (d == 1 || d == 11) rub = 1; }
-            if (bad && rub && !(x == (om_root + 11) % 12)) { if (!ob_bad++) printf("[%8.3f]    %s, %s: ACID %d over %s %s at %u\n", tw_s(), who, omni_bank_name(om[OMV_BANK]), S.v[q].note, harm_note_name[om_root], omni_type_name[om_type], (unsigned)Q.tick); }
+            int x = (S.v[q].note - om_out(om_root) + 120) % 12; ob_n++;
+            if (omni_bass(om_type, x) && !ob_bad++) printf("[%8.3f]    %s, %s: ACID %d over %s %s at %u\n", tw_s(), who, omni_bank_name(om[OMV_BANK]), S.v[q].note, harm_note_name[om_root], omni_type_name[om_type], (unsigned)Q.tick);
         }
     }
 }
 static void sc_omnibass(void)
 {
-    static const uint8_t SC[3] = { 1, 2, 0 }, BK[8] = { 0, 4, 6, 8, 18, 30, 38, 43 };
-    boot_wait(); new_project(0); wait_ms(1200); turn(ENC_ALGORITHM, 1); wait_ms(100); sel_oct(1); seq_set_bpm(&Q, 240.0f); om_set(OMV_ACID, 1); om_set(OMV_LOOP, 2);
+    static const uint8_t SC[3] = { 1, 2, 0 }, BK[8] = { 0, 4, 6, 8, 18, 30, 38, 43 }, K[8] = { 3, 5, 8, 10, 13, 15, 17, 1 };
+    static const char *const WHO[4] = { "the clip", "a key", "RIFF", "MIDI" };
+    boot_wait(); new_project(0); wait_ms(1200); turn(ENC_ALGORITHM, 1); wait_ms(100); sel_oct(1); seq_set_bpm(&Q, 240.0f); om_set(OMV_LOOP, 2);
     int all = 0;
-    for (int way = 0; way < 3; way++) for (int s = 0; s < 3; s++) {   /* AUTO, the keys, the clip */
-        int b0 = ob_bad, sc = SC[s], b = BK[(way * 3 + s) % 8]; seq_clear(&Q, 1); seq_clear(&Q, 2);
-        harm[1].scale = (uint8_t)sc; harm[1].root = (uint8_t)(way * 2); om_set(OMV_BANK, b); wait_ms(50);
-        static const uint8_t D[3][4] = { { 0, 4, 7, 11 }, { 0, 3, 7, 10 }, { 0, 3, 7, 10 } }; int k = 36 + harm[1].root; const uint8_t *d = D[sc == 1 ? 0 : 1]; seq_set_len(&Q, 2, 32);
-        seq_add(&Q, 2, 0, 90, k, 100); seq_add(&Q, 2, 2 * SEQ_TPS, 200, k + d[1], 100); seq_add(&Q, 2, 6 * SEQ_TPS, 200, k + d[2], 100); seq_add(&Q, 2, 12 * SEQ_TPS, 8 * SEQ_TPS, k + d[1], 100);   /* (held over the bar) */
-        seq_add(&Q, 2, 22 * SEQ_TPS, 200, k + d[3], 100); seq_add(&Q, 2, 32 * SEQ_TPS - 30, 200, k + d[2], 100);   /* (a little before it) */
+    for (int go = 0; go < 24; go++) {                         /* who plays ACID, who plays the chords, FOLLOW or ROOT */
+        int who = go & 3, way = (go >> 2) % 3, b0 = ob_bad, n0 = ob_n, sc = SC[(go + way) % 3], b = BK[go % 8]; seq_clear(&Q, 1); seq_clear(&Q, 2);
+        om_set(OMV_ACID, go < 12 ? AF_FOLLOW : AF_ROOT); harm[1].scale = (uint8_t)sc; harm[1].root = (uint8_t)(go % 5 * 2); om_set(OMV_BANK, b); wait_ms(50);
+        int k = 36 + harm[1].root; seq_set_len(&Q, 2, 32);
+        if (!who) {                                           /* every note there is, one held over the bar, one struck a little before it */
+            for (int i = 0; i < 11; i++) seq_add(&Q, 2, (uint32_t)i * SEQ_TPS, 90, k + i, 100);
+            seq_add(&Q, 2, 12 * SEQ_TPS, 8 * SEQ_TPS, k + 11, 100); seq_add(&Q, 2, 22 * SEQ_TPS, 200, k + 6, 127); seq_add(&Q, 2, 32 * SEQ_TPS - 30, 200, k + 1, 100);
+        }
         om_set(OMV_AUTO, way ? OA_OFF : OA_1); om_set(OMV_HOLD, way == 1);
         if (way == 2) { seq_set_len(&Q, 1, 128); for (int i = 0; i < 8; i++) { int r, ty; uint8_t c[5]; om_chord(i, &r, &ty); int m = om_chord_notes((om_tonic() + r) % 12, ty, c); for (int j = 0; j < m; j++) seq_add(&Q, 1, (uint32_t)i * SEQ_BAR, SEQ_BAR - 8, c[j], 100); } }
         else tapkey(1);
-        tap(B_PLAY);
-        if (way == 1) for (int i = 0; i < 8; i++) { ob_look(900, "keys"); { static const uint8_t K[8] = { 3, 5, 8, 10, 13, 15, 17, 1 }; tapkey(K[i]); } }
-        else ob_look(8200, way ? "clip" : "AUTO");
-        tap(B_PLAY); wait_ms(100); if (lo_n) om_stop(); wait_ms(300); EXPECT(!held_on(2), "ACID left on");
-        for (int i = 0; i < 128; i++) EXPECT(!om_moved[i], "ACID's note %d still moved", i);
-        printf("[%8.3f]    way %d, scale %d, %s: %d wrong\n", tw_s(), way, sc, omni_bank_name(b), ob_bad - b0); all += ob_bad - b0;
+        tap(B_PLAY); wait_ms(60); gb_owner o = GB_OWNER(who == 3 ? OWN_MIDI : OWN_KEY, 0); int n = k + 13 + go % 11;
+        if (who == 1 || who == 3) { play_on(o, 2, n, 0.8f); play_on(o, 2, n + 1, 0.8f); }
+        if (who == 2) { arpc[2].mode = AM_UPDN; arpc[2].rate = 5; rf[RF_NOTES] = (uint8_t)(go / 4 * 2); riff_add(n, 100); }
+        if (way == 1) for (int i = 0; i < 4; i++) { ob_look(700, WHO[who]); tapkey(K[(i + go) % 8]); }
+        else ob_look(3300, WHO[who]);
+        if (who == 1 || who == 3) { play_off(o, 2, n + 1); ob_look(100, "the key under it"); play_off(o, 2, n); }
+        if (who == 2) { riff_remove(n); wait_ms(50); arpc[2].mode = AM_OFF; }
+        tap(B_PLAY); wait_ms(100); if (lo_n) om_stop(); wait_ms(200); EXPECT(!held_on(2) && !ac_n && !S.trk[2].mono_n, "%s: ACID left on, %d in the list", WHO[who], ac_n);
+        EXPECT(ob_bad == b0 && ob_n - n0 > 150, "%s, chords by %s, %s: %d wrong of %d", WHO[who], way ? way == 1 ? "hand" : "the clip" : "AUTO", go < 12 ? "FOLLOW" : "ROOT", ob_bad - b0, ob_n - n0); all += ob_n - n0;
     }
-    EXPECT(!all && ob_n > 5000, "ACID: %d wrong of %d looks", all, ob_n);
+    printf("[%8.3f]    %d looks, %d wrong\n", tw_s(), all, ob_bad);
 }
 /* the banks of progressions, AUTO: in time, recorded on the grid, followed by ACID; the clip then leads the white keys */
 static void sc_omniauto(void)
@@ -4131,11 +4136,11 @@ static void sc_omniauto(void)
         wait_ms(b == 4 || b == 9 ? 2500 : 100); snprintf(nm, sizeof nm, "bank-%02d", b + 1); shot(nm); }
     /* a bank of a mode: over SEL's ROOT, whatever its SCALE; ACID's line follows in the mode */
     { static const char *const M[5] = { "MAJ 1", "DOR 2", "PHRY 3", "LYD 2", "LOC 4" };
-      int b; om_set(OMV_ACID, 1);
+      int b; om_set(OMV_ACID, AF_ROOT);
       for (int m = 0; m < 5; m++) for (int sc = 0; sc < SCALE_N; sc++) {
         for (b = 0; strcmp(omni_bank_name(b), M[m]); b++);
         harm[1].root = 6; harm[1].scale = (uint8_t)sc; om_set(OMV_BANK, b); wait_ms(20); int r = (6 + omni_ch(om, 0) % 12) % 12;
-        EXPECT(om_tonic() == 6 && om_root == r && om_heard() == 4 && om_sh[6] == omni_shift(omni_bank_scale(b), 6, r, 6), "%s over F#, SCALE %d: root %d, ACID F# + %d", omni_bank_name(b), sc, om_root, om_sh[6]); }
+        EXPECT(om_tonic() == 6 && om_root == r && om_heard() == 4 && !((om_sh[6] + 6 - r) % 12), "%s over F#, SCALE %d: root %d, ACID F# + %d", omni_bank_name(b), sc, om_root, om_sh[6]); }
       for (int g = 5; g < 12; g++) { b = omni_group_bank(g, 1); om_set(OMV_BANK, b); wait_ms(80); char nm[24]; snprintf(nm, sizeof nm, "mode-%d", g - 4); shot(nm); }
       harm[1].root = 0; harm[1].scale = 1; om_set(OMV_ACID, 0); wait_ms(60); }
     om_set(OMV_BANK, omni_group_bank(1, 0)); turn(ENC_KNOB2, 80); EXPECT(om[OMV_BANK] == omni_group_bank(1, omni_group_size(1) - 1), "BANK out of its group: %s", omni_bank_name(om[OMV_BANK]));
@@ -4152,7 +4157,7 @@ static void sc_omniauto(void)
     /* a chord starts REC: HALO's empty clip takes the progression whole, on the bar lines; ACID over each root from its first
      * note; the loop come round, the clip plays it and AUTO leaves it the chords: four voices, never eight */
     static const uint8_t PR[8] = { 0, 7, 9, 5, 0, 7, 9, 5 };   /* POP: C G Am F, C G Am Fm */
-    om_set(OMV_ACID, 1); om_set(OMV_LOOP, 1); for (int st = 0; st < 16; st += 4) seq_step_toggle(&Q, 2, st, 36, 100);
+    om_set(OMV_ACID, AF_ROOT); om_set(OMV_LOOP, 1); for (int st = 0; st < 16; st += 4) seq_step_toggle(&Q, 2, st, 36, 100);
     seq_clear(&Q, 1); seq_step_toggle(&Q, 1, 0, 60, 100); seq_step_toggle(&Q, 1, 0, 60, 100); tap(B_REC); wait_ms(100);
     keydown(1); keyup(1); EXPECT(Q.playing && Q.recording && au.on, "REC armed: the chord did not start it");
     const seq_pat *p = &Q.t[1].pat[Q.t[1].cur]; EXPECT(p->steps == 128, "the clip: %d steps", p->steps);
@@ -4520,7 +4525,7 @@ static void sc_recmodes(void)
     seq_clear(&Q, 1); om_set(OMV_GLISS, 0); rec_wr = RW_CHORDS; rm_take(1); rm_to(20); keydown(1); keydown(white_key[4]); rm_to(4 * SEQ_TPS); keyup(white_key[4]); keyup(1); rm_to(8 * SEQ_TPS); tap(B_REC); EXPECT(p->n == 4 && !p->nlock, "CHORDS: %d notes, %d locks", p->n, p->nlock); rec_wr = RW_ALL; tap(B_PLAY); wait_ms(800);
     /* ACID over the clip's chord: played back as it was played */
     seq_clear(&Q, 1); om_set(OMV_HOLD, 1); om_set(OMV_ACID, 1); tapkey(5); wait_ms(100); { int any = 0; for (int i = 0; i < 12; i++) any |= om_sh[i]; EXPECT(any, "ACID does not follow (root %d)", om_root); } seq_clear(&Q, 2);
-    rm_take(2); rm_to(2 * SEQ_TPS); { int k3 = white_key[3]; keydown(k3); int n = key_notes[k3][0]; wait_ms(100); keyup(k3); wait_ms(30); tap(B_REC); const seq_pat *a = &Q.t[2].pat[Q.t[2].cur]; int g = a->n ? a->ev[0].note + om_sh[a->ev[0].note % 12] : -1; EXPECT(a->n == 1 && g == n, "ACID over OMNI: played %d, back %d", n, g); } tap(B_PLAY); om_stop(); om_set(OMV_HOLD, 0); wait_ms(800);
+    rm_take(2); rm_to(2 * SEQ_TPS); { int k3 = white_key[3]; keydown(k3); int n = key_notes[k3][0]; wait_ms(100); keyup(k3); wait_ms(30); tap(B_REC); const seq_pat *a = &Q.t[2].pat[Q.t[2].cur]; int g = a->n ? a->ev[0].note : -1; EXPECT(a->n == 1 && g == n, "ACID over OMNI: played %d, back %d", n, g); } tap(B_PLAY); om_stop(); om_set(OMV_HOLD, 0); wait_ms(800);
     /* OMNI's notes sent, and sent back by the computer: one chord, not chords of chords */
     MC.out = MIDI_OUT_SEQ; static uint8_t pk[4096][4]; tw_usb_take_out(pk, 4096); midi_send(0x91, 54, 100); int out = 0;
     for (int i = 0; i < 40; i++) { wait_ms(10); uint32_t n = tw_usb_take_out(pk, 4096); for (uint32_t j = 0; j < n; j++) if ((pk[j][1] & 0xE0) == 0x80) { out++; tw_usb_put_in(pk[j]); } }
@@ -4716,7 +4721,7 @@ static void sc_omnihear(void)
             seq_step_toggle(&Q, 3, st, 4, st & 1 ? 50 : 70);
             if ((0x4A4Au >> st) & 1u) seq_step_toggle(&Q, 2, st, st == 14 ? 48 : 36, 100);
         }
-        om_set(OMV_ACID, 1);
+        om_set(OMV_ACID, AF_ROOT);
     }
     wait_ms(600); char w[32]; snprintf(w, sizeof w, "%02d", only); wav_on(w); wait_ms(100);
     double iv = T[x].au == OA_HALF ? 2 : T[x].au == OA_1 ? 4 : 8, beat = 60000.0 / T[x].bpm;   /* (a chord's beats) */

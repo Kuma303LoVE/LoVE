@@ -98,6 +98,7 @@ int main(void)
               for (int j = 0; j < nh; j++) { int d = (t + up - h[j] + 120) % 12; in |= !d; rub |= d == 1 || d == 11; }
               if (rel >= 10 && !sev) { if (t < 10 || t > 11) wrong++; } else if (rub && !in) { if (!wrong++) printf("%s, SEL %d, chord %d: %d gives %d\n", omni_bank_name(b), sel, i, rel, t); }
             } }
+          for (int ty = 0; ty < OC_N; ty++) for (int t = 0; t < 12; t++) { uint8_t h[5]; int nh = omni_chord(0, ty, h), x = (t + omni_bass(ty, t) + 12) % 12, ok = x == 7; for (int j = 0; j < nh; j++) ok |= h[j] % 12 == x; wrong += !ok || omni_bass(ty, x) || (x && x < 3 && ty != OC_SUS2); }
           static const uint8_t MJ[7] = { 0, 2, 4, 5, 7, 9, 11 }, MN[7] = { 0, 2, 3, 5, 7, 8, 10 };
           for (int i = 0; i < 7; i++) moved += omni_over(1, 0, 0, OC_MAJ7, MJ[i]) != MJ[i] || omni_over(2, 1, 0, OC_MIN7, MN[i]) != MN[i];
           CHECK(!wrong && !moved, "ACID over the banks: %d wrong, %d moved on the key's own chord", wrong, moved);

@@ -648,7 +648,7 @@ The **ARP 5/6** and **ARP 2 6/6** pages set the arpeggio of the chord played on 
 
 ### ACID follows the chord
 
-On the **OMNI 2** or **SPLIT 2** page, set KNOB 4 **ACID** to **FOLLOW**: ACID's clip is transposed to follow the chord or bass you play. Over OMNI, the root, third, fifth and seventh of its line become the chord's own, and a note held over a change moves to the new chord. On **FREE**, it stays as you wrote it.
+With OMNI on, KNOB 4 **ACID** of the **OMNI 2** page makes everything ACID plays fit the chord: its clip, its keys, RIFF, notes from MIDI. **FOLLOW** brings each note to the nearest one of the chord. **ROOT** also moves the line up or down with the chord's root. A note held over a change moves to the new chord. On **FREE**, ACID plays as you wrote it. With SPLIT, **FOLLOW** on the **SPLIT 2** page moves ACID along the scale with the left hand's bass.
 
 # Track 3 · ACID, the 303 {: .ch-bass }
 
