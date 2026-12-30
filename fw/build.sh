@@ -15,7 +15,7 @@ for f in engine/fm6_patches.c hal/fm1/irq.c hal/fm1/board.c hal/fm1/cpu1.c hal/f
   "$TC/clang" $(echo "$CF" | sed 's/-O2/-Os/') -c $f -o $O/o/$(basename $f .c).o
 done
 # what runs seldom, or once a screen: the smallest
-for f in engine/slice_scan.c engine/slice.c seq/seq.c app/store.c app/harmony.c app/arp.c app/harp.c app/riff.c app/strum.c app/midi.c app/pool.c app/fonts.c app/presets.c app/preset_data.c app/usersnd.c \
+for f in engine/slice_scan.c engine/slice.c seq/seq.c app/store.c app/harmony.c app/arp.c app/harp.c app/riff.c app/strum.c app/midi.c app/pool.c app/starter.c app/fonts.c app/presets.c app/preset_data.c app/usersnd.c \
          app/xbank.c app/engdesc.c app/project.c app/gfx.c app/vis.c app/ui.c app/edproto.c app/love_pads.c hal/fm1/usb.c; do
   "$TC/clang" $(echo "$CF" | sed 's/-O2/-Oz/') -c $f -o $O/o/$(basename $f .c).o
 done
@@ -61,7 +61,7 @@ import struct; b=open('$O/ram.bin','rb').read(); b+=bytes(-len(b)%4); print(hex(
 "$TC/ld.lld" -T fw/xip.ld -o $O/app.elf $O/xip.o $O/unpack.o
 "$TC/llvm-objcopy" -O binary $O/app.elf $O/app.bin
 # the area: the firmware, then the sample bank (empty) at its end, fw/main.c SMP_BANK_AT; your data begin right after (app/store.h: the flash's map)
-python3 tools/mkfw.py $O/app.bin $O/fw.area assets/samples-none.bin   # (no factory samples, DUST plays yours; assets/samples.bin is for the tests)
+python3 tools/mkfw.py $O/app.bin $O/fw.area assets/samples-none.bin   # (DUST plays your slots, the two it comes with among them: app/starter.c; assets/samples.bin is for the tests)
 test $(wc -c < $O/fw.area) -le $((0x70000 - 0x4000)) || { echo "the area runs past the firmware's room (0x70000, app/store.h STORE_APP_MAX)"; exit 1; }
 "$TC/llvm-size" $O/ram.elf | tail -1
 # the installer page: through m-bootloader's MIDI MODE

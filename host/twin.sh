@@ -68,6 +68,10 @@ same dustslot dustslot-reboot
 run kitsheet kitsheet -                  # a KIT of yours and its cells' sheet
 run sample sample -
 run sample-reboot reboot $O/sample/flash.bin
+run starter starter -                    # the sounds DUST comes with: there at the first start, heard, erased for good
+run starter2 starter2 $O/starter/flash.bin
+run starterfull starterfull -            # samples of yours there already: not touched
+for s in $SEEDS 31 32 33 34; do run startercut-$s startercut - $s; run startercut2-$s startercut2 $O/startercut-$s/flash.bin $s; done
 # ACID, PULSE
 run acidflt acidflt -                    # ACID's FILTER, the 303's and the other synths', on EDIT, kept, heard
 run acidriff acidriff -                  # RIFF, ACID's arpeggiator: its pages, one voice, slides, accents, HOLD, REC, a save, kept

@@ -40,6 +40,7 @@
 #include "../app/harmony.h"
 #include "../app/engdesc.h"
 #include "../app/pool.h"
+#include "../app/starter.h"
 #include "../app/charte.h"
 #include "../app/midi.h"
 #include "../app/edproto.h"
@@ -6929,6 +6930,46 @@ static void boot_window(int n)
 static const store_flash SF RAMCONST = { flash_read, flash_erase_start, flash_program_start, flash_busy };
 /* (in RAM: an erase or a write keeps the flash window off until it is done; these return with it back on) */
 __attribute__((noinline)) static void ram_erase(uint32_t a) { flash_wait_idle(); if (!flash_erase_start(a)) flash_wait_idle(); }
+__attribute__((noinline)) static int ram_page(uint32_t a, const void *src) { int r = flash_program_start(a, src, 256); flash_wait_idle(); return r; }
+/* the sounds DUST comes with (app/starter.h), put in your free slots at the first start: nothing of yours moved, one there is no room for left out;
+ * then the pool's directory, which counts them and says they were given (a start cut before: all again at the next one). The sound is not on
+ * yet: worked out in the delay's memory, cleared after */
+static uint32_t st_place;                                 /* the slot being filled */
+COLD static int starter_page(uint32_t off, const uint8_t *page)
+{
+    if (off && (!(off & (POOL_SECT - 1u)) || off == 256u)) {     /* a sector's first page (the slot's own is written last): blank, or erased */
+        uint32_t a = (st_place + off) & ~(POOL_SECT - 1u), all = ~0u; const uint32_t *w = (const uint32_t *)(const void *)WIN_AT(a);
+        for (uint32_t i = 0; i < POOL_SECT / 4u; i++) all &= w[i];
+        if (all != ~0u) ram_erase(a);
+    }
+    return ram_page(st_place + off, page);
+}
+COLD static void starter_put(void)
+{
+    _Static_assert(STARTER_MEM <= sizeof fxmem, "the starter's sounds: no room to work in");
+    int got = 0;
+    ed_pool = pool; ed_pool.given = STARTER_SET;
+    for (int i = 0; i < STARTER_N; i++) {
+        const uint32_t n = starter_size(i), at = pool_place(&ed_pool, -1, n); int k = 0;
+        while (k < SMP_NUSR && ed_pool.size[k]) k++;
+        if (!at || k == SMP_NUSR) continue;
+        if (!got++) { say_imp("SOUNDS FOR DUST: WAIT"); msg_forever = 1; ui_flush(); }
+        st_place = at;
+        if (starter_give(i, fxmem, starter_page)) { got = -1; break; }
+        ed_pool.at[k] = at; ed_pool.size[k] = (n + POOL_SECT - 1u) / POOL_SECT * POOL_SECT;
+        flash_xip_forget(at, ed_pool.size[k]);
+        const uint8_t *h = WIN_AT(at);
+        if (!smp_user_head_ok(h, ed_pool.size[k]) || crc32_ieee(0, h + 512, n - 512u) != ed_r32(h + 20)) { got = -1; break; }   /* (not what was written: at the next start) */
+    }
+    if (got >= 0) {
+        ed_pool.gen = pool.gen + 1u;
+        const uint32_t a = pool_next_at(&pool); uint8_t *o = sbuf;
+        for (uint32_t i = 0; i < 512u; i++) o[i] = 0xFF;
+        pool_write(&ed_pool, o); ram_erase(a);
+        if (!ram_page(a, o) && !ram_page(a + 256u, o + 256u)) { ed_pool.from = a == POOL_DIR_A ? 0u : 1u; pool = ed_pool; }
+    }
+    if (got) { memset(fxmem, 0, sizeof fxmem); msg_forever = 0; msg_live = 0; msg_gen++; }
+}
 /* the sample bank's place in the area (tools/mkfw.py reads the first line): empty (256 B), at the end of the
  * firmware's room, app/store.h STORE_APP_MAX (flash 0x70000, why there: said there). The twin keeps its 90 KB test bank,
  * assets/samples.bin, lower, below flash 0x70000 */
@@ -6966,8 +7007,12 @@ COLD __attribute__((noinline)) static void boot_flash(void)
             pool_pick(&pool, ra ? a : 0, rb ? b : 0);
             for (int k = 0; k < SMP_NUSR; k++) {
                 const uint8_t *h = pool.size[k] ? WIN_AT(pool.at[k]) : 0;
+                if (h && !smp_user_head_ok(h, pool.size[k]) && (h[0] == 0xFFu || (h[0] == 'F' && h[1] == 'S'))) pool.at[k] = pool.size[k] = 0;   /* (a transfer cut, a sample of before 6.0: its place is free) */
+            }
+            if (ra && rb && pool.given < STARTER_SET && !safe_start) starter_put();
+            for (int k = 0; k < SMP_NUSR; k++) {
+                const uint8_t *h = pool.size[k] ? WIN_AT(pool.at[k]) : 0;
                 smp_user_scan(k, h, pool.size[k]);
-                if (h && !smp_user_nz(k) && (h[0] == 0xFFu || (h[0] == 'F' && h[1] == 'S'))) pool.at[k] = pool.size[k] = 0;   /* (a transfer cut, a sample of before 6.0: its place is free) */
             }
         }
         slice_scan_all();                                 /* (SLICE's tables: BREAK, the user slots; before the sound) */
