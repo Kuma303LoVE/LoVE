@@ -4300,7 +4300,7 @@ static void sc_omniharp(void)
     /* HARP 4: SLIDE: the voice goes on to the next note; GLIDE; none left on; at 0, every note struck */
     om_set(OMV_HHOLD, 0); EXPECT(hp_page(PG_HARP4), "HARP 4"); turn(ENC_KNOB1, 20); EXPECT(om[OMV_HSLIDE] > 40, "SLIDE %d", om[OMV_HSLIDE]); wait_ms(1200); shot("harp-4"); hp_page(PG_HARP);
     for (int sl = 0; sl <= 100; sl += 50) {
-        om_set(OMV_HSLIDE, sl); om_set(OMV_HMODE, AM_UPDN); int h0 = S.vis_hit[1]; keydown(k); hp_run(3000); int st = S.vis_hit[1] - h0; keyup(k); wait_ms(40);
+        om_set(OMV_HSLIDE, sl); om_set(OMV_HMODE, AM_UPDN); int h0 = S.vis_hit[1]; keydown(k); hp_run(3000); int st = (uint8_t)(S.vis_hit[1] - h0); keyup(k); wait_ms(40);
         EXPECT(hp_n >= 15 && (sl ? st < hp_n * (sl > 50 ? 30 : 75) / 100 : st >= hp_n) && !om_heard(), "SLIDE %d: %d notes, %d struck, %d left on", sl, hp_n, st, om_heard());
     }
     {   /* on a sound that dies away though held, a slide never starts it again: its level goes on down */
@@ -4308,6 +4308,11 @@ static void sc_omniharp(void)
         om_set(OMV_HSLIDE, 60); keydown(k); float l0 = 0; int s0 = -1, h0 = S.vis_hit[1];
         for (int i = 0; i < 4000; i++) { wait_ms(1); float l = 0; int x = H.nsnd ? H.snd[0] : -1; for (int j = 0; j < GB_NVOICE; j++) if (S.v[j].state == V_ON && S.v[j].track == 1 && S.v[j].note == x) l = fm6_loud(&S.v[j]); if (x >= 0 && s0 >= 0 && x != s0 && S.vis_hit[1] == h0) { n++; up += l > l0 * 1.05f; } s0 = x; l0 = l; h0 = S.vis_hit[1]; }
         EXPECT(n > 5 && !up, "a piano: %d slides, %d struck again", n, up); keyup(k); S.trk[1].patch = kp; wait_ms(60);
+    }
+    for (int l = 1; l >= 0; l--) {   /* HOLD, other keys at any moment, a little late too: no place struck twice */
+        om_set(OMV_HSLIDE, 0); om_set(OMV_HHOLD, 1); om_set(OMV_HLOCK, l); tapkey(white_key[1]); int n = 0, h0 = S.vis_hit[1]; uint32_t t0 = roll_clock;
+        for (int i = 0; i < 40; i++) { tapkey(white_key[1 + i % 5]); wait_ms(30 + i * 13 % 47); n += (uint8_t)(S.vis_hit[1] - h0); h0 = S.vis_hit[1]; }
+        int m = (int)((roll_clock - t0) / HARP_TICKS[om[OMV_HRATE]]) + 1; EXPECT(n > m / 2 && n <= m, "HOLD, other keys, LOCK %d: %d struck in %d places", l, n, m); om_set(OMV_HHOLD, 0); om_set(OMV_HLOCK, 1); harp_stop(); wait_ms(60);
     }
     {   /* VARY's second strike: halfway between two places, SWING or not */
         om_set(OMV_HSLIDE, 0); om_set(OMV_HVARY, 100); om_set(OMV_HSWING, 40); keydown(k); hp_run(6000); int n = 0, bad = 0; uint32_t iv = HARP_TICKS[om[OMV_HRATE]];
@@ -4332,7 +4337,7 @@ static void sc_omniharp(void)
     {   /* a take with slides: in the clip, played back as slides */
         om_set(OMV_AUTO, 0); om_stop(); om_set(OMV_HSLIDE, 60); om_set(OMV_HMODE, AM_UPDN); seq_clear(&Q, 1); harp_stop(); tapkey(white_key[0]); hp_run(4200); om_set(OMV_HMODE, AM_OFF); seq_record(&Q, 0, 1); wait_ms(50);
         const seq_pat *q = &Q.t[1].pat[Q.t[1].cur]; int sl = 0; for (int i = 0; i < q->n; i++) sl += (q->ev[i].ratchet & SEQ_SLIDE) != 0;
-        int h0 = S.vis_hit[1], most = 0; for (int i = 0; i < 2600; i++) { wait_ms(1); int c = 0; for (int j = 0; j < GB_NVOICE; j++) c += S.v[j].state == V_ON && S.v[j].track == 1; if (c > most) most = c; } int st = S.vis_hit[1] - h0;
+        int h0 = S.vis_hit[1], most = 0; for (int i = 0; i < 2600; i++) { wait_ms(1); int c = 0; for (int j = 0; j < GB_NVOICE; j++) c += S.v[j].state == V_ON && S.v[j].track == 1; if (c > most) most = c; } int st = (uint8_t)(S.vis_hit[1] - h0);
         EXPECT(sl > 3 && sl < q->n && st > 4 && st < q->n - 2 && most <= 2, "the clip: %d notes, %d slides, %d struck in a bar, %d voices", q->n, sl, st, most);
         om_set(OMV_HSLIDE, 0); om_set(OMV_HMODE, AM_UP); seq_record(&Q, 1, 1);
     }
@@ -4398,6 +4403,11 @@ static void sc_acidriff(void)
     riff_default(&arpc[2], rf); arpc[2].mode = AM_UP; F.ready = 0;
     static const int P[] = { PG_RIFF2, PG_RIFF3, PG_RIFF4 }; for (int i = 0; i < 3; i++) { char b[16]; EXPECT(hp_page(P[i]), "RIFF %d", i + 2); snprintf(b, sizeof b, "riff-%d", i + 2); if (i == 1) { turn(ENC_KNOB3, 20); wait_ms(1200); } shot(b); }
     hp_page(PG_RIFF2); turn(ENC_KNOB4, 1); EXPECT(arpc[2].hold, "HOLD"); tapkey(k); rf_run(500); EXPECT(hp_n >= 3 && F.n == 1, "HOLD: %d", hp_n); tapkey(white_key[5]); EXPECT(F.n == 1, "HOLD, another key: %d", F.n);
+    {   /* HOLD, other keys at any moment: the run goes on in time, no place struck twice */
+        int bad = 0, n = 0; uint32_t was = 0; arpc[2].gate = 55; for (int i = 0; i < 40; i++) { tapkey(white_key[i % 6]); rf_run(150 + i * 13 % 97); for (int j = 0; j < hp_n; j++) { if (was) { uint32_t d = hp_t[j] - was, e = (d + 48) % 96; if (d < 48) continue; n++; bad += e < 38 || e > 58; } was = hp_t[j]; } }
+        EXPECT(n > 60 && !bad, "HOLD, other keys: %d notes, %d off the run's time", n, bad);
+        tapkey(white_key[5]); wait_ms(100);
+    }
     select_track(1); rf_run(400); EXPECT(hp_n >= 2, "under HALO: %d", hp_n); select_track(2); hp_page(PG_RIFF2); turn(ENC_KNOB4, -1); wait_ms(40); EXPECT(!F.n && !rf_voices(), "HOLD off: %d", rf_voices());
     /* recorded: on the grid, its slides and accents in the clip; played back without it, one voice; PLAY and STOP under it */
     rf[RF_SLIDE] = 50; arpc[2].hold = 1; rec_mode = 1; tap(B_REC); wait_ms(100); tapkey(k); rf_run(6000); { const seq_pat *q = &Q.t[2].pat[Q.t[2].cur]; int in = 0, sl = 0, ac = 0; for (int i = 0; i < q->n; i++) { in += q->ev[i].tick % SEQ_TPS < 6; sl += (q->ev[i].ratchet & SEQ_SLIDE) != 0; ac += q->ev[i].vel > 120; }

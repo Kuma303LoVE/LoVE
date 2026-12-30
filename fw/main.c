@@ -677,11 +677,11 @@ static struct { uint8_t n, note[16], vel[16], keys, latched; int trk; uint32_t g
 /* OMNI's HARP (app/harp.h): the white keys held, by their string; the note the step at plays, worked out ahead (ready:
  * harp_next, in the flash) so that a save does not stop it; what sounds; seed: this run's chance */
 static uint8_t lo_n;                                          /* the low part's entries (below) */
-static struct { int8_t key[HARP_KEYS]; uint8_t n, keys, latched, vel, nsnd, snd[4], ready, nx, nxt[4], nvel, twice, go, again, avel, bass, rec, slide, tie; uint16_t iv; uint32_t org, grid, at, on_at, off_at, again_at, ch_at, step, seed; int walk, nwalk; } H;
+static struct { int8_t key[HARP_KEYS]; uint8_t n, keys, latched, vel, nsnd, snd[4], ready, nx, nxt[4], nvel, twice, go, again, avel, bass, rec, slide, tie, join; uint16_t iv; uint32_t org, grid, at, on_at, off_at, again_at, ch_at, step, seed; int walk, nwalk; } H;
 /* ACID's RIFF (app/riff.h; its settings: arpc[2] and rf): the keys held, what sounds (tie: it slides into the next note), the next one
  * worked out ahead as HARP's */
 static uint8_t rf[RF_N];
-static struct { uint8_t note[16], n, vel, keys, latched, on, snd, tie, ready, nx, nvel, slide, twice, go, first, again, fresh; uint16_t iv; uint32_t org, grid, at, off_at, again_at, step; int walk, nwalk; } F;
+static struct { uint8_t note[16], n, vel, keys, latched, on, snd, tie, ready, nx, nvel, slide, twice, go, first, again, fresh, over; uint16_t iv; uint32_t org, grid, at, off_at, again_at, step; int walk, nwalk; } F;
 static int arp_on(int t) { return t >= 0 && t < NTRK && !is_drum(t) && arpc[t].mode != AM_OFF; }
 
 /* ---------------------------------------------------------------- MIDI out (app/midi.c; the wires: hal/fm1/usb.c,
@@ -3017,7 +3017,7 @@ static void riff_remove(int note)
 }
 static void riff_add(int note, int vel)
 {
-    if (F.latched && !F.keys) F.n = 0;                        /* HOLD: a new run replaces the one kept */
+    F.over = 0; if (F.latched && !F.keys) { F.over = F.n; F.n = 0; }                        /* HOLD: a new run replaces the one kept */
     F.latched = 0; F.keys++; F.vel = (uint8_t)vel; F.ready = 0;
     for (int i = 0; i < F.n; i++) if (F.note[i] == note) return;
     if (F.n == 16) return;
@@ -3360,7 +3360,7 @@ COLD static int om_notes(int n, int ot, int pt, uint8_t *out)   /* what the key 
 /* HARP: a white key more, one less (its string); its next note over the chord now */
 COLD static void harp_add(int s, int vel)
 {
-    if (H.latched && !H.keys) H.n = 0;                        /* HOLD: a new run replaces the one kept */
+    int over = H.latched && !H.keys ? H.n : 0; if (over) H.n = 0;                        /* HOLD: a new run replaces the one kept */
     H.latched = 0; H.keys++; H.vel = (uint8_t)vel; H.ready = 0;
     for (int i = 0; i < H.n; i++) if (H.key[i] == s) return;
     if (H.n == HARP_KEYS) return;
@@ -3368,12 +3368,14 @@ COLD static void harp_add(int s, int vel)
         uint32_t iv = HARP_TICKS[om[OMV_HRATE]], now = Q.playing ? Q.tick : roll_clock;
         /* LOCK: the sequencer's grid; stopped, AUTO's, or the one it was last on, a bar at most ago; a key a little late: at once,
          * on its place still. Off: the grid starts with the key */
-        if (!om[OMV_HLOCK]) H.org = now;
+        uint32_t next = H.grid, last = next - iv; over = over && next - now <= iv;
+        if (!om[OMV_HLOCK]) H.org = !over ? now : now - last > iv / 3u ? next : last;   /* (HOLD, another key: the run goes on in time) */
         else if (Q.playing) H.org = 0;
         else if (au.on) H.org = au.at - om_iv();
         else if (now - H.on_at > SEQ_BAR) H.org = now;
-        H.grid = H.org + (now - H.org) / iv * iv; if (now - H.grid > iv / 3u) H.grid += iv;
+        if ((int32_t)(H.org - now) > 0) H.grid = H.org; else { H.grid = H.org + (now - H.org) / iv * iv; if (now - H.grid > iv / 3u) H.grid += iv; }
         H.at = H.grid + (((H.grid - H.org) / iv) & 1u ? iv / 2u * om[OMV_HSWING] / 100u : 0u); if (H.at == now) H.at--;
+        H.join = over && (int32_t)(now - H.at) > 0 && now - H.on_at < iv && (int32_t)(H.on_at - H.at) >= 0 && (int32_t)(H.off_at - H.on_at) > 0;   /* (its place has struck already: harp_next) */
         H.step = 0; H.walk = 0; H.again = 0; H.seed = H.seed * 1664525u + 1013904223u;
     }
     H.key[H.n] = (int8_t)s; H.n++;
@@ -3413,6 +3415,7 @@ __attribute__((noinline)) COLD static void harp_next(void)    /* (in the audio b
     H.nx = 0; H.twice = h.twice; H.go = h.go; H.slide = h.slide;
     for (int i = 0; i < h.n; i++) { int x = harp_note(h.s[i]), was = 0; for (int j = 0; j < H.nx; j++) was |= H.nxt[j] == x; if (!was) H.nxt[H.nx++] = (uint8_t)x; }
     int v = H.vel * h.vel / 100; H.nvel = (uint8_t)(v < 1 ? 1 : v); H.ready = 1;
+    if (H.join) H.nx = H.go = H.join = 0;                     /* (a key a little late: its place has struck already, never twice: the new run starts at the next) */
 }
 /* a slide (SLIDE, GLIDE): the voices sounding go to the notes x, nothing struck. 0: they cannot (not HALO's DX7 in POLY, another number of notes): struck */
 __attribute__((noinline)) COLD static int harp_link(const uint8_t *x, int n, int vel)
@@ -3439,17 +3442,20 @@ COLD static uint32_t riff_chord(int *bass)                    /* OMNI's chord as
 COLD static void riff_at(uint32_t pos, uint32_t step, int *walk, const uint8_t *held, int n, const arp_cfg *c, riff_hit *h) { int b = 0; uint32_t m = riff_chord(&b); riff_pick(c, rf, held, n, harm[2].scale, harm[2].root, m, b, pos, step, walk, h); }
 __attribute__((noinline)) COLD static void riff_next(void)    /* (in the audio block, while the window is on) */
 {
-    riff_hit h; uint32_t iv = HARP_TICKS[arpc[2].rate]; F.iv = (uint16_t)iv;
+    riff_hit h; int late = 0; uint32_t iv = HARP_TICKS[arpc[2].rate]; F.iv = (uint16_t)iv;
     if (F.fresh) {                                            /* the first key: now if stopped, on the grid if playing (a little late: at once) */
-        uint32_t now = F.at; F.org = Q.playing ? 0 : now;
-        F.grid = F.org + (now - F.org) / iv * iv; if (now - F.grid > iv / 3u) F.grid += iv;
+        uint32_t now = F.at, next = F.grid, last = next - iv; int over = F.over && next - now <= iv; F.org = Q.playing ? 0 : now;
+        if (over && !Q.playing) F.org = now - last > iv / 3u ? next : last;   /* (HOLD, another key: the run goes on in time, whenever the key falls) */
+        if ((int32_t)(F.org - now) > 0) F.grid = F.org; else { F.grid = F.org + (now - F.org) / iv * iv; if (now - F.grid > iv / 3u) F.grid += iv; }
         F.at = F.grid + (((F.grid - F.org) / iv) & 1u ? iv / 2u * arpc[2].swing / 100u : 0u); if (F.at == now) F.at--;
         F.step = 0; F.walk = 0; F.again = F.fresh = 0;
+        late = over && (int32_t)(now - F.at) > 0 && (int32_t)(F.off_at - last) > 0 && now - last < iv;
     }
     F.nwalk = F.walk;
     riff_at((F.grid - F.org) / F.iv, F.step, &F.nwalk, F.note, F.n, &arpc[2], &h);
     F.nx = h.on ? h.note : 0; F.slide = h.slide; F.twice = h.twice; F.go = h.go; F.first = h.first;
     F.nvel = (uint8_t)(h.acc ? 127 : F.vel > 104 ? 104 : F.vel < 1 ? 1 : F.vel); F.ready = 1;   /* (127: the 303's accent) */
+    if (late) F.nx = F.go = 0;                                /* (a key a little late: its place has struck already, never twice: the new run starts at the next) */
 }
 COLD static void om_map(int8_t *sh, int root, int type)        /* ACID's clip, written in the key, over this chord: how far each pitch class goes */
 {
