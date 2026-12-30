@@ -147,7 +147,7 @@ void EXPORT(web_press)(int id, int down)                   /* 0..13 the buttons,
 void EXPORT(web_pot)(int v) { pot = v < 0 ? 0 : v > 1023 ? 1023 : v; }   /* the MASTER knob */
 void EXPORT(web_turn)(int e, int d) { if (e >= 0 && e < 7) enc[e] += d; }
 void EXPORT(web_midi)(uint32_t p) { if (iw - ir < QN) { uint8_t b[4] = { (uint8_t)p, (uint8_t)(p >> 8), (uint8_t)(p >> 16), (uint8_t)(p >> 24) }; memcpy(qi[iw++ % QN], b, 4); } }
-uint8_t *EXPORT(web_state)(void)                           /* what the page's own drawing shows: the track, PLAY, REC, the four knobs' values 0..100 (255 none); for its three moves: OMNI on, the chord heard (1..10, 0 none), HARP (0 off, 1 on, 2 playing), ACID on FOLLOW */
+uint8_t *EXPORT(web_state)(void)                           /* what the page's own drawing shows: the track, PLAY, REC, the four knobs' values 0..100 (255 none); for its three moves: OMNI on, the chord heard (1..10, 0 none), HARP (0 off, 1 on, 2 playing), ACID (0 FREE, 1 FOLLOW, 2 ROOT) */
 {
     static uint8_t o[11];
     o[0] = (uint8_t)trk; o[1] = V.playing; o[2] = V.recording;
@@ -157,7 +157,8 @@ uint8_t *EXPORT(web_state)(void)                           /* what the page's ow
 }
 /* the page's three moves. 1: the project a visitor plays them on: the small loop without HALO's own clip, HALO chosen, its black keys the
  * chords of TRANCE (over the loop's own bass, in A minor), a chord and a run of HARP kept when let go (one mouse, one finger), PLAY on.
- * 2: SEL opens on OMNI 2, where ACID's FOLLOW is. All of it by the firmware's own functions; the visitor's moves are the real ones */
+ * 2: SEL opens on OMNI 2, where ACID's FOLLOW and ROOT are. STOP ends the chord and the run too: the visitor never turned HOLD on (web_half). All of it by the firmware's own functions; the visitor's moves are the real ones */
+static int in_moves;
 static int same_name(const char *a, const char *b) { while (*a && *a == *b) a++, b++; return *a == *b; }
 void EXPORT(web_moves)(int n)
 {
@@ -165,7 +166,7 @@ void EXPORT(web_moves)(int n)
     int b = 0, s = 0; transport(0); new_project(1); seq_pat_erase(&Q, 1, 0); harm[1].root = harm[2].root = 9;
     while (s < gb_npresets && !same_name(gb_presets[s].name, "TINE EP")) s++;
     while (b < omni_user() && !same_name(omni_bank_name(b), "TRANCE")) b++;
-    snd_load(1, s); select_track(1); om_toggle(OM_OMNI); om_set(OMV_BANK, b); om_set(OMV_HOLD, 1); om_set(OMV_HHOLD, 1); transport(1);
+    snd_load(1, s); select_track(1); om_toggle(OM_OMNI); om_set(OMV_BANK, b); om_set(OMV_HOLD, 1); om_set(OMV_HHOLD, 1); transport(1); in_moves = 1;
 }
 /* what is on the screen, for the page's panel: "page|track|mode|button|KNOB 1|2|3|4|the page before|after|MIX's row|MENU's section", the names as
  * the screen writes them. Pages of their own: +FX.. a button held, STEP a step held, SHEET, CLIP HELD, REC READY, TAKE, MENU */
@@ -194,7 +195,7 @@ const char *EXPORT(web_info)(void)
 void EXPORT(web_start)(void) { app_main(60); }
 int EXPORT(web_half)(void)                                 /* one half made: its 256 frames in web_out; 0: none after a long while */
 {
-    uint32_t m = made; on = 0;
-    for (int i = 0; i < 100000; i++) { app_pass(); if (made != m) return 1; }
+    uint32_t m = made; int was = Q.playing; on = 0;
+    for (int i = 0; i < 100000; i++) { app_pass(); if (in_moves && was && !Q.playing) { was = 0; harp_stop(); au.on = 0; om_down = 0; lo_end_free(1, 0); } if (made != m) return 1; }
     return 0;
 }

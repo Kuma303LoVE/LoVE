@@ -13,6 +13,7 @@ let s = st(); ok(s.track === 1 && s.play && s.omni && !s.chord && !s.harp && !s.
 [1, 3, 5, 8, 10, 13, 15, 17, 20, 22].forEach((k, i) => { tap(14 + k); if (st().chord !== i + 1) ok(0, 'the black key ' + (i + 1)); }); run(200); ok(st().chord === 10, 'ten black keys, ten chords, the last one kept');
 tap(10); ok(page() === 'HARP', 'ARP opens HARP'); turn(2, 1); ok(st().harp === 1, 'KNOB 1: HARP on');
 tap(14 + 7); run(200); ok(st().harp === 2, 'a white key: a pattern, kept'); tap(15); ok(st().harp === 2 && st().chord === 1, 'another chord under it');
-x.web_moves(2); tap(3); ok(page() === 'OMNI 2', 'SEL opens OMNI 2'); turn(5, 1); ok(st().follow === 1, 'KNOB 4: ACID on FOLLOW');
+x.web_moves(2); tap(3); ok(page() === 'OMNI 2', 'SEL opens OMNI 2'); turn(5, 1); ok(st().follow === 1, 'KNOB 4: ACID on FOLLOW'); turn(5, 1); ok(st().follow === 2, 'KNOB 4 again: ROOT');
+tap(12); s = st(); ok(!s.play && !s.chord && s.harp === 1, 'STOP: the chord and the pattern end'); tap(12); tap(21); ok(st().play && st().harp === 2, 'PLAY again, a white key: a pattern');
 tap(13); ok(new Uint8Array(x.memory.buffer, x.web_state(), 11)[2] === 1, 'REC takes it into the clip');
 process.exit(bad ? 1 : 0);
