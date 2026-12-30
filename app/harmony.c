@@ -391,6 +391,27 @@ int omni_shift(int scale, int key, int root, int pc)
     if (up > 6) d -= SIZE[scale];
     return degree(scale, 0, i + d) - STEPS[scale][i];     /* (the scale's own steps: C E G over C, D F A over D minor's) */
 }
+/* the bass's root, third, fifth and seventh are the chord's own (a sus4 has a fourth for a third); its other notes, the ones it passes by,
+ * stay in the key. A note the scale has not (a passing one) goes as far as the scale's note under it */
+int omni_over(int scale, int minor, int up, int type, int rel)
+{
+    if (SIZE[scale] != 7) scale = minor ? 2 : 1;          /* (chromatic, five notes..: the whole scale they are taken from) */
+    uint32_t in = 0, c = 1; int t = rel + omni_shift(scale, 0, up, rel) - (up > 6 ? up - 12 : up), lo, hi;
+    for (int i = 0; i < 7; i++) in |= 1u << STEPS[scale][i];
+    for (int i = 0; i < 3; i++) c |= 1u << TONES[type][i];
+#define HAS(x) ((c >> (x)) & 1u)
+#define KEY(x) ((in >> ((up + (x)) % 12)) & 1u)
+    if (rel == 3 || rel == 4) return HAS(3) ? 3 : HAS(4) ? 4 : HAS(5) ? 5 : t == 3 ? 2 : t;
+    if (rel == 7 || (rel == 6 && (in & 0xC0u) == 0x40u)) return HAS(6) ? 6 : HAS(8) ? 8 : 7;
+    if (rel >= 10) { if (HAS(9) || HAS(10) || HAS(11)) return HAS(11) ? 11 : HAS(10) ? 10 : 9; lo = 10; hi = 11; }
+    else if (!rel || !((in >> rel) & 1u)) return t;
+    else if (rel < 3) { lo = 1; hi = 2; } else if (rel < 7) { lo = 5; hi = 6; } else { lo = 8; hi = 9; }
+    if (HAS(lo) || HAS(hi)) return HAS(lo) ? lo : hi;
+    if (t < lo || t > hi) t = rel;
+    return !KEY(t) && KEY(lo + hi - t) ? lo + hi - t : t;
+#undef HAS
+#undef KEY
+}
 const char *omni_note(int pc, int key, int minor)
 {
     static const char *const FLAT[12] = { "C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B" };

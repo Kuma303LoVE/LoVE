@@ -54,6 +54,7 @@ run halomute halomute -                  # heard on one key: ARP, ATK at the top
 run filtshut filtshut -                  # a controller never shuts its filter unseen
 run omni omni -                          # OMNI: black keys chords, white keys notes, by keys, MIDI and pads, recorded, saved
 run omnisplit omnisplit -                # SPLIT, and nothing of one mode in the other
+run omnibass omnibass -                  # ACID over OMNI's chords: no wrong note, held over a change or struck just before it
 run omniauto omniauto -                  # OMNI's banks of progressions, AUTO in time, recorded, left to the clip
 run omniharp omniharp -                  # HARP: the white keys arpeggiated, over AUTO, recorded, during a save
 run omnigliss omnigliss -                # GLISS: each preset by keys, strum, AUTO, clip
