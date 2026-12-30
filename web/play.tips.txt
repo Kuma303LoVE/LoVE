@@ -82,7 +82,7 @@ DRIVE = Amount of distortion.
 PEDAL = Kind of distortion: OD, DS, TURBO, METAL.
 SLIDE = Glide time between tied notes.
 [ACID:FILTER]
-FILTER = Its character: DIODE, PURE or ANALOG.
+FILTER = Its character: a 303's (DIODE, PURE, ANALOG) or another synth's.
 SAT = The filter's saturation. 0 is clean.
 TRACK = High notes open the filter more.
 MUFFLE = Rounder and thicker.
@@ -314,6 +314,29 @@ HOLD = Goes on when you let go.
 MOVE = Shifts each time round.
 DOUBLE = Adds a second note to each.
 LOCK = ON: locked to the tempo. OFF: starts with your key.
+[HARP 4]
+SLIDE = How many notes slide into the next one.
+GLIDE = How long a slide takes.
+[RIFF]
+MODE = The order of the notes. OFF: no RIFF.
+RATE = The speed, in time with the tempo.
+SIZE = How many notes the line runs over.
+RHYTHM = Which steps play.
+[RIFF 2]
+NOTES = The notes one key gives: a chord, a scale, HALO's chord (OMNI).
+GATE = How long each note lasts.
+SWING = Delays every second note.
+HOLD = ON: the line goes on once the keys are let go.
+[RIFF 3]
+ACCENT = How many notes are accented, the strong places first.
+SLIDE = How many notes slide into the next one.
+OCT = How often a note jumps an octave.
+VARY = Small surprises along the way.
+[RIFF 4]
+PROB = How likely each note is to play.
+LOOP = After how many steps the same line comes back.
+MOVE = Shifts the line each time round.
+DICE = Draws another line.
 [ROLL]
 RATE = Speed of the repeats.
 # ---- FX

@@ -4258,6 +4258,14 @@ static void sc_omniharp(void)
     /* its pages; ARP's own after them; another track: ARP */
     EXPECT(hp_page(PG_HARP2), "HARP 2"); turn(ENC_KNOB4, 5); EXPECT(om[OMV_HVARY] >= 10, "VARY %d", om[OMV_HVARY]); shot("harp-2"); om_set(OMV_HVARY, 0);
     EXPECT(hp_page(PG_HARP3), "HARP 3"); turn(ENC_KNOB1, 1); EXPECT(om[OMV_HHOLD], "HOLD"); shot("harp-3"); EXPECT(hp_page(PG_ARP), "ARP"); shot("harp-arp"); hp_page(PG_HARP);
+    /* HARP 4: SLIDE: the voice goes on to the next note; GLIDE; none left on; at 0, every note struck */
+    om_set(OMV_HHOLD, 0); EXPECT(hp_page(PG_HARP4), "HARP 4"); turn(ENC_KNOB1, 20); EXPECT(om[OMV_HSLIDE] > 40, "SLIDE %d", om[OMV_HSLIDE]); wait_ms(1200); shot("harp-4"); hp_page(PG_HARP);
+    for (int sl = 0; sl <= 100; sl += 50) {
+        om_set(OMV_HSLIDE, sl); om_set(OMV_HMODE, AM_UPDN); int h0 = S.vis_hit[1]; keydown(k); hp_run(3000); int st = S.vis_hit[1] - h0; keyup(k); wait_ms(40);
+        EXPECT(hp_n >= 15 && (sl ? st < hp_n * (sl > 50 ? 30 : 75) / 100 : st >= hp_n) && !om_heard(), "SLIDE %d: %d notes, %d struck, %d left on", sl, hp_n, st, om_heard());
+    }
+    om_set(OMV_HSLIDE, 60); keydown(3); keydown(k); for (int i = 0; i < 12; i++) { keydown(OM_BLACK[4 + i % 3]); hp_run(97 + i * 13); keyup(OM_BLACK[4 + i % 3]); } keyup(k); keyup(3); wait_ms(60); EXPECT(!om_heard(), "slides over new chords: %d left on", om_heard());
+    om_set(OMV_HSLIDE, 0); om_set(OMV_HMODE, AM_UP); om_set(OMV_HHOLD, 1);
     /* HOLD: it goes on; a new key replaces it; under another track too */
     tapkey(k); hp_run(400); EXPECT(hp_n >= 2 && H.n == 1, "HOLD: %d", hp_n); tapkey(white_key[6]); EXPECT(H.n == 1 && H.key[0] == 6, "HOLD, another: %d keys", H.n);
     turn(ENC_ALGORITHM, 1); hp_run(300); EXPECT(hp_n >= 2 && sticky == PG_RIFF, "under ACID: %d notes, page %d", hp_n, sticky); turn(ENC_ALGORITHM, -1);
@@ -4271,6 +4279,13 @@ static void sc_omniharp(void)
     while (Q.tick % SEQ_BAR < SEQ_BAR - 40) wait_ms(1); int first = 0; { uint32_t a = (Q.tick / SEQ_BAR + 1) * SEQ_BAR; hp_run(120); for (int i = 0; i < hp_n && !first; i++) if (hp_t[i] >= a) first = hp_x[i]; }
     EXPECT(first == omni_string_note(om_root, om_type, 0), "the bar's first note: %d, not %d's %d", first, om_root, omni_string_note(om_root, om_type, 0));
     { const seq_pat *q = &Q.t[1].pat[Q.t[1].cur]; int in = 0; for (int i = 0; i < q->n; i++) in += q->ev[i].tick % SEQ_TPS < 6; EXPECT(q->n > 20 && in == q->n, "REC: %d of %d on the grid", in, q->n); }
+    {   /* a take with slides: in the clip, played back as slides */
+        om_set(OMV_AUTO, 0); om_stop(); om_set(OMV_HSLIDE, 60); om_set(OMV_HMODE, AM_UPDN); seq_clear(&Q, 1); harp_stop(); tapkey(white_key[0]); hp_run(4200); om_set(OMV_HMODE, AM_OFF); seq_record(&Q, 0, 1); wait_ms(50);
+        const seq_pat *q = &Q.t[1].pat[Q.t[1].cur]; int sl = 0; for (int i = 0; i < q->n; i++) sl += (q->ev[i].ratchet & SEQ_SLIDE) != 0;
+        int h0 = S.vis_hit[1], most = 0; for (int i = 0; i < 2600; i++) { wait_ms(1); int c = 0; for (int j = 0; j < GB_NVOICE; j++) c += S.v[j].state == V_ON && S.v[j].track == 1; if (c > most) most = c; } int st = S.vis_hit[1] - h0;
+        EXPECT(sl > 3 && sl < q->n && st > 4 && st < q->n - 2 && most <= 2, "the clip: %d notes, %d slides, %d struck in a bar, %d voices", q->n, sl, st, most);
+        om_set(OMV_HSLIDE, 0); om_set(OMV_HMODE, AM_UP); seq_record(&Q, 1, 1);
+    }
     /* LOCK: keys struck anywhere fall on the grid; off: at once, where they are struck; a chord a little late is the run's own, its take too */
     om_set(OMV_AUTO, 0); om_set(OMV_HHOLD, 0); seq_record(&Q, 0, 1); seq_clear(&Q, 1); keydown(3);
     for (int l = 1; l >= 0; l--) { int off = 0, n = 0; om_set(OMV_HLOCK, l); for (int i = 0; i < 24; i++) { wait_ms(37 + i * 7 % 60); keydown(k); hp_run(260); keyup(k); for (int j = 0; j < hp_n; j++) { n++; off += (hp_t[j] - 1) % SEQ_TPS > 5 && !(j == 0 && (hp_t[j] - 1) % SEQ_TPS <= SEQ_TPS / 3 + 12); } }
@@ -4303,13 +4318,14 @@ static void sc_harphear(void)
     EXPECT(!strncmp(snd_name(preset_origin(preset_of[1])), T[e].snd, strlen(T[e].snd)), "no sound %s", T[e].snd);
     seq_set_bpm(&Q, T[e].bpm); sel_oct(1); int b = 0; while (b < omni_user() && strcmp(omni_bank_name(b), T[e].bank)) b++; EXPECT(b < omni_user(), "no bank %s", T[e].bank);
     om_set(OMV_BANK, b); om_set(OMV_AUTO, OA_1); om_set(OMV_LOOP, 1); om_set(OMV_LEVEL, 45); for (int i = 0; i < 12; i++) om_set(OMV_HMODE + i, T[e].h[i]);
+    if (getenv("HARP_SLIDE")) om_set(OMV_HSLIDE, atoi(getenv("HARP_SLIDE")));
     wait_ms(500); wav_on(T[e].nm); wait_ms(50); tap(B_PLAY); keydown(1); keyup(1); tapkey(white_key[4]);
     wait_ms((int)(8 * 4 * 60000.0 / T[e].bpm)); om_set(OMV_HMODE, 0); om_set(OMV_AUTO, 0); om_stop(); wait_ms(2000);
 }
 /* its listening tests: a file a bank (OMNI_BANK: that one, 1..20, 22..34 more of dance music, 35..66 the modes, over C): its two progressions played by AUTO,
  * a DX7 sound and a tempo of its style, the white keys over them; 21: with PULSE and ACID (FOLLOW). OMNI_LIST: HALO's sounds, named */
 /* ACID's RIFF: its pages; one key, several; one voice, accents, slides, rests; HOLD, REC, a save, kept; the keys let go, nothing left on.
- * RIFF_EX=1..12: its listening tests, SND_EX=0..: a factory sound of ACID by the same line (from the first with another synth's filter) */
+ * RIFF_EX=1..6: its listening tests, SND_EX=0..: a factory sound of ACID by the same line (from the first with another synth's filter) */
 static void rf_run(int ms) { hp_n = 0; int was = F.on ? F.snd : -1; uint32_t o = F.off_at; for (int i = 0; i < ms; i++) { wait_ms(1); if (F.on && (F.snd != was || F.off_at != o) && hp_n < 400) { hp_t[hp_n] = Q.playing ? Q.tick : roll_clock; hp_x[hp_n++] = F.snd | (F.nvel == 127) << 8 | F.tie << 9; } was = F.on ? F.snd : -1; o = F.off_at; } }
 static int rf_voices(void) { int n = 0; for (int i = 0; i < GB_NVOICE; i++) n += S.v[i].state == V_ON && S.v[i].track == 2; return n; }
 static void sc_acidriff(void)
@@ -4345,14 +4361,10 @@ static void sc_riffhear(void)
     static const struct { const char *nm, *snd; uint8_t bpm, key, a[7], r[RF_N]; } T[] = {   /* MODE RATE SIZE GATE SWING PROB HOLD · RHYTHM NOTES ACCENT SLIDE OCT VARY LOOP MOVE DICE */
         { "01-UP-MIN7-ACID303", "ACID 303", 128, 0, { AM_UP, 5, 5, 55, 0, 100, 1 }, { 0, RN_MIN7, 30, 25, 0, 0, 11, 0, 0 } },
         { "02-RANDOM-ACID-LOOP16", "ACID 303", 132, 0, { AM_RND, 5, 6, 55, 0, 90, 1 }, { 0, RN_ACID, 45, 45, 15, 0, 11, 0, 6 } },
-        { "03-PINKY-332-MS20-SCREAM", "MS20 SCREAM", 126, 0, { AM_PINKY, 5, 6, 50, 0, 100, 1 }, { 3, RN_MIN, 40, 20, 0, 0, 0, 0, 0 } },
-        { "04-WALK-PENTA-MINI-BASS", "MINI BASS", 104, 0, { AM_WALK, 5, 8, 70, 30, 85, 1 }, { 0, RN_PENTA, 25, 30, 0, 0, 11, 0, 12 } },
-        { "05-OCTAVES-JUNO-BASS", "JUNO BASS", 122, 0, { AM_UPDN, 5, 3, 45, 0, 100, 1 }, { 0, RN_OCT, 50, 0, 0, 0, 0, 0, 0 } },
-        { "06-BLUES-WASP-STING", "WASP STING", 112, 0, { HM_BROKEN, 5, 7, 55, 40, 85, 1 }, { 0, RN_BLUES, 40, 35, 10, 20, 12, 0, 22 } },
-        { "07-STAIRS-MOVE-SEM-RUBBER", "SEM RUBBER", 118, 0, { HM_STAIRS, 5, 6, 60, 0, 100, 1 }, { 0, RN_MIN7, 30, 25, 0, 0, 0, 1, 0 } },
-        { "08-LOOP7-MINI-PLUCK", "MINI PLUCK", 124, 0, { AM_CONV, 5, 6, 50, 0, 100, 1 }, { 0, RN_MIN7, 35, 30, 10, 0, 6, 0, 3 } },
-        { "09-TRIPLETS-JUNO-ACID", "JUNO ACID", 96, 0, { HM_CD, 6, 7, 55, 0, 90, 1 }, { 0, RN_DOM7, 35, 40, 0, 15, 11, 0, 31 } },
-        { "10-SLIDES-SCREAM303", "SCREAM 303", 134, 0, { AM_RND, 5, 4, 60, 0, 80, 1 }, { 0, RN_ACID, 50, 85, 25, 0, 8, 0, 17 } } };
+        { "03-OCTAVES-JUNO", "JUNO", 122, 0, { AM_UPDN, 5, 3, 45, 0, 100, 1 }, { 0, RN_OCT, 40, 25, 0, 0, 0, 0, 0 } },
+        { "04-WALK-PENTA-MINIMOOG", "MINIMOOG", 104, 0, { AM_WALK, 5, 8, 65, 30, 85, 1 }, { 0, RN_PENTA, 35, 35, 0, 0, 11, 0, 12 } },
+        { "05-332-SH101", "SH-101", 126, 0, { AM_PINKY, 5, 6, 50, 0, 100, 1 }, { 3, RN_MIN, 40, 40, 0, 0, 0, 0, 0 } },
+        { "06-BLUES-MS20", "MS-20", 112, 0, { HM_BROKEN, 5, 7, 55, 40, 85, 1 }, { 0, RN_BLUES, 40, 35, 10, 20, 12, 0, 22 } } };
     static const int NOTE[4] = { 0, 0, 3, 1 };
     boot_wait(); new_project(0); wait_ms(1500); select_track(2); wait_ms(200); const char *g = getenv("RIFF_EX"), *z = getenv("SND_EX");
     if (g) {
@@ -4360,7 +4372,7 @@ static void sc_riffhear(void)
         snd_load(2, preset_named(T[e].snd)); seq_set_bpm(&Q, T[e].bpm); const uint8_t *a = T[e].a; arpc[2] = (arp_cfg){ .mode = a[0], .rate = a[1], .oct = a[2], .gate = a[3], .swing = a[4], .prob = a[5], .hold = a[6] }; memcpy(rf, T[e].r, sizeof rf); F.ready = 0;
         wait_ms(500); wav_on(T[e].nm); wait_ms(50); for (int i = 0; i < 4; i++) { keydown(NOTE[i]); keyup(NOTE[i]); wait_ms((int)(4 * 60000.0 / T[e].bpm)); } riff_stop(); wait_ms(700); return;
     }
-    int e = z ? atoi(z) : 0, p = preset_named("MINI BASS") + e; if (p >= gb_npresets) return;
+    int e = z ? atoi(z) : 0, p = preset_named("MINIMOOG") + e; if (p >= gb_npresets) return;
     char b[40]; snprintf(b, sizeof b, "%02d-%s", e + 1, gb_presets[p].name); for (char *c = b; *c; c++) if (*c == ' ') *c = '-';
     /* the same line for all: long notes, then a run with accents and slides */
     static const int8_t L[16] = { 0, 0, 12, 0, 3, 0, 10, 12, 0, 0, 7, 0, 3, 5, 0, 10 }; static const uint8_t AC[16] = { 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1 }, SL[16] = { 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0 };

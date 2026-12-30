@@ -36,19 +36,13 @@ const gb_preset gb_presets[] = {
     { "808 BASS",    ENG_ACID, K_BASS, { 112, 10, 8, 104, 40, 2, 56, 52 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 12, 8 }, { SP_A_WIDE, 1, SP_VOICE, 2, -1 }, 1382 },
     { "REESE",       ENG_ACID, K_BASS, { 52, 40, 36, 96, 30, 1, 30, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 12, 8 }, { SP_A_WIDE, 1, SP_A_PW, 80, SP_VOICE, 2, -1 }, 1785 },
     { "CLEAN SQR",   ENG_ACID, K_BASS, { 60, 56, 56, 50, 48, 3, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 12, 8 }, { SP_FTYPE, 1, -1 }, 2624 },
-    /* the other synths' filters (engine/bass303.c): each with sounds of its own */
-    { "MINI BASS",   ENG_ACID, K_BASS, { 50, 40, 54, 58, 44, 0, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 8, 6 }, { SP_FTYPE, 3, SP_A_SUB, 60, -1 }, 1597 },
-    { "MINI FAT",    ENG_ACID, K_BASS, { 44, 52, 44, 76, 40, 1, 0, 26 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 0, 6 }, { SP_FTYPE, 3, SP_A_SUB, 80, SP_A_PW, 44, -1 }, 1534 },
+    /* after the other synths, by their filters (engine/bass303.c), clean: SAT 0, no DRIVE (MINI PLUCK: SAT whole) */
+    { "MINIMOOG",    ENG_ACID, K_BASS, { 52, 34, 56, 56, 36, 0, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 0, 0 }, { SP_FTYPE, 3, SP_A_SUB, 70, SP_A_SAT, 0, -1 }, 1131 },
+    { "TAURUS",      ENG_ACID, K_BASS, { 34, 18, 34, 92, 24, 1, 0, 36 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 0, 0 }, { SP_FTYPE, 3, SP_A_PW, 30, SP_A_SAT, 0, -1 }, 1119 },
+    { "SH-101",      ENG_ACID, K_BASS, { 50, 40, 72, 40, 40, 0, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 0, 0 }, { SP_FTYPE, 6, SP_A_SUB, 90, SP_A_SAT, 0, -1 }, 1318 },
+    { "JUNO",        ENG_ACID, K_BASS, { 58, 28, 40, 64, 30, 3, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 40, 0, 0 }, { SP_FTYPE, 6, SP_A_SUB, 60, SP_A_SAT, 0, -1 }, 1849 },
+    { "OBERHEIM",    ENG_ACID, K_BASS, { 62, 40, 48, 60, 34, 0, 0, 26 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 0, 0 }, { SP_FTYPE, 5, SP_A_SUB, 40, SP_A_SAT, 0, -1 }, 1573 },
+    { "MS-20",       ENG_ACID, K_BASS, { 56, 44, 60, 46, 40, 0, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 0, 0 }, { SP_FTYPE, 4, SP_A_SAT, 0, -1 }, 1319 },
     { "MINI PLUCK",  ENG_ACID, K_BASS, { 38, 64, 96, 30, 60, 3, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 20, 14 }, { SP_FTYPE, 3, SP_A_WIDE, 1, -1 }, 3094 },
-    { "MINI SING",   ENG_ACID, K_BASS, { 62, 116, 64, 60, 60, 0, 0, 52 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 24, 16 }, { SP_FTYPE, 3, SP_A_SAT, 70, SP_A_TRACK, 64, -1 }, 1234 },
-    { "MS20 BASS",   ENG_ACID, K_BASS, { 46, 72, 72, 44, 60, 0, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 8, 6 }, { SP_FTYPE, 4, -1 }, 1460 },
-    { "MS20 SCREAM", ENG_ACID, K_BASS, { 54, 120, 98, 46, 96, 3, 30, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 14, 10 }, { SP_FTYPE, 4, -1 }, 893 },
-    { "MS20 DIRT",   ENG_ACID, K_BASS, { 42, 98, 64, 50, 80, 0, 64, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 0, 6 }, { SP_FTYPE, 4, SP_A_DIST, 1, SP_A_FM, 46, -1 }, 1521 },
-    { "SEM ROUND",   ENG_ACID, K_BASS, { 50, 44, 42, 72, 40, 3, 0, 26 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 8, 8 }, { SP_FTYPE, 5, SP_A_SUB, 56, -1 }, 1619 },
-    { "SEM RUBBER",  ENG_ACID, K_BASS, { 42, 108, 84, 36, 60, 0, 0, 34 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 14, 8 }, { SP_FTYPE, 5, SP_A_SUB, 30, -1 }, 1382 },
-    { "JUNO BASS",   ENG_ACID, K_BASS, { 48, 46, 48, 62, 44, 3, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 44, 0, 8 }, { SP_FTYPE, 6, SP_A_SUB, 90, SP_A_PW, 88, -1 }, 2199 },
-    { "JUNO ACID",   ENG_ACID, K_BASS, { 50, 112, 86, 44, 72, 0, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 16, 10 }, { SP_FTYPE, 6, -1 }, 2256 },
-    { "WASP STING",  ENG_ACID, K_BASS, { 72, 104, 92, 44, 84, 3, 0, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 14, 10 }, { SP_FTYPE, 7, -1 }, 1703 },
-    { "WASP BUZZ",   ENG_ACID, K_BASS, { 74, 86, 56, 60, 70, 0, 34, 21 }, { 0, 64, 127, 8 }, 0, 1, { 0, 0, 0, 6 }, { SP_FTYPE, 7, SP_A_SUB, 70, -1 }, 1078 },
 };
 const int gb_npresets = (int)(sizeof gb_presets / sizeof gb_presets[0]);

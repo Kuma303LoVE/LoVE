@@ -478,7 +478,7 @@ static inline float coeffs(float x, float reso, float *k)
 /* the other synths' filters (bass303_set_filter), each after what makes it known, not a circuit simulated: the MINIMOOG's ladder (four poles,
  * driven, thinner as RESO goes up), the MS-20's (two poles, its resonance clipped by diodes: it screams, and lets go when loud), the SEM's
  * (two poles, soft, never quite on its own), the JUNO's (four poles, clean, its lows kept), the WASP's (two poles through logic chips: dirty).
- * All zero-delay, tuned as they sing. k at RESO 1; the squeeze's gain at SAT 0, what SAT adds; its bias; the level; the lows given back (BASS_KEEP);
+ * All zero-delay, tuned as they sing. k at RESO 1; the squeeze's gain at SAT 0 and RESO 1 (a fifth of it at RESO 0: clean), what SAT adds; its bias at SAT 1; the level; the lows given back (BASS_KEEP);
  * how much of the ladder's thinning is made up */
 typedef struct { uint8_t poles; float k, g0, g1, bias, lev, keep, comp; } flt_kind;
 static const flt_kind FLT[BASS303_NFILT - 1] = {
@@ -760,7 +760,8 @@ static inline float squeeze(float x) { x = fm_clampf(x * 0.666667f, -1.0f, 1.0f)
 B303_APART static void flt_run(bass303_t *b, const b303_ctl *w, const float *osc, float *x, int n)
 {
     const flt_kind *f = &FLT[b->flt - 1];
-    const float g = f->g0 + f->g1 * b->sat, gi = 1.0f / g, bias = f->bias, dc = squeeze(bias), fmd = b->fm;
+    float r4 = fm_clampf(w->rs[0] * w->rs[0], 0.0f, 1.0f); r4 *= r4;  /* (SAT 0: straight, until RESO needs holding back) */
+    const float g = f->g0 * (1.0f - 0.8f * (1.0f - r4) * (1.0f - b->sat)) + f->g1 * b->sat, gi = 1.0f / g, bias = f->bias * b->sat, dc = squeeze(bias), fmd = b->fm;
     float s1 = b->f_y1, s2 = b->f_y2, s3 = b->f_y3, s4 = b->f_y4;
     for (int i = 0; i < 2 * n; i++) {
         flt_co c = { w->b0[i >> 1], w->k[i >> 1], w->d[i >> 1], 0.0f };
