@@ -87,6 +87,21 @@ int main(void)
         { static const uint8_t L[3] = { 45, 48, 52 }; omni_name(L, 3, 9, "A", nm); CHECK(!strcmp(nm, "Am"), "named %s", nm); }
         CHECK(omni_fifth(2, 9, 71) == 79 || omni_fifth(2, 9, 71) == 77, "EPIC on B in A minor: F or G"); CHECK(omni_fifth(-1, 0, 60) == 67, "a perfect fifth");
         CHECK(omni_shift(1, 0, 2, 4) == 1 && omni_shift(1, 0, 2, 0) == 2 && omni_shift(1, 0, 7, 0) == -5 && omni_shift(1, 0, 10, 4) == -2, "the bass over D, G, Bb in C major");
+        /* ACID over every chord of every bank: its root, third, fifth and seventh never rub on the chord; on the key's own chords its line is as written */
+        { int wrong = 0, moved = 0;
+          for (int sel = 0; sel < SCALE_N; sel++) for (int b = 0; b < omni_banks() - 1; b++) for (int i = 0; i < OMNI_BTN; i++) {
+            uint8_t q[OMNI_BYTES]; omni_default(q); q[OMV_BANK] = (uint8_t)b; int sc = omni_bank_scale(b) ? omni_bank_scale(b) : sel, mi = omni_minor(sc) < 0 ? omni_bank_minor(b) : omni_minor(sc), c = omni_ch(q, i), up = (omni_tonic(b, sel, 0) + c % 12) % 12, ty = c / 12;
+            uint8_t h[5]; int nh = omni_chord(up, ty, h), sev = 0; for (int j = 0; j < nh; j++) { int d = (h[j] - up + 120) % 12; sev |= d >= 9; }
+            for (int rel = 0; rel < 12; rel++) {
+              int t = omni_over(sc, mi, up, ty, rel), in = 0, rub = 0; if (t < 0 || t > 12) wrong++;
+              if (rel != 0 && rel != 3 && rel != 4 && rel != 7 && rel < 10) continue;
+              for (int j = 0; j < nh; j++) { int d = (t + up - h[j] + 120) % 12; in |= !d; rub |= d == 1 || d == 11; }
+              if (rel >= 10 && !sev) { if (t < 10 || t > 11) wrong++; } else if (rub && !in) { if (!wrong++) printf("%s, SEL %d, chord %d: %d gives %d\n", omni_bank_name(b), sel, i, rel, t); }
+            } }
+          static const uint8_t MJ[7] = { 0, 2, 4, 5, 7, 9, 11 }, MN[7] = { 0, 2, 3, 5, 7, 8, 10 };
+          for (int i = 0; i < 7; i++) moved += omni_over(1, 0, 0, OC_MAJ7, MJ[i]) != MJ[i] || omni_over(2, 1, 0, OC_MIN7, MN[i]) != MN[i];
+          CHECK(!wrong && !moved, "ACID over the banks: %d wrong, %d moved on the key's own chord", wrong, moved);
+          CHECK(omni_over(2, 1, 7, OC_7, 3) == 4 && omni_over(1, 0, 2, OC_MIN, 11) == 10 && omni_over(1, 0, 7, OC_SUS4, 4) == 5 && omni_over(2, 1, 2, OC_M7B5, 7) == 6, "a third over G7, a seventh over Dm, a third over Gsus4, a fifth over Dm7b5"); }
         /* names: as the key writes them */
         static const struct { uint8_t root, type, key, minor; const char *n; } NM[] = { { 8, OC_MAJ7, 0, 1, "AbM7" }, { 8, OC_7, 9, 0, "G#7" }, { 10, OC_MIN7, 5, 0, "Bbm7" }, { 6, OC_M7B5, 7, 0, "F#m7b5" }, { 3, OC_MAJ, 0, 0, "Eb" },
             { 11, OC_DIM7, 0, 1, "Bdim7" }, { 8, OC_MAJ, 9, 1, "G#" }, { 1, OC_MIN, 9, 0, "C#m" }, { 1, OC_MAJ9, 0, 1, "DbM9" }, { 0, OC_ADD9, 0, 0, "Cadd9" }, { 6, OC_AUG, 1, 0, "Gb+" } };

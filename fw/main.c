@@ -323,6 +323,9 @@ static arp_cfg arpc[NTRK] = { { 0, 3, 1, 50, 0, 100, 0, 0 }, { 0, 3, 1, 50, 0, 1
  * ACID's sequence moves with the root (a step a pitch class: read in the audio block) */
 static uint8_t om[OMNI_BYTES], om_root, om_type, om_btn;
 static int8_t om_sh[12], om_moved[128];
+/* the next chord when it is known (AUTO's, the clip's): its tick, ACID over it: a note less than half a step before it is that chord's
+ * already (om_over). as, asv: ACID's last note from its clip, as written, its force: held over a change, it goes to the new chord (om_hold) */
+static struct { uint32_t at; int8_t sh[12]; uint8_t on, as, asv; } nx = { .as = 255 };
 static struct { uint8_t on, pos, ahead; uint32_t at, t; } au;   /* OMNI's AUTO: on (2: the transport stopped, 3: started, 4: HALO's clip has the chords), its place (omni_step), the tick of its next chord, when it last changed */
 static struct { uint32_t tick; uint16_t up; uint8_t bass, seen, got, on, nq, q[24][2]; } cq;   /* OMNI: the chord HALO's clip strikes on this tick, its bass and the notes over it; read (om_clip); the white keys to follow; the clip leads; q: its notes of this block, on (their velocity) and off (0), kept until the chord is known (GLISS, STRUM) */
 /* (called by the audio block, in the flash: only while its window is on, tools/xipcheck.py ALLOWED) */
@@ -356,13 +359,14 @@ static int rec_notes(int t, int chord) { return rec_wr == RW_ALL || rec_wr == RW
 static int rec_knobs(void) { return rec_wr == RW_ALL || rec_wr == RW_MOTION; }
 /* a note played on track t, into the take. ACID over OMNI's chord (om_sh moves its clip as it plays): written so
  * that the clip, moved, gives the note played. 1: written */
+static int om_over(int n, int w) { return (nx.on && Q.playing && (int32_t)(Q.tick + (uint32_t)w - nx.at) >= 0 ? nx.sh : om_sh)[n % 12]; }
 static int8_t rec_mv[128] __attribute__((section(".lowbss")));
 static int rec_key(int t, int n, int vel, int on, uint32_t lat, int chord)
 {
     if (!Q.recording || t != Q.rec_trk || !rec_notes(t, chord)) return 0;
     if (t == 2 && on) {
-        int best = 99, at = 0;
-        for (int i = 0; i < 25; i++) { int d = i & 1 ? (i + 1) / 2 : -(i / 2), x = n + d; if (x < 0 || x > 127) continue; int e = x + om_sh[x % 12] - n; e = e < 0 ? -e : e; if (e < best) { best = e; at = d; } }
+        int best = 99, at = 0, w = Q.t[2].quant >= 50 ? seq_qgrid_ticks[Q.t[2].qgrid] / 2 : SEQ_TPS / 2 - 1;   /* (QUANT will play it on the chord) */
+        for (int i = 0; i < 25; i++) { int d = i & 1 ? (i + 1) / 2 : -(i / 2), x = n + d; if (x < 0 || x > 127) continue; int e = x + om_over(x, w) - n; e = e < 0 ? -e : e; if (e < best) { best = e; at = d; } }
         rec_mv[n] = (int8_t)at;
     }
     seq_key(&Q, t == 2 ? n + rec_mv[n] : n, vel, on, lat);
@@ -821,6 +825,7 @@ static int halo_slid(int n);
 static void sq_on(seq_t *s, int t, int n, int v)
 {
     (void)s;
+    if (t == 2) nx.as = 255;
     if (t < NTRK && solo_any() && !solo[t]) return;                    /* a solo: the others are not heard */
     if (S.trk[t].patch.engine == ENG_DRUM && (((S.trk[t].patch.dmute | dm_live) >> (n & 15)) & 1u)) return;   /* a drum sound muted */
     if (t == 1 && lo_n && !au.on && Q.recording && Q.rec_trk == 1 && om_hush(n)) return;   /* (the chord in the hands is being recorded: the clip's under it, that it replaces, is not heard; AUTO leaves the clip its own) */
@@ -832,7 +837,7 @@ static void sq_on(seq_t *s, int t, int n, int v)
         if (cq_keep(n, (v & SEQ_ON_ACC) ? 159 : v & 127)) return;
     }
     if (t == 2 && om_struck()) om_clip();                                /* (on the chord's own beat already) */
-    if (t == 2) { int m = n + om_sh[n % 12]; m = m < 0 || m > 127 ? n : m; if (om_moved[n]) play_off(GB_OWNER(OWN_SEQ, t), t, n + om_moved[n]); om_moved[n] = (int8_t)(m - n); n = m; }   /* (OMNI's BASS: ACID over the chord's root) */
+    if (t == 2) { nx.as = (uint8_t)n; nx.asv = (v & SEQ_ON_ACC) ? 159 : v & 127; int m = n + om_over(n, SEQ_TPS / 2 - 1); m = m < 0 || m > 127 ? n : m; if (om_moved[n]) play_off(GB_OWNER(OWN_SEQ, t), t, n + om_moved[n]); om_moved[n] = (int8_t)(m - n); n = m; }   /* (OMNI's BASS: ACID over the chord's root) */
     if (t == 1 && (v & SEQ_ON_SLID) && flash_xip_on() && halo_slid(n)) return;
     float vel = (v & SEQ_ON_ACC) ? 1.25f : (float)(v & 127) * (1.0f / 127.0f);   /* ACCENT: harder than 127 */
     snd_slide(&S, t, (v & SEQ_ON_SLID) != 0);                             /* after a SLIDE: a glide to it */
@@ -3443,11 +3448,58 @@ __attribute__((noinline)) COLD static void riff_next(void)    /* (in the audio b
     F.nx = h.on ? h.note : 0; F.slide = h.slide; F.twice = h.twice; F.go = h.go; F.first = h.first;
     F.nvel = (uint8_t)(h.acc ? 127 : F.vel > 104 ? 104 : F.vel < 1 ? 1 : F.vel); F.ready = 1;   /* (127: the 303's accent) */
 }
+COLD static void om_map(int8_t *sh, int root, int type)        /* ACID's clip, written in the key, over this chord: how far each pitch class goes */
+{
+    int o = om_omni(), k = harm[1].root, sc = om_scale(o), up = (om_out(root) - k + 12) % 12;
+    for (int i = 0; i < 12; i++) {
+        int rel = (i - k + 12) % 12;
+        sh[i] = (int8_t)(o ? (up > 6 ? up - 12 : up) + omni_over(sc, om_minor(1), (root - k + 12) % 12, type, rel) - rel : omni_shift(sc, k, om_out(root), i));
+    }
+}
+/* the chord to come, when it is known: AUTO's, or the one HALO's clip has next, its notes d ticks after the one at t0. 1: there is one (ty -1: not one of OMNI's) */
+typedef struct { int r, ty, d, t0; uint32_t at, iv, now; } om_nxt;
+COLD static int om_next(om_nxt *x)
+{
+    if (au.on == 1) { om_chord(omni_at(omni_step(au.pos, om[OMV_LOOP])), &x->r, &x->ty); x->r = (om_tonic() + x->r) % 12; x->at = au.at; x->iv = om_iv(); return 1; }
+    const seq_track *k = &Q.t[1]; const seq_pat *a = &k->pat[k->cur]; enum { HALF = SEQ_TPS / 2 };
+    if (lo_n || !cq.on || !Q.playing) return 0;
+    uint32_t up = 0; int len = a->steps * SEQ_TPS, d = len - HALF, r = -1;
+    x->now = seq_local(&Q, 1, cq.tick); x->t0 = (int)((x->now - k->origin) % (uint32_t)len);
+    for (int i = 0; i < 2 * a->n; i++) {                      /* its bass, the nearest ahead; then the notes over it */
+        const seq_ev *e = &a->ev[i < a->n ? i : i - a->n]; int n = e->note - harm[1].transpose, w = (e->tick + len - x->t0) % len;
+        if (e->tick >= len) continue;
+        if (i < a->n) { if (n >= 36 && n < 48 && w > HALF && w < d) { d = w; r = n % 12; } }
+        else if (n >= 54 && n < 66 && w > d - HALF && w < d + HALF) up |= 1u << (n % 12);
+    }
+    if (r < 0) return 0;
+    x->r = r; x->ty = omni_find(r, up); x->d = d; x->iv = (uint32_t)d * SEQ_BAR / seq_local(&Q, 1, SEQ_BAR); x->at = cq.tick + x->iv;
+    return 1;
+}
+COLD static void om_ahead(void)                               /* ACID over the chord to come */
+{
+    om_nxt x; nx.on = 0;
+    if (!om_omni() || !om[OMV_ACID] || !om_has || !Q.playing || !om_next(&x) || x.ty < 0) return;
+    om_map(nx.sh, x.r, x.ty); nx.at = x.at; nx.on = 1;
+}
+COLD static void om_hold(void)                                /* (each pass of the keys) ACID's note held over a change of chord: on to its place in the new one, not struck again */
+{
+    int n = nx.as, m, was; const seq_track *k = &Q.t[2]; uint32_t now = seq_local(&Q, 2, Q.tick);
+    if (nx.on && (int32_t)(Q.tick + SEQ_TPS / 2u - 1u - nx.at) >= 0) { if ((int32_t)(Q.tick - nx.at) > SEQ_TPS) nx.on = 0; return; }   /* (the change is about to come; it has not) */
+    if (n > 127 || !Q.playing) return;
+    m = n + om_sh[n % 12]; was = n + om_moved[n]; if (m < 0 || m > 127) m = n;
+    if (m == was) return;
+    for (int j = 0; j < 16; j++) if (k->sounding[j].on && k->sounding[j].note == n && (int32_t)(k->sounding[j].end - now) >= SEQ_TPS / 4) {   /* (one about to end: left alone) */
+        gb_owner o = GB_OWNER(OWN_SEQ, 2);
+        snd_slide(&S, 2, 1); play_on(o, 2, m, (float)nx.asv * (1.0f / 127.0f)); snd_slide(&S, 2, 0); play_off(o, 2, was); om_moved[n] = (int8_t)(m - n);
+        return;
+    }
+}
 COLD static void om_changed(void)                             /* the root, the settings: how ACID's sequence follows; the white keys to land on */
 {
     H.ready = 0; F.ready = 0;
     int on = om[OMV_MODE] && om[om_omni() ? OMV_ACID : SPV_ACID] && om_has, n = 0;
-    for (int i = 0; i < 12; i++) om_sh[i] = (int8_t)(on ? omni_shift(om_scale(om_omni()), harm[1].root, om_out(om_root), i) : 0);
+    if (on) om_map(om_sh, om_root, om_type); else memset(om_sh, 0, sizeof om_sh);
+    om_ahead();
     om_marks = 0;
     if (!om_omni()) return;
     for (int w = 0; w < 16; w++) if (omni_string(om_root, om_type, 53 + white_key[w], OMNI_FM1, 0) % 12 == om_root) { om_marks |= (uint16_t)(1u << w); n++; }
@@ -3538,30 +3590,19 @@ COLD static void om_gl_note(gb_owner o, int n)                /* its note n, jus
 /* the next chord is known (AUTO's, the clip's): when the way to it begins, to be there on its tick */
 COLD static void om_gl_next(void)
 {
-    int r, ty; uint32_t at, iv; omni_path p; gb_slide g;
+    om_nxt x; omni_path p; gb_slide g; om_ahead();
     if (gl.pre) return;
     gl.due = 0; gl.step = -1;
     if (!gl.n || arp_on(1)) return;
-    if (au.on == 1) {
-        if (!om_linked()) return;
-        om_chord(omni_at(omni_step(au.pos, om[OMV_LOOP])), &r, &ty); r = (om_tonic() + r) % 12; at = au.at; iv = om_iv(); }
-    else {
-        const seq_track *k = &Q.t[1]; const seq_pat *a = &k->pat[k->cur]; enum { HALF = SEQ_TPS / 2 };
-        if (lo_n || !cq.on || !Q.playing) return;
-        uint32_t now = seq_local(&Q, 1, cq.tick), up = 0; int len = a->steps * SEQ_TPS, d = len - HALF, t0 = (int)((now - k->origin) % (uint32_t)len); r = -1;
-        for (int i = 0; i < 2 * a->n; i++) {                  /* its bass, the nearest ahead; then the notes over it */
-            const seq_ev *e = &a->ev[i < a->n ? i : i - a->n]; int x = e->note - harm[1].transpose, w = (e->tick + len - t0) % len;
-            if (e->tick >= len) continue;
-            if (i < a->n) { if (x >= 36 && x < 48 && w > HALF && w < d) { d = w; r = x % 12; } }
-            else if (x >= 54 && x < 66 && w > d - HALF && w < d + HALF) up |= 1u << (x % 12);
-        }
-        if (r < 0) return;
-        gl.step = (int16_t)om_gl_step((uint32_t)(t0 + d)); om_gl_hold(gl.step);   /* (the way there: the next chord's own GLISS) */
+    if (au.on == 1 && !om_linked()) return;
+    if (!om_next(&x)) return;
+    if (au.on != 1) {
+        const seq_track *k = &Q.t[1];
+        gl.step = (int16_t)om_gl_step((uint32_t)(x.t0 + x.d)); om_gl_hold(gl.step);   /* (the way there: the next chord's own GLISS) */
         if (!om_linked()) goto back;
-        if (om[OMV_GMODE]) { int j = 15; while (j >= 0 && !(k->sounding[j].on && k->sounding[j].note == gl.now[0] && k->sounding[j].end - now + SEQ_TPS / 8u >= (uint32_t)d)) j--; if (j < 0) goto back; }   /* (LEGATO: let go before it) */
-        ty = r < 0 ? -1 : omni_find(r, up); iv = (uint32_t)d * SEQ_BAR / seq_local(&Q, 1, SEQ_BAR); at = cq.tick + iv;
+        if (om[OMV_GMODE]) { int j = 15; while (j >= 0 && !(k->sounding[j].on && k->sounding[j].note == gl.now[0] && k->sounding[j].end - x.now + SEQ_TPS / 8u >= (uint32_t)x.d)) j--; if (j < 0) goto back; }   /* (LEGATO: let go before it) */
     }
-    if (ty >= 0 && om_chord_notes(r, ty, gl.nx) == 4 && memcmp(gl.nx, gl.now, 4)) { gl.at = at; gl.go = at - om_gl_way(0, gl.now, gl.nx, 1, 0, iv, &p, &g); gl.iv = iv; gl.due = 1; }
+    if (x.ty >= 0 && om_chord_notes(x.r, x.ty, gl.nx) == 4 && memcmp(gl.nx, gl.now, 4)) { gl.at = x.at; gl.go = x.at - om_gl_way(0, gl.now, gl.nx, 1, 0, x.iv, &p, &g); gl.iv = x.iv; gl.due = 1; }
 back:
     if (gl.step >= 0) om_gl_hold(gl.here);
 }
@@ -3882,8 +3923,8 @@ COLD static void om_ring_step(void)                           /* (each pass of t
     for (int k = 0; k < 27; k++) if (om_end[k] && (int32_t)(now - om_end[k]) >= 0) key_off(k, latency_frames());
     for (int i = 0; i < MH; i++) if (mh[i].on && mh[i].end && (int32_t)(now - mh[i].end) >= 0) mh_end(i, latency_frames());
     if (seq_rec_done(&Q)) { rec_set(0, trk); say("REC OFF · ONE LOOP"); }   /* (PASS ONCE) */
-    if (!om[OMV_MODE]) return;
-    if (!Q.playing) cq.on = 0;
+    if (!om[OMV_MODE]) { om_hold(); return; }
+    if (!Q.playing) { cq.on = nx.on = 0; if (cq.seen) cq.tick = ~0u; }   /* (PLAY: the chord on its first tick is a new one) */
     if (om_struck() && (cq.tick != Q.tick || !Q.playing)) om_clip();
     if (cq.got) { cq.got = 0; om_strings(); }
     int a = arp_on(1);
@@ -3896,6 +3937,7 @@ COLD static void om_ring_step(void)                           /* (each pass of t
         om_key[0] = harm[1].root; om_key[1] = harm[1].scale; om_key[2] = (uint8_t)harm[1].transpose;
         if (om_omni()) om_again(); else om_changed();
     }
+    om_hold();
 }
 COLD static void om_ring_room(void)                           /* one more white note: past OM_NRING ringing, the oldest ends */
 {

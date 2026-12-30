@@ -570,6 +570,8 @@ SEL = Key, scale, chord modes. | + OCT+: OMNI. + OCT-: SPLIT.
 ENV = The sound's envelope. | + a black key: the chord in minor.
 LFO = Slow movement: vibrato, wah. | + a black key: the chord with its 7th.
 ARP = HARP: the white keys' arpeggiator. | + a key: it repeats in rhythm.
+[ACID:BUTTONS]
+ARP = RIFF: a bass line from one key or several. | + a key: it repeats in rhythm.
 [PULSE:BUTTONS]
 SEL = The drum kit.
 ENV = The drum's envelope.
