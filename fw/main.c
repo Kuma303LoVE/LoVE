@@ -52,7 +52,10 @@
 #include "../hal/fm1/irq.h"
 #include "cputest.h"
 
-#define VERSION "0.9 B6.4"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B6.5"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#ifndef BUILD
+#define BUILD "TEST"                           /* (fw/build.sh: four letters worked out from the sources: other sources, another build; the same, the same) */
+#endif
 /* COLD: a function of the interface, run from the flash window (fw/ram.ld .xtext); never called while the window is
  * off (a save's flash work: fw/main.c's loop runs only the sound, the panel and the flash then) */
 #ifdef HOST
@@ -2473,7 +2476,7 @@ COLD static int ui_step(void)
         t_pass = now;
         memset(&V, 0, sizeof V);
         TWP("fill_view", fill_view(&V)); audio_yield();
-        if (V.page == UI_SPLASH) vis_splash((now - splash_t0) / lsb / 1000u, TRK_COL);
+        if (V.page == UI_SPLASH) vis_splash((now - splash_t0) / lsb / 1000u, VERSION " · BUILD " BUILD);
         uint32_t m = gfx_mark(msg_gen, &V, sizeof V / 4); int all = !pass_n;
         pass_n = (uint8_t)(pass_n % 16u + 1u);
         if (m == view_was && pass_n > 1 && V.page != UI_SPLASH) return 0;   /* (nothing new; one pass in 16 looks anyway: a name changed where it is kept) */

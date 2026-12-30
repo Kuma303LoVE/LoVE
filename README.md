@@ -11,9 +11,9 @@
 
 | Track | What it plays |
 |---|---|
-| **DUST** | your own samples, sent from the web editor: one sound across the keys, a loop cut in slices, or a kit with a sound per key |
+| **DUST** | samples, your own sent from the web editor (it comes with a flute and a kit): one sound across the keys, a loop cut in slices, or a kit with a sound per key |
 | **HALO** | pads, keys and basses with a six-operator FM synth and 160 DX7 sounds. Its OMNI mode puts chords on the black keys, with strumming, glides and an arpeggiator |
-| **ACID** | a 303-style bass with three filters, accent, slide and drive |
+| **ACID** | a 303-style bass with eight filters, accent, slide, drive, and an arpeggiator that writes bass lines from one key |
 | **PULSE** | 16 synthesized drum sounds and 10 kits |
 
 And around them: a step sequencer with 16 clips per track, scenes, knob recording, effects you hold with a key, a master

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only
- * The start's title screen (vis.h): LoVE's heart, its name, the tracks' colours, a city at night. Written for this project. */
+ * The start's title screen (vis.h): LoVE's heart, its name in their own light, the version and the build. Written for this project. */
 #include "vis.h"
 #include "gfx.h"
 #include "ui.h"
@@ -31,25 +31,31 @@ static void ring(int cx, int cy, int r, unsigned a, int front)   /* three sparks
         spark(x, y, front ? 5 + (int)(z * 8.0f) : 3, (unsigned)((float)a * (front ? 1.0f : 0.5f + 0.5f * z)));
     }
 }
+/* a light of colour c round (cx, cy), out to R px each side, 4 R / k up and down (a large k: a streak): a (1 - d^2/R^2) 16ths, 4 x 4 ordered dither */
+static void halo(int cx, int cy, int R, int k, uint16_t c, unsigned a16)
+{
+    static const uint8_t BY[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+    int H = 4 * R / k + 1, tx, ty, tw, th;
+    if (!a16 || !gfx_visible(cx - R, cy - H, 2 * R, 2 * H)) return;
+    gfx_tile(&tx, &ty, &tw, &th);
+    int x0 = cx - R > tx ? cx - R : tx, x1 = cx + R < tx + tw ? cx + R : tx + tw;
+    int y0 = cy - H > ty ? cy - H : ty, y1 = cy + H < ty + th ? cy + H : ty + th, D2 = R * R;
+    for (int y = y0; y < y1; y++) {
+        int dy = (y - cy) * k / 4;
+        for (int x = x0; x < x1; x++) {
+            int dx = x - cx, e = D2 - dx * dx - dy * dy; if (e <= 0) continue;
+            int a = (int)((unsigned)(e * 256 / D2) * a16 / 16u);   /* (in 16ths) */
+            a = (a + BY[(y & 3) * 4 + (x & 3)]) >> 4; if (a) gfx_fill(x, y, 1, 1, gfx_mix(0, c, (unsigned)a));
+        }
+    }
+}
 /* centred on cx, cy: a light at column sweep, in of its 32 blocks shown, its glow (0..16), its sparks (0..32) */
 static void heart(int cx, int cy, int p, int sweep, unsigned in, unsigned glow, unsigned sparks)
 {
     int R = 5 * p / 2, H = 7 * p / 4, tx, ty, tw, th;          /* the box: the heart, its glow, its ring */
     if (!gfx_visible(cx - R, cy - H, 2 * R, 2 * H)) return;
     gfx_tile(&tx, &ty, &tw, &th);
-    if (glow) {                                                /* the glow: glow (1 - d^2/R^2), 4 x 4 ordered dither */
-        static const uint8_t BY[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
-        int x0 = cx - R > tx ? cx - R : tx, x1 = cx + R < tx + tw ? cx + R : tx + tw;
-        int y0 = cy - H > ty ? cy - H : ty, y1 = cy + H < ty + th ? cy + H : ty + th, D2 = R * R;
-        for (int y = y0; y < y1; y++) {
-            int dy = (y - cy + p / 4) * 7 / 4;
-            for (int x = x0; x < x1; x++) {
-                int dx = x - cx, e = D2 - dx * dx - dy * dy; if (e <= 0) continue;
-                int a = (int)((unsigned)(e * 256 / D2) * glow / 16u);   /* (in 16ths) */
-                a = (a + BY[(y & 3) * 4 + (x & 3)]) >> 4; if (a) gfx_fill(x, y, 1, 1, gfx_mix(0, ROSE, (unsigned)a));
-            }
-        }
-    }
+    halo(cx, cy - p / 4, R, 7, ROSE, glow);
     ring(cx, cy, 2 * p, sparks, 0);
     const float cr = (float)(ROSE >> 11) * (255.0f / 31.0f), cg = (float)((ROSE >> 5) & 63) * (255.0f / 63.0f), cb = (float)(ROSE & 31) * (255.0f / 31.0f);
     for (int k = 0; k < 52; k++) {
@@ -109,35 +115,24 @@ static void title(int x0, int cy, float s, int sw)
         }
     }
 }
-/* the start (vis_splash_draw for ms since the start), a title screen: the heart comes in block by block, the title
- * stretches open under it, a light runs over both, the heart beats once with its sparks, two glints on the title;
- * the tracks' four colours under it, a city at night at the foot */
-static uint32_t SPL_MS; static const uint16_t *SPL_COL;
-void vis_splash(uint32_t ms, const uint16_t *col) { SPL_MS = ms; SPL_COL = col; }
+/* the start (vis_splash_draw for ms since the start), as the film's end: the heart comes in block by block, the title
+ * stretches open under it, in a light of its own that runs out to the sides; a light passes over both, the heart beats with its sparks;
+ * under the title what LoVE is, then its version and build */
+static uint32_t SPL_MS; static const char *SPL_VER;
+void vis_splash(uint32_t ms, const char *ver) { SPL_MS = ms; SPL_VER = ver; }
 void vis_splash_draw(void)
 {
     gfx_fill(0, 0, GFX_W, GFX_H, 0);
-    float t = (float)SPL_MS * 0.001f;
-    if (gfx_visible(0, 204, GFX_W, 36)) {            /* the city: blocks of a seeded height, lit windows in the tracks' colours */
-        uint32_t h = 0x4C6F5645u;
-        for (int x = 0; x < GFX_W; ) {
-            h = h * 1103515245u + 12345u; int w = 10 + (int)(h >> 27), top = 212 + (int)((h >> 20) & 15);
-            gfx_fill(x, top, w - 1, GFX_H - top, RGB(26, 8, 30));
-            for (int wy = top + 4; wy < GFX_H - 3; wy += 5) for (int wx = x + 2; wx < x + w - 3; wx += 4) {
-                h = h * 1103515245u + 12345u;
-                if ((h >> 28) == 0) gfx_fill(wx, wy, 2, 2, gfx_mix(0, SPL_COL[(h >> 24) & 3], (t * 3.0f > (float)((h >> 16) & 7)) ? 12u : 0u));
-            }
-            x += w;
-        }
-    }
-    float sw = (t - 1.0f) * 90.0f;                      /* the light: over the heart, then the title */
-    float b = 1.0f - (t - 1.45f) / 0.18f * ((t - 1.45f) < 0.0f ? -1.0f : 1.0f);   /* (the beat: up and down in 0.36 s) */
+    float t = (float)SPL_MS * 0.001f, sw = (t - 1.0f) * 90.0f;   /* sw: the light, over the heart, then the title */
+    float o = ease((t - 0.4f) / 0.45f), b = t - 1.45f; while (b > 0.3f) b -= 0.6f;   /* o: the title open; b: how far from a beat, one each 0.6 s */
+    b = 1.0f - (b < 0.0f ? -b : b) / 0.18f; if (b < 0.0f) b = 0.0f;
     unsigned in = t < 0.5f ? (unsigned)(t * 64.0f) : 32u;
     int p = b > 0.4f ? 8 : 7;
-    unsigned a = b > 0.0f ? (unsigned)(32.0f * b) : 0u;   /* (the beat: its glow and its sparks) */
-    heart(120, 52, 4 * p, (int)(sw / (float)p) - 4, in, a / 2u, a);
+    const uint16_t light = RGB(150, 140, 255);
+    halo(120, 144, 118, 9, light, (unsigned)(o * 12.0f));
+    halo(120, 109, 120, 60, light, (unsigned)(o * 16.0f)); halo(120, 176, 120, 60, light, (unsigned)(o * 16.0f));   /* (from the letters' top and foot: two streaks) */
+    heart(120, 52, 4 * p, (int)(sw / (float)p) - 4, in, in / 3u + (unsigned)(10.0f * b), t < 1.0f ? 0u : 12u + (unsigned)(20.0f * b));
     title(120 - LOGO_W, 146, back((t - 0.4f) / 0.45f), (int)(sw * 0.5f) - 70);
-    if (t > 1.6f) { float g = (t - 1.6f) * 3.0f; unsigned a = (unsigned)(32.0f * (g < 1.0f ? g : g < 2.0f ? 2.0f - g : 0.0f)); if (a) spark(46, 110, 5, a);
-                    g = (t - 1.9f) * 3.0f; a = g > 0.0f ? (unsigned)(32.0f * (g < 1.0f ? g : g < 2.0f ? 2.0f - g : 0.0f)) : 0u; if (a) spark(206, 112, 5, a); }
-    for (int k = 0; k < 4; k++) { float r = ease((t - 0.8f - 0.1f * (float)k) / 0.3f); if (r > 0.0f) gfx_fill(64 + 29 * k, 194, (int)(25.0f * r), 3, SPL_COL[k]); }
+    gfx_text_c(&font_s, 120, 195, "FREE · OPEN SOURCE", gfx_mix(0, gfx_mix(ROSE, WH, 26u), (unsigned)(32.0f * ease((t - 0.8f) / 0.4f))));
+    gfx_text_c(&font_s, 120, 217, SPL_VER, gfx_mix(0, ROSE, (unsigned)(32.0f * ease((t - 0.9f) / 0.4f))));
 }

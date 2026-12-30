@@ -20,7 +20,7 @@ var = lambda n: re.search(r'^%s = (.*)$' % n, mk, re.M).group(1)
 src = [f for f in (var('TWINSRC') + ' ' + var('ENGINE')).split() if f.endswith('.c') and not f.startswith('host/')] + ['core/libc.c', 'host/web.c']
 lxr = sorted(set(glob.glob('engine/lxr/Src/**/*.c', recursive=True))) + ['engine/lxr/' + f for f in ('tack/lxr_core.c', 'love_lxr.c', 'fxstub.c', 'fxbus.c', 'stubs.c')]
 base = [CC, '--target=wasm32', '-O2', '-std=gnu11', '-w', '-ffp-contract=off', '-ffreestanding', '-fno-builtin-memcpy', '-fno-builtin-memset', '-mbulk-memory', '-msimd128', '-fvisibility=hidden']
-fw = base + ['-DHOST', '-Ihost/webinc', '-I' + O, '-Ifw']
+fw = base + ['-DBUILD="%s"' % subprocess.run(['sh', 'tools/buildid.sh'], capture_output=True, text=True, check=True).stdout.strip(), '-DHOST', '-Ihost/webinc', '-I' + O, '-Ifw']
 lx = base + ['-DPLAT_WEB'] + [f.replace('\\', '') for f in re.sub(r'\\\n', ' ', re.search(r'^LXRFLAGS = ((?:.*\\\n)*.*)$', mk, re.M).group(1)).split() if f not in ('-DPLAT_HOST', '-fcommon', '-O2', '-std=gnu11', '-w')] + ['-Ihost/webinc']
 # WebAssembly checks a call's arguments: the engine's empty stand-ins (written "void f() {}") take the ones they are given
 ARGS = dict(seq_setMute='int a, int b', seq_midiNoteOff='int a', Delay_setMode='int a, int b', Delay_tempoChanged='int a', seq_setRunning='int a', seq_recordAutomation='int a, int b, int c',

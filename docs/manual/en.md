@@ -241,8 +241,9 @@ In this manual, **GLUE 6/9** means: the GLUE page, sixth tab out of nine. Some p
 | Slide from one chord to the next | HALO, OMNI on, OMNI page: KNOB 4 GLISS | **OMNI 3/8** |
 | Strum the chords like a guitar | HALO, OMNI on, STRUM page: KNOB 1 MODE | **STRUM 7/8** |
 | Play bass on the left, melody on the right | HALO, <kbd>SEL</kbd> held + <kbd>OCT−</kbd> | **SPLIT 3/4** |
-| Start an arpeggio | <kbd>ARP</kbd>: KNOB 1 MODE, 2 RATE | **ARP 1/2** |
-| Arpeggiate OMNI's white keys | HALO, OMNI on, <kbd>ARP</kbd>: KNOB 1 MODE | **HARP 1/5** |
+| Start an arpeggio | DUST or HALO, <kbd>ARP</kbd>: KNOB 1 MODE, 2 RATE | **ARP 1/2** |
+| Make a bass line from one key | ACID, <kbd>ARP</kbd>: KNOB 1 MODE | **RIFF 1/4** |
+| Arpeggiate OMNI's white keys | HALO, OMNI on, <kbd>ARP</kbd>: KNOB 1 MODE | **HARP 1/6** |
 | Write notes | <kbd>SEQ</kbd> | **NOTES 1/2** |
 | Change the pattern's length | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 LEN | **PATTERN 2/2** |
 | Program the drums | PULSE, <kbd>SEQ</kbd>: black keys the sound, white keys the steps | **GRID 1/3** |
@@ -267,7 +268,7 @@ In this manual, **GLUE 6/9** means: the GLUE page, sixth tab out of nine. Some p
 
 # Track 1 · DUST, the sampler {: .ch-sample }
 
-DUST plays **your sounds**. It has no factory sounds: send it your own from the web editor. On <kbd>EDIT</kbd>'s page, KNOB 1 **MODE** chooses how they are played:
+DUST plays **samples**. It comes with two: **SHAKU**, a Japanese flute, for SAMPLE mode, and **OBJECT**, a kit of 16 sounds, for KIT mode. Send it your own from the web editor. On <kbd>EDIT</kbd>'s page, KNOB 1 **MODE** chooses how they are played:
 
 | MODE | What the keys play |
 |---|---|
@@ -331,6 +332,8 @@ The screen shows the kit's 16 cells with their names. VOLUME, PITCH, PLAY and DE
 ## Sample memory
 
 The FM-1 keeps **24 slots** (U1 to U24), sharing **420 KB**. A slot holds one instrument, one break or a whole kit. A single slot can take up to 396 KB, about 33 s at 22 kHz, 46 s at 16 kHz or 67 s at 11 kHz. The web editor shows the room left.
+
+**SHAKU** and **OBJECT** are put in your first free slots the first time LoVE starts: the screen shows **SOUNDS FOR DUST: WAIT**. Your own samples are not touched, and a sound there is no room for is left out. They take 268 KB. To get that room back, delete them in the web editor: they don't come back.
 
 ## Sending your sounds from the web editor
 
@@ -456,7 +459,7 @@ These settings exist on DUST, HALO and ACID.
 
 **Changing key while playing**: hold <kbd>SEL</kbd> and tap a key. It becomes the key of DUST, HALO and ACID. Meanwhile, the knobs set PITCH, SCALE, KEYS and CHORD.
 
-**Arpeggio**: <kbd>ARP</kbd>, **ARP** page. MODE picks one of 15 movements (UP, DN, UPDN, RND…), RATE the speed (from 1/4 to 32T), OCT the number of octaves, GATE the length of the notes. The **ARP 2** page adds SWING, PROB (the chance of each note), HOLD (the arpeggio goes on when you let go) and ORDER (**NOTE**: the notes in keyboard order, **PLAY**: in the order you play them).
+**Arpeggio** (DUST and HALO; ACID has its own, *RIFF*): <kbd>ARP</kbd>, **ARP** page. MODE picks one of 15 movements (UP, DN, UPDN, RND…), RATE the speed (from 1/4 to 32T), OCT the number of octaves, GATE the length of the notes. The **ARP 2** page adds SWING, PROB (the chance of each note), HOLD (the arpeggio goes on when you let go) and ORDER (**NOTE**: the notes in keyboard order, **PLAY**: in the order you play them).
 
 ## The OMNI and SPLIT keyboards
 
@@ -605,7 +608,7 @@ STRUM plays the notes of the chord one after the other, like the strings of a gu
 
 @@PATH ARP|HARP@@
 
-When OMNI is on, <kbd>ARP</kbd> opens the three **HARP** pages first. Choose a MODE, play a chord on a black key and hold one or more white keys. The arpeggio always plays the notes of the chord and follows it when it changes.
+When OMNI is on, <kbd>ARP</kbd> opens the four **HARP** pages first. Choose a MODE, play a chord on a black key and hold one or more white keys. The arpeggio always plays the notes of the chord and follows it when it changes.
 
 | Setting | What it does |
 |---|---|
@@ -615,16 +618,18 @@ When OMNI is on, <kbd>ARP</kbd> opens the three **HARP** pages first. Choose a M
 | RHYTHM | the rhythm: **FULL** plays every note, the others leave rests |
 | GATE (HARP 2 page) | the length of the notes |
 | SWING (HARP 2 page) | the swing |
-| ACCENT (HARP 2 page) | the higher it is, the softer the notes between the accents |
+| ACCENT (HARP 2 page) | how much the accents stand out: the higher it is, the softer the notes between them |
 | VARY (HARP 2 page) | the amount of chance: notes moved, doubled or skipped |
 | HOLD (HARP 3 page) | the arpeggio goes on when you let go |
 | MOVE (HARP 3 page) | shifts the arpeggio each time round, up (**+1**, **+2**, **OCT**) or down (**-1**, **-2**). It comes back to the start after four rounds |
 | DOUBLE (HARP 3 page) | adds to each note another note of the chord (**HARM**), its octave (**OCT**) or both (**BOTH**) |
 | LOCK (HARP 3 page) | **ON**: the arpeggio stays locked to the tempo and starts over on each chord. **OFF**: it starts the moment you press |
+| SLIDE (HARP 4 page) | how many notes slide into the next one instead of being struck |
+| GLIDE (HARP 4 page) | how long a slide takes |
 
 Main movements: **UP** goes up, **DN** goes down, **UPDN** goes there and back, **CONV** goes from the edges to the centre, **DIVG** from the centre to the edges, **CO+DI** plays one then the other. **RND** picks notes at random, **SHUFFL** plays them all in a different order each time round, **WALK** wanders from note to note. **THIRDS** skips every other note, **STAIRS** climbs in groups of three, **BROKEN** plays broken chords.
 
-The **ARP 4/5** and **ARP 2 5/5** pages set the arpeggio of the chord played on the black keys.
+The **ARP 5/6** and **ARP 2 6/6** pages set the arpeggio of the chord played on the black keys.
 
 ### SPLIT: bass on the left, melody on the right
 
@@ -643,7 +648,7 @@ The **ARP 4/5** and **ARP 2 5/5** pages set the arpeggio of the chord played on 
 
 ### ACID follows the chord
 
-On the **OMNI 2** or **SPLIT 2** page, set KNOB 4 **ACID** to **FOLLOW**: ACID's clip is transposed to follow the chord or bass you play. On **FREE**, it stays as you wrote it.
+On the **OMNI 2** or **SPLIT 2** page, set KNOB 4 **ACID** to **FOLLOW**: ACID's clip is transposed to follow the chord or bass you play. Over OMNI, the root, third, fifth and seventh of its line become the chord's own, and a note held over a change moves to the new chord. On **FREE**, it stays as you wrote it.
 
 # Track 3 · ACID, the 303 {: .ch-bass }
 
@@ -669,7 +674,7 @@ ACID is a **TB-303 style bass**. It plays one note at a time. When two notes ove
 
 | FILTER page | What it does |
 |---|---|
-| FILTER | the filter's character: **DIODE** (saturated, with a singing resonance), **PURE** (clean) or **ANALOG** (heavily squashed) |
+| FILTER | the filter. The 303's: **DIODE** (saturated, with a singing resonance), **PURE** (clean) or **ANALOG** (heavily squashed). In the manner of other synths: **MINI** (Minimoog), **MS20**, **SEM** (Oberheim), **JUNO** or **WASP** |
 | SAT | the filter's saturation. At 0 the sound is clean, whatever the filter |
 | TRACK | opens the filter further on high notes |
 | MUFFLE | rounds and thickens the sound |
@@ -697,7 +702,30 @@ ACID is a **TB-303 style bass**. It plays one note at a time. When two notes ove
 
 On ACID, the LFO acts on the filter, but not on the pitch or the volume.
 
-**Factory sounds**: ACID 303, ACID SQR, CLEAN SQR (a clean square), DEEP 303, SCREAM 303, 808 BASS and REESE.
+**Factory sounds**: ACID 303, ACID SQR, CLEAN SQR (a clean square), DEEP 303, SCREAM 303, 808 BASS and REESE. In the manner of other synths, without distortion: MINIMOOG, TAURUS, SH-101, JUNO, OBERHEIM and MS-20. MINI PLUCK is short and plucked.
+
+## RIFF: a bass line from one key
+
+@@PATH ARP|RIFF@@
+
+On ACID, <kbd>ARP</kbd> opens **RIFF**, an arpeggiator made for the bass. Choose a MODE and hold a key: RIFF plays a line from it, in time. Hold several keys and it plays those notes. With <kbd>REC</kbd>, the line goes into the clip with its accents and slides.
+
+| Setting | What it does |
+|---|---|
+| MODE | the movement, as for HARP. On **OFF**, the keys play normally |
+| RATE | the speed, from 1/4 to 32T |
+| SIZE | how many notes the line runs over |
+| RHYTHM | the rhythm: **FULL** plays every step, the others leave rests |
+| NOTES (RIFF 2 page) | the notes a single key gives: **OCT**, **5TH**, a chord (**MIN**, **MAJ**, **MIN7**, **DOM7**), a scale (**PENTA**, **BLUES**, **ACID**), the one chosen on SEL (**SCALE**) or HALO's chord (**OMNI**, with OMNI on) |
+| GATE, SWING (RIFF 2 page) | the length of the notes, the swing |
+| HOLD (RIFF 2 page) | the line goes on when you let go |
+| ACCENT, SLIDE (RIFF 3 page) | how many notes are accented, how many slide into the next one |
+| OCT (RIFF 3 page) | how often a note jumps an octave |
+| VARY (RIFF 3 page) | the amount of chance: notes moved, doubled or skipped |
+| PROB (RIFF 4 page) | the chance that each note plays |
+| LOOP (RIFF 4 page) | after how many steps the same line comes back. On **OFF**, it keeps changing |
+| MOVE (RIFF 4 page) | shifts the line each time round |
+| DICE (RIFF 4 page) | draws another line |
 
 ## Writing an acid line
 
@@ -1174,7 +1202,7 @@ The FM-1 holds **one project** at a time: each track's 16 patterns with their so
 
 NEW always asks for confirmation. LOAD asks when there are unsaved changes.
 
-**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B6.4 reads the projects of 6.2, 6.3 and 6.4. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN: SAVE OVER IT**: only do it again if you want to replace it.
+**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B6.5 only reads its own projects, not those of 6.4 and earlier. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN: SAVE OVER IT**: only do it again if you want to replace it.
 
 Until then, nothing you do is saved by itself. The screen reminds you with **AUTOSAVE OFF: HOLD SAVE TWICE**: hold <kbd>SAVE</kbd> for 1 s, twice, and your new project replaces the old one. The autosave is then back on.
 
@@ -1182,7 +1210,7 @@ Until then, nothing you do is saved by itself. The screen reminds you with **AUT
 
 In the web editor, the **Projects** tab has a library, stored in your browser. You can put the FM-1's project there or send it another one.
 
-The **full backup** puts the project, your sounds, your samples and your DX7 banks in a single file. You can put everything back on the FM-1 from that file. The project in a backup made before version 6.2 can't be opened. The samples in a backup made before version 6.0 are not restored: the editor shows their names, and you send them again from their audio files.
+The **full backup** puts the project, your sounds, your samples and your DX7 banks in a single file. You can put everything back on the FM-1 from that file. The project in a backup made before version 6.5 can't be opened. The samples in a backup made before version 6.0 are not restored: the editor shows their names, and you send them again from their audio files.
 
 # Playing from a controller {: .ch-love }
 
@@ -1320,7 +1348,7 @@ The **Generators** tab writes patterns for the four tracks from a genre.
 | **MIDI 2** | **FX CH**, **DR MAP**, **REMOTE**, **LEARN CLEAR** |
 | **SYNC** | **SYNC**, **CLOCK OUT** |
 | **LOAD** | the processor's load, by track and by core |
-| **SYSTEM** | **VERSION** (0.9 B6.2, for example) and **HARDWARE CALIBRATION**, the calibration of the buttons and knobs (to confirm) |
+| **SYSTEM** | **VERSION** (0.9 B6.5, for example; the start screen shows it with the build number, to give when you report a fault) and **HARDWARE CALIBRATION**, the calibration of the buttons and knobs (to confirm) |
 
 **Reading LOAD**: CORE 1 shows the average load and the highest since power-on, for example 71/93%. Past the mark, at 85%, LoVE cuts notes to avoid crackles. If that happens often, play fewer notes at once or remove some effects.
 
@@ -1401,6 +1429,7 @@ The program files are in the project's `controllers` folder. Yours is not here? 
 - **Drums**: Sonic Potions' **LXR-02** engine, through the FM-1 port **Tack** (oikoaudio), under the GPL-3.0 and the Sonic Potions licence.
 - **Generators**: ideas from X0X-RMX (Grids, TB-3PO), SHIFL, MYCEL-8 and ALTER.
 - **DX7 sounds**: Yamaha (CLASSIC), SynprezFM and Dexed, GPL-3.0 (FREE and KEYS), the learnfm community, authors unknown (TRIBUTE). The TRIBUTE are not the artists' own sounds. For commercial redistribution, the CLASSIC and TRIBUTE banks must be removed. Detailed sources: `docs/PADS-DX7.md`.
+- **DUST's two sounds**: flute from Fluid R3 GM (Frank Wen, MIT), drums and objects from Sonic Pi (CC0), voice by CMU Flite. Details: `docs/SOUNDS-DUST.md`.
 - **m-bootloader**, **M-Flasher** and the pi32v2 toolchain: Julius Vitkauskas (MIT).
 - **Fonts**: Inter and Barlow Condensed, SIL Open Font License 1.1.
 

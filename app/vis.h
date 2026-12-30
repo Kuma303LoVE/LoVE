@@ -5,5 +5,5 @@
 #include <stdint.h>
 
 #define VIS_SPLASH_MS 2600u
-void vis_splash(uint32_t ms, const uint16_t *col);   /* what it shows ms after the start (col: the tracks' four colours, kept) */
+void vis_splash(uint32_t ms, const char *ver);   /* what it shows ms after the start (ver: the line at its foot, kept) */
 void vis_splash_draw(void);
