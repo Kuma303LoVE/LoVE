@@ -107,7 +107,7 @@
 <tr><td>RIDE</td><td>48</td><td>51</td><td>80</td><td>107</td></tr>
 <tr><td>SHAKE</td><td>49</td><td>52</td><td>81</td><td>108</td></tr>
 <tr><td>CONGA</td><td>50</td><td>53</td><td>82</td><td>109</td></tr>
-<tr><td>BELL</td><td>51</td><td>54</td><td>83</td><td>110</td></tr></tbody></table><p>Here the kit is changed, and kept with the project. Notes 36 to 51: always on channel 14; on channels 4 and 10, with DR MAP on PADS (menu MIDI 2).</p>
+<tr><td>BELL</td><td>51</td><td>54</td><td>83</td><td>110</td></tr></tbody></table><p>Here the kit is changed, and kept with the project. Notes 36 to 51: always on channel 14; on channels 4 and 10, with DR MAP on PADS (menu REMOTE).</p>
 
 <h2>The pads, channel 15</h2>
 <table><thead>

@@ -115,7 +115,7 @@ def ccmap():
              ["CYMB", "HAT OPEN PEDAL CRASH RIDE", 17, 35, 118], ["OTHER", "TOML TOMH SHAKE CONGA BELL", 18, 36, 119]])
          + F('<p>On top of the kit, which is left unchanged. Volume: 100 = as the kit. Decay and Tone: 64 = as the kit. These settings are not kept when switched off.</p><h2>Sound by sound</h2>')
          + table([F("Sound"), F("Pad note"), "LEVEL", "DECAY", "TONE"], [[d, 36 + i, cc(i), cc(16 + i), cc(32 + i)] for i, d in enumerate(DRUMS)])
-         + F('<p>Here the kit is changed, and kept with the project. Notes 36 to 51: always on channel 14; on channels 4 and 10, with DR MAP on PADS (menu MIDI 2).</p>'))
+         + F('<p>Here the kit is changed, and kept with the project. Notes 36 to 51: always on channel 14; on channels 4 and 10, with DR MAP on PADS (menu REMOTE).</p>'))
     out.append(("ch-drums", "PULSE", b))
     white = [n for n in range(53, 80) if n % 12 in (0, 2, 4, 5, 7, 9, 11)]; black = [n for n in range(53, 80) if n not in white]
     pk = sorted(list(zip(white, PUNCH)) + list(zip(black, PUNCH[16:])))

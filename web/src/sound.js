@@ -4,7 +4,7 @@ words({
   snd: 'Sound', sndHelp: 'Each value is heard at once on the FM-1 (drag a knob; Shift: finer; double-click: back to where it was when read).\nA / B: two versions to compare (the one shown is the one heard). COPY / PASTE: between tracks of the same engine. RANDOM: each value moved at random by the amount, in the groups ticked.',
   browse: 'Sounds of the FM-1', browseHelp: 'The track\'s sounds, as its SOUNDS page on the FM-1 lists them. Click: that sound on the track.', search: 'search…', allKinds: 'every category',
   reload: '↻', copy: 'COPY', paste: 'PASTE', random: 'RANDOM', amount: 'amount', A: 'A', B: 'B',
-  keep: 'Keep among your sounds', keepHelp: 'The sound as it is now, as heard (its values, its level, its arpeggio) into one of your 32 places, with a name and a kind. On the FM-1 it is then in SOUNDS (turn PRESETS), category YOURS. The other places stay as they are.',
+  keep: 'Keep among your sounds', keepHelp: 'The sound as it is now, as heard (its values, its level, its arpeggio) into one of your 32 places, with a name and a kind. On the FM-1 it is then in SOUNDS (HOME, then turn PRESETS), category YOURS. The other places stay as they are.',
   place: 'place ', name: 'name', kind: 'kind', keepBtn: 'Keep it', keepSure: 'Place {p} holds "{n}": replace it?', kept: 'Kept in your sounds: ', otherEng: 'Not the same engine: choose a sound of that engine first.', drumNo: 'The PULSE track\'s sound is its kit: see Drum kit.',
   g: ['Engine', 'Envelope', 'LFO', 'Voice', 'Dist, insert', 'Trance gate'], hear: 'Hear', tgTip: 'The 16 gate patterns (PAT): click one to play it. A lit cell lets the sound through on that step (RATE: how long a step is).'
 });

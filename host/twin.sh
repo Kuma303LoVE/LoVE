@@ -34,6 +34,7 @@ python3 tools/pagemap.py $O/pagetrk/log.txt | tail -20; python3 tools/pagemap.py
 run asks asks -                          # what would lose something is asked twice, what loses nothing is done at once
 run values values -                      # each value as its page writes it: the web editor writes the same
 node tests/values_test.js web/editor.html $O/values/log.txt || fail=1
+run pagekeys pagekeys -                    # the keys play on every page but the five whose keys have a role
 run pagesafe pagesafe -                  # PRESETS on every page, MENU's knobs over any page, GRID while it records, no question answered by its own turn
 run selwalk selwalk -                    # every button's pages, SELECT right and left
 run instpages instpages -                # each track's sound pages, drawn

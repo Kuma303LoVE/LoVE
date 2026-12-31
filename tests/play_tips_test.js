@@ -17,25 +17,29 @@ function see(want) {
   const [pg, t, m, ...r] = s.split('|'), from = [`${t} ${m}:${pg}`, `${t}:${pg}`, pg, `${t} ${m}:*`, `${t}:*`, '*'];
   if (want && pg !== want) bad.push(`${want} expected: ${s}`);
   for (const l of r.slice(1, 5)) if (l && l !== '--') { const k = from.slice(0, 3).find(k => TIPS[k]?.k[l]); if (k) used.add(k + '/' + l); else bad.push(`no text: ${t} ${m} ${pg} ${l}`); }
-  for (const l of ['PRESETS', 'ALGORITHM', 'SELECT', 'OCT', 'KEYS']) { const k = from.find(k => TIPS[k]?.c[l]); if (k) used.add(k + '/' + l); else bad.push(`no text: ${t} ${m} ${pg} ${l}`); }
+  for (const l of ['PRESETS', 'ALGORITHM', 'SELECT', 'OCT', 'KEYS']) { if (l === 'PRESETS' && r[9] === 'P' && !from.some(k => /^(ROW|SCENES|GRID ZOOM) /.test(TIPS[k]?.c[l] || ''))) continue; const k = from.find(k => TIPS[k]?.c[l]); if (k) used.add(k + '/' + l); else bad.push(`no text: ${t} ${m} ${pg} ${l}`); }
   return s;
 }
-const pages = b => { tap(b); turn(0, -8); for (let i = 0; i < 12; i++) turn(0, -1); for (let i = 0; i < 16; i++) { const s = see(); if (s.split('|')[0] === 'INSERT') for (let k = 0; k < 9; k++) { turn(2, 1); see(); } turn(0, 1); } };
+const turns = () => info().split('|')[12] === 'P', fams = f => { for (let i = 0; i < 12; i++) turn(0, -1); for (let i = 0; i < 10; i++) { f(); turn(0, 1); } };
+// (a family's pages: PRESETS, all the way back, then on)
+const family = f => { for (let i = 0; i < 6; i++) turn(6, -1); for (let i = 0; i < 6; i++) { f(); turn(6, 1); } }, first = () => { for (let i = 0; i < 12; i++) turn(0, -1); for (let i = 0; i < 6; i++) turn(6, -1); };
+const pages = b => { tap(b); fams(() => family(() => { const s = see(); if (s.split('|')[0] === 'INSERT') for (let k = 0; k < 9; k++) { turn(2, 1); see(); } })); };
 const held = () => { for (const b of ['FX', 'SEL', 'ARP', 'EDIT', 'GLO', 'SAVE', 'SEQ']) { tap('HOME'); down(b); turn(2, 1); see('+' + b); up(b); }
   tap('HOME'); down('SEQ'); down(16); see('STEP'); up(16); up('SEQ'); };
 run(1200);
 const track = t => { tap('HOME'); for (let i = 0; i < 4; i++) turn(1, -1); for (let i = 0; i < t; i++) turn(1, 1); see('TRACKS'); };
-const all = () => { for (const b of ['EDIT', 'SEQ', 'FX', 'ENV', 'LFO', 'SEL', 'ARP', 'GLO', 'SAVE']) { tap('HOME'); pages(b); if (b === 'SAVE') { tap('HOME'); tap('SAVE'); see('CLIPS'); turn(1, 1); for (let i = 0; i < 7; i++) { see(); turn(0, 1); } } } held(); };
-track(0); for (let i = 0; i < 3; i++) { tap('HOME'); tap('EDIT'); for (let k = 0; k < 6; k++) turn(0, -1); turn(2, i ? 1 : -4); all(); }
+const all = () => { for (const b of ['EDIT', 'SEQ', 'FX', 'ENV', 'LFO', 'SEL', 'ARP', 'GLO', 'SAVE']) { tap('HOME'); pages(b); if (b === 'SAVE') { tap('HOME'); tap('SAVE'); see('CLIPS'); } } held(); };
+track(0); for (let i = 0; i < 3; i++) { tap('HOME'); tap('EDIT'); first(); turn(2, i ? 1 : -4); all(); }
 track(1); all(); down('SEL'); tap('OCT+'); up('SEL'); all(); down('SEL'); tap('OCT+'); tap('OCT-'); up('SEL'); all(); down('SEL'); tap('OCT-'); up('SEL');
 track(2); all(); track(3); all();
-tap('EDIT'); for (let k = 0; k < 6; k++) turn(0, -1); for (let i = 0; i < 16; i++) { for (const b of ['EDIT']) for (let j = 0; j < 4; j++) { see(); if (j === 1) for (let w = 0; w < 9; w++) { turn(4, 1); see(); turn(0, 1); see(); turn(0, 1); see(); turn(0, -1); turn(0, -1); } turn(0, 1); } for (let k = 0; k < 6; k++) turn(0, -1); turn(2, 1); }
+// PULSE's 16 sounds, SOURCE's knobs by the MODEL chosen, HIT and MIX with it
+tap('EDIT'); for (let i = 0; i < 16; i++) { first(); see('SOUND'); turn(0, 1); for (let w = 0; w < 9; w++) { turn(4, 1); see('SOURCE'); turn(6, 1); see('HIT'); turn(6, -1); turn(0, -1); turn(6, 1); see('MIX'); turn(6, -1); turn(0, 1); } first(); turn(2, 1); }
 for (const t of [0, 1, 2, 3]) { track(t); tap('SEQ'); for (let i = 0; i < 4; i++) turn(0, -1); down('OCT+'); run(90); for (let i = 0; i < 6; i++) { see('SHEET'); turn(2, i < 1 ? -5 : 1); } up('OCT+'); see('SHEET'); tap('OCT-'); }
-track(1); turn(6, 1); see('SOUNDS'); for (let i = 0; i < 9; i++) { turn(2, 1); see(); } turn(5, 1); see(); for (let i = 0; i < 9; i++) { turn(2, -1); see(); }
-tap('SAVE'); turn(1, 1); turn(5, 2); see('SONG'); tap('SAVE'); down(14); run(90); turn(3, 1); see('CLIP HELD'); up(14);
-tap('HOME'); down('HOME'); run(140); up('HOME'); for (let i = 0; i < 9; i++) turn(0, -1); for (let i = 0; i < 9; i++) { see('MENU'); turn(0, 1); } tap('HOME');
+track(1); tap('HOME'); turn(6, 1); see('SOUNDS'); for (let i = 0; i < 9; i++) { turn(2, 1); see(); } turn(5, 1); see(); for (let i = 0; i < 9; i++) { turn(2, -1); see(); }
+tap('SAVE'); first(); turn(0, 1); turn(5, 2); see('SONG'); tap('SAVE'); down(14); run(90); turn(3, 1); see('CLIP HELD'); up(14);
+tap('HOME'); down('HOME'); run(140); up('HOME'); fams(() => family(() => see('MENU'))); tap('HOME');
 tap('HOME'); tap('REC'); see('REC READY'); tap('REC');
-tap('FX'); for (let i = 0; i < 12; i++) turn(0, -1); for (let i = 0; i < 4; i++) turn(0, 1); for (let i = 0; i < 24; i++) { turn(2, 1); see('DELAY'); }
+tap('FX'); first(); turn(0, 1); for (let i = 0; i < 6; i++) turn(6, -1); turn(6, 1); turn(6, 1); for (let i = 0; i < 24; i++) { turn(2, 1); see('DELAY'); }
 // (not reached here: shown by an empty project alone, by the ear's favourites, or no knob's)
 const BY_HAND = /^(\*\/MASTER|TAKE\/|REC READY\/MODE)/;
 for (const k in TIPS) if (!/BUTTONS/.test(k)) for (const g of ['k', 'c']) for (const l in TIPS[k][g]) if (!used.has(k + '/' + l) && !BY_HAND.test(k + '/' + l)) bad.push(`a text no page shows: ${k} ${l}`);

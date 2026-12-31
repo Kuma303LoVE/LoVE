@@ -2,7 +2,7 @@
  * Settings: the FM-1's MENU. All of it ED_HOME's: a value has an id there, (id, value) sets one, the answer has each at its id. */
 words({
   fxShared: 'Shared effects', fxHelp: 'The chorus, the delay and the reverb the tracks send to: the same names as on the FM-1 (FX, then CHORUS, DELAY, REVERB). The delay\'s TIME follows the tempo; PING: its echoes left, then right.',
-  setTitle: 'Settings of the FM-1', setHelp: 'The FM-1\'s menu (HOME held, then SELECT), its sections and its names. Each change is made at once and kept with the FM-1\'s settings.', reread: '↻',
+  setTitle: 'Settings of the FM-1', setHelp: 'The FM-1\'s menu (HOME held, then SELECT and PRESETS), its sections and its names. Each change is made at once and kept with the FM-1\'s settings.', reread: '↻',
   calOk: 'calibration: ', learnt: 'MIDI LEARN: ', ccs: ' CC(s) learnt',
   setHelps: { LIGHTS: 'How strong the backlight is.', KEYS: 'Which keys are lit.', NOTES: 'The keys light up when the sequencer plays them.', 'KNOB ACCEL': 'A knob turned fast goes further.',
     'SPEAKER LOWCUT': 'The lows under 55 Hz cut, for the FM-1\'s own speaker. Never on USB.', 'USB AUDIO': 'MASTER: as heard. FULL: at full level, whatever the MASTER knob.', 'USB RATE': 'AUTO: the computer\'s.', 'FILTER RESO': 'The resonance of the tracks\' filters (LO CUT, HI CUT, FILTER).',
@@ -52,8 +52,9 @@ const MENU = [
   ['AUDIO', [['SPEAKER LOWCUT', 4, OFF_ON], ['USB AUDIO', 5, ['MASTER', 'FULL']], ['USB RATE', 6, ['AUTO', '44.1k', '48k']], ['FILTER RESO', 7, ['OFF', ...[...Array(10)].map((_, k) => String(k + 1))]]]],
   ['REC', [['TRACK', 47, ['STOP', 'KEEP']], ['WRITE', 72, ['ALL', 'NOTES', 'CHORDS', 'MOTION']], ['PASS', 73, ['OVER', 'REPLACE', 'ONCE']], ['START', 48, ['NOTE', 'COUNT']], ['DRUM PREVIEW', 8, OFF_ON], ['MODE', 46, ['FREE', 'TEMPO']]]],
   ['MIDI', [['IN', 32, ['OFF', 'TRACKS', 'SEL']], ['OUT', 34, ['OFF', 'KEYS', 'SEQ']], ['BEND', 39, ['', ...[...Array(12)].map((_, k) => (k + 1) + ' ST')]]]],
-  ['MIDI 2', [['FX CH', 38, CHANS], ['DR MAP', 36, ['GM', 'PADS']], ['REMOTE', 37, CHANS]]],
+  ['REMOTE', [['FX CH', 38, CHANS], ['DR MAP', 36, ['GM', 'PADS']], ['REMOTE', 37, CHANS]]],
   ['SYNC', [['SYNC', 33, ['INT', 'EXT']], ['CLOCK OUT', 35, ['OFF', 'USB']]]],
+  ['SYSTEM', []],
   ['LOAD', [['2ND CORE', 9, OFF_ON]]]];
 const SET = { ctl: [] };
 function drawSettings() {
@@ -62,13 +63,12 @@ function drawSettings() {
   P.appendChild(el('div', 'sub', L('setHelp')));
   const cards = el('div', 'cards'); P.appendChild(cards);
   for (const [sec, l] of MENU) {
-    const r = el('div', 'row'); r.style.alignItems = 'flex-start'; card(cards, sec).appendChild(r);
+    const r = el('div', 'row'); r.style.alignItems = 'flex-start'; card(cards, sec).appendChild(r); if (sec === 'SYSTEM') r.appendChild(SET.info = el('div', 'dim'));
     for (const [name, id, vals] of l) {
       const w = el('div', 'pgroup'), s = select(vals.map((x, i) => [i, x]).filter(([, x]) => x), 0, v => homeSet(id, +v)); w.style.cssText = 'flex:1 1 150px;max-width:260px'; s.dataset.id = id;
       const hp = el('div', 'dim', L('setHelps')[name]); hp.style.cssText = 'font-size:11.5px;margin-top:4px'; w.append(el('h4', '', name), s, hp); r.appendChild(w); SET.ctl.push([id, s]);
     }
   }
-  SET.info = el('div', 'dim'); card(cards, 'SYSTEM').appendChild(SET.info);
   if (info) homeRead().then(drawHomeVals).catch(fail);
 }
 function drawHomeVals() {

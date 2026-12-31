@@ -57,8 +57,8 @@ typedef struct {
     ui_tile tile[16], btile[11];
     /* the four knobs; hot_k: the one just turned (255 none), its value white */
     ui_knob knob[4]; uint8_t hot_k;
-    /* the button's pages as tabs, the one shown (0: none); cell: PULSE's sound the page is on, its name (0: the page is the track's) */
-    const char *tab[10]; uint8_t ntab, tab_at; const char *cell;
+    /* the button's families of pages as tabs, how many pages each has, the family open, the page of it shown (ntab 0: none); cell: PULSE's sound the page is on, its name (0: the page is the track's) */
+    const char *tab[10]; uint8_t tab_n[10], ntab, tab_at, tab_in; const char *cell;
     /* what is said over the page: toast, what matters (toast_kind: an error); info, what just changed; saving; saved: 1 SAVED, 2 SAVE FAILED, large;
      * note: a line that stays at the menu's foot */
     const char *toast, *info, *note; uint8_t toast_kind, saving, saved;

@@ -157,7 +157,7 @@ uint8_t *EXPORT(web_state)(void)                           /* what the page's ow
 }
 /* the page's three moves. 1: the project a visitor plays them on: the small loop without HALO's own clip, HALO chosen, its black keys the
  * chords of TRANCE (over the loop's own bass, in A minor), a chord and a run of HARP kept when let go (one mouse, one finger), PLAY on.
- * 2: SEL opens on OMNI 2, where ACID's FOLLOW and ROOT are. STOP ends the chord and the run too: the visitor never turned HOLD on (web_half). All of it by the firmware's own functions; the visitor's moves are the real ones */
+ * 2: SEL opens on SUS, where ACID's FOLLOW and ROOT are. STOP ends the chord and the run too: the visitor never turned HOLD on (web_half). All of it by the firmware's own functions; the visitor's moves are the real ones */
 static int in_moves;
 static int same_name(const char *a, const char *b) { while (*a && *a == *b) a++, b++; return *a == *b; }
 void EXPORT(web_moves)(int n)
@@ -168,8 +168,16 @@ void EXPORT(web_moves)(int n)
     while (b < omni_user() && !same_name(omni_bank_name(b), "TRANCE")) b++;
     snd_load(1, s); select_track(1); om_toggle(OM_OMNI); om_set(OMV_BANK, b); om_set(OMV_HOLD, 1); om_set(OMV_HHOLD, 1); transport(1); in_moves = 1;
 }
-/* what is on the screen, for the page's panel: "page|track|mode|button|KNOB 1|2|3|4|the page before|after|MIX's row|MENU's section", the names as
- * the screen writes them. Pages of their own: +FX.. a button held, STEP a step held, SHEET, CLIP HELD, REC READY, TAKE, MENU */
+/* a page's name for the panel: the screen's, with its button's before it where two buttons have a page of that name */
+static const char *web_word(int pg)
+{
+    static const struct { uint8_t pg; const char *w; } W[] = { { PG_ENVDEST, "ENV DEST" }, { PG_LFODEST, "LFO DEST" }, { PG_INSMIX, "FX MIX" }, { PG_RIFF2, "ARP NOTES" }, { PG_ARP2, "ARP SWING" }, { PG_OMNI3, "SEL USER" },
+        { PG_GLISS, "GLISS" }, { PG_HADSR, "ADSR" } };
+    for (unsigned i = 0; i < sizeof W / sizeof *W; i++) if (W[i].pg == pg) return W[i].w;
+    return pg_word(pg);
+}
+/* what is on the screen, for the page's panel: "page|track|mode|button|KNOB 1|2|3|4|SELECT's family before|after|MIX's row|MENU's section|PRESETS: P where it
+ * turns pages|the page before|after", the names as the screen writes them. Pages of their own: +FX.. a button held, STEP a step held, SHEET, CLIP HELD, REC READY, TAKE, MENU */
 const char *EXPORT(web_info)(void)
 {
     static char o[256]; char *p = o; uint32_t L = lay(); int at = 0, own = 0, g = grp_at(sticky, trk, &at), en = S.trk[trk].patch.engine;
@@ -181,15 +189,21 @@ const char *EXPORT(web_info)(void)
     else if ((L & HOME_BIT) && home_sec && shown_after()) c = "MENU", b = BTN_HOME;
     else for (int i = 0; i < 7 && !c; i++) if ((L >> HB[i]) & 1u && (HB[i] == BTN_SEQ || shown_after())) c = HN[i], b = HB[i];
     if (!c) { c = ft_on ? "TAKE" : (recording_armed || countin) && !Q.playing && sticky == armed_page ? "REC READY" : ne_sheet || dg_sheet ? "SHEET" : 0; if (c && (ft_on || c[0] == 'S')) own = 1;   }   /* (SELECT still goes through the pages) */
-    if (!c) { own = 1; c = sticky == PG_GLISS ? "GLISS" : sticky == PG_HADSR ? "ADSR" : pg_word(sticky); }
+    if (!c) { own = 1; c = web_word(sticky); }
     p = put_s(p, c); *p++ = '|'; p = put_s(p, TRK_NAME[trk]); *p++ = '|';
     p = put_s(p, trk == 0 ? en == ENG_SAMPLE ? "SAMPLE" : dust_kit(&S.trk[0].patch) ? "KIT" : "SLICE" : trk != 1 ? "" : om[OMV_MODE] == OM_OMNI ? "OMNI" : om[OMV_MODE] == OM_SPLIT ? "SPLIT" : "OFF"); *p++ = '|';
     if (b >= 0) p = put_u(p, (uint32_t)b);
     for (int i = 0; i < 4; i++) { static const char *const CK[4] = { "ERASE", "SIZE", "PITCH", "SHIFT" }; *p++ = '|';
         if (ln_hold >= 0) { if (i != 2 || ln_sone < 0 || !is_drum(ln_sone)) p = put_s(p, CK[i]); } else if (V.knob[i].label && !V.knob[i].btn) p = put_s(p, V.knob[i].label); }
-    for (int d = -1; d <= 1; d += 2) { *p++ = '|'; int k = at + d;
-        if (own && g >= 0) { while (k >= 0 && k < GRPS[g].n && !pg_shown(GRPS[g].l[k])) k += d; if (k >= 0 && k < GRPS[g].n) p = put_s(p, pg_word(GRPS[g].l[k])); } }
+    int menu = c[0] == 'M' && b == BTN_HOME, f = g >= 0 ? fam_of(g, at) : 0, h = home_sec; while (menu && !HOME_FAM(h)) h--;
+    for (int d = -1; d <= 1; d += 2) { *p++ = '|'; int k = -1, w = f;
+        if (menu) { w = h; do w += d; while (w > 0 && w < HOME_NSEC && !HOME_FAM(w)); if (w > 0 && w < HOME_NSEC) p = put_s(p, HOME_SEC[w]); }
+        else if (own && g >= 0) { while (k < 0) { do w += d; while (w >= 0 && w < GRPS[g].n && !(GRPS[g].fam >> w & 1u)); if (w < 0 || w >= GRPS[g].n) break; k = fam_first(g, w); } if (k >= 0) p = put_s(p, pg_word(GRPS[g].l[k])); } }
     *p++ = '|'; p = put_u(p, mix_row); *p++ = '|'; if (home_sec) p = put_s(p, HOME_SEC[home_sec]);
+    *p++ = '|'; if (menu || (own && g >= 0)) *p++ = 'P';
+    for (int d = -1; d <= 1; d += 2) { *p++ = '|'; int k = at + d;
+        if (menu) { k = home_sec + d; if (k >= h && k < HOME_NSEC && (k == h || !HOME_FAM(k))) p = put_s(p, HOME_SEC[k]); }
+        else if (own && g >= 0) { while (k >= f && k < GRPS[g].n && !pg_shown(GRPS[g].l[k])) k += d; if (k >= f && k < GRPS[g].n && fam_of(g, k) == f) p = put_s(p, pg_word(GRPS[g].l[k])); } }
     *p = 0; return o;
 }
 void EXPORT(web_start)(void) { app_main(60); }
