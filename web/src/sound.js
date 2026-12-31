@@ -33,7 +33,8 @@ async function getSound(t = SND.t) {
 }
 async function soundLoad() {
   if (!info) return;
-  try { SND.s = await getSound(SND.t); SND.loadedPreset = LV ? LV.t[SND.t].preset : -2; SND.ab = [SND.s.v.slice(), null]; SND.abOn = 0; drawSoundParams(); } catch (e) { fail(e); }
+  const t = SND.t;
+  try { const s = await getSound(t); if (t !== SND.t) return; SND.s = s; SND.loadedPreset = LV ? LV.t[SND.t].preset : -2; SND.ab = [SND.s.v.slice(), null]; SND.abOn = 0; drawSoundParams(); } catch (e) { fail(e); }
 }
 /* HALO's ATK DEC SUS REL lie over the sound's own (core.js haloText): a place of 1..127 each; at the sound's own place the value kept is 0 (REL: 60) */
 function shownV(s, k) { const i = haloI(s, k), v = s.v[k]; return i >= 0 && (!v || (i === 3 && v === 60)) ? s.own[i].x : v; }
@@ -45,7 +46,7 @@ async function sendAll(v) { const s = SND.s; for (let k = 0; k < 48; k++) if (s.
 function drawSound() {
   const P = $('tab_sound'); P.innerHTML = '';
   const tr = el('div', 'row'); tr.style.marginBottom = '10px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); wear(b, THEX[t]); tr.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => pickTrk(t), t === SND.t ? 'on' : ''); wear(b, THEX[t]); tr.appendChild(b); }
   P.appendChild(tr);
   const cards = el('div', 'cards'); cards.style.gridTemplateColumns = 'minmax(0,2fr) minmax(280px,1fr)'; P.appendChild(cards);
   const left = el('div'), right = el('div'); left.style.cssText = right.style.cssText = 'display:flex;flex-direction:column;gap:12px;min-width:0'; cards.append(left, right);

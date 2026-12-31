@@ -76,7 +76,7 @@ function rollFlush() {                                  /* now; done when all of
 function drawSeq() {
   const P = $('tab_seq'); P.innerHTML = '';
   const top = el('div', 'row'); top.style.marginBottom = '8px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); wear(b, THEX[t]); top.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => pickTrk(t), t === R.t ? 'on' : ''); wear(b, THEX[t]); top.appendChild(b); }
   top.appendChild(el('span', 'grow'));
   const ps = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
   const fl = el('label', 'dim'); const fc = el('input'); fc.type = 'checkbox'; fc.checked = R.follow; fc.onchange = () => R.follow = fc.checked; fl.append(fc, ' ' + L('follow'));

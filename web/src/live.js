@@ -464,7 +464,7 @@ async function clipOpen(t, p) {
   if (!w || w.mute || w.t !== t || w.p !== p) return;
   const s = await live(0).catch(() => null); if (s && s.playing && s.t[t].cur === w.cur) act(6, t, w.back);   /* (its bar came meanwhile: it plays, left so) */
 }
-function clipEdit() { const c = LIVE.csel; if (!c || typeof R === 'undefined') return; R.t = c.t; R.pt = c.p; R.hist = []; R.fut = []; showTab('seq'); }
+function clipEdit() { const c = LIVE.csel; if (!c || typeof R === 'undefined') return; askTrk(c.t); R.t = c.t; R.pt = c.p; R.hist = []; R.fut = []; showTab('seq'); }
 function clipMenu(x, y) {
   let m = $('clipmenu'); if (m) m.remove();
   m = el('div', 'menu'); m.id = 'clipmenu'; m.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;z-index:50';
