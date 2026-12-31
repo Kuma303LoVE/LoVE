@@ -3,7 +3,7 @@
 #include "fm1.h"
 extern const struct { const char *n; uint32_t a; } FN[]; extern const char *const KINDS[]; extern const int NRUN, NKIND;
 extern const struct { uint32_t va, off, n; } SEG[];
-struct run { uint32_t f, at; uint8_t k[15]; };
+struct run { uint32_t f, at; uint8_t k[16]; };
 extern const struct run RUN[];
 static uint32_t sym(const char *n) { for (int i = 0; FN[i].n; i++) if (!strcmp(FN[i].n, n)) return FN[i].a; printf("no %s\n", n); exit(1); }
 static uint32_t data(const char *elf, const char *nm, const char *n)
@@ -35,14 +35,14 @@ int main(int argc, char **argv)
         for (int i = 0; i < j; i++) printf(i % 3 == 0 ? " alone %.0f" : i % 3 == 1 ? ", second core %.0f" : " / first %.0f,", (double)st[j][i] / stn[j]);
         printf("\n");
     }
-    uint64_t k[16] = { 0 }; for (int i = 0; i < NRUN; i++) for (int j = 0; j < NKIND; j++) k[j] += C[i] * RUN[i].k[j];
+    uint64_t k[17] = { 0 }; for (int i = 0; i < NRUN; i++) for (int j = 0; j < NKIND; j++) k[j] += C[i] * RUN[i].k[j];
     printf("  instructions a block:"); for (int j = 0; j < NKIND; j++) if (k[j]) printf(" %s %.0f", KINDS[j], (double)k[j] / n); printf(", taken %.0f\n", (double)TK / n);
     printf("  its dearest blocks:"); for (int j = 0; j < 8; j++) { int m = 0; for (int b = 1; b < n; b++) if (each[b] > each[m]) m = b; printf(" %d (%.1f %%)", m, 100.0 * each[m] / BL); each[m] = 0; } printf("\n");
-    static fc L[8192]; int nl = 0; double all = (double)(CY - c0);
+    static fc L[8192]; int nl = 0; double all = (double)(CY - c0) / 100;
     for (int i = 0; FN[i].n; i++) { L[nl].n = FN[i].n; L[nl].a = FN[i].a; L[nl++].cy = 0; }
-    for (int i = 0; i < NRUN; i++) if (C[i]) for (int j = 0; j < nl; j++) if (L[j].a == RUN[i].f) { L[j].cy += C[i] * W[i]; break; }
+    for (int i = 0; i < NRUN; i++) if (C[i]) for (int j = 0; j < nl; j++) if (L[j].a == RUN[i].f) { L[j].cy += C[i] * W[i] / 100; break; }
     qsort(L, (size_t)nl, sizeof *L, cmp);
     for (int j = 0; j < top && j < nl; j++) printf("  %6.2f %% %8.0f  %s\n", 100.0 * (double)L[j].cy / all, (double)L[j].cy / n, L[j].n);
-    if (getenv("FM1_RUNS")) { FILE *o = fopen(getenv("FM1_RUNS"), "w"); for (int i = 0; i < NRUN; i++) if (C[i]) fprintf(o, "%x %x %.2f %u\n", RUN[i].f, RUN[i].at, (double)C[i] / n, W[i]); fclose(o); }
+    if (getenv("FM1_RUNS")) { FILE *o = fopen(getenv("FM1_RUNS"), "w"); for (int i = 0; i < NRUN; i++) if (C[i]) fprintf(o, "%x %x %.2f %u\n", RUN[i].f, RUN[i].at, (double)C[i] / n, W[i] / 100); fclose(o); }
     return 0;
 }
