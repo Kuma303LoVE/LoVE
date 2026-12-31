@@ -253,9 +253,9 @@ function drawWave() {
   const n = x.length, px = i => i / n * W;
   if (SM.mode === 2) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { g.fillStyle = k === SM.playing ? T.lit : k & 1 ? '#000' : T.line; g.fillRect(px(bd[k]), 0, px(bd[k + 1]) - px(bd[k]), H); } }
   else { g.fillStyle = T.tile; g.fillRect(px(SM.a), 0, px(SM.b) - px(SM.a), H); }
-  g.strokeStyle = T.acc; g.beginPath();
-  for (let i = 0; i < W; i++) { let mn = 1, mx = -1; const s0 = Math.floor(i / W * n), s1 = Math.max(s0 + 1, Math.floor((i + 1) / W * n)); for (let j = s0; j < s1; j++) { if (x[j] < mn) mn = x[j]; if (x[j] > mx) mx = x[j]; } g.moveTo(i + 0.5, H / 2 - mx * H / 2); g.lineTo(i + 0.5, H / 2 - mn * H / 2); }
-  g.stroke();
+  for (const v of cellVol() < 1 ? [1, cellVol()] : [1]) { g.strokeStyle = v === 1 && cellVol() < 1 ? T.line : T.acc; g.beginPath();   /* (at its VOLUME, over what it is at 100) */
+  for (let i = 0; i < W; i++) { let mn = 1, mx = -1; const s0 = Math.floor(i / W * n), s1 = Math.max(s0 + 1, Math.floor((i + 1) / W * n)); for (let j = s0; j < s1; j++) { if (x[j] < mn) mn = x[j]; if (x[j] > mx) mx = x[j]; } g.moveTo(i + 0.5, H / 2 - mx * v * H / 2); g.lineTo(i + 0.5, H / 2 - mn * v * H / 2); }
+  g.stroke(); }
   const mark = (i, c, t) => { g.fillStyle = c; g.fillRect(px(i) - 1, 0, 2, H); g.font = "600 15px 'Barlow Condensed'"; g.fillText(t, px(i) + 4, 12); };
   const plate = (i, t, right) => { g.font = "600 15px 'Barlow Condensed'"; const w = g.measureText(t).width + 8; g.fillStyle = '#000'; g.fillRect(right ? px(i) - w - 2 : px(i), 0, w + 2, 18); };   /* (the words read over the wave) */
   plate(SM.a, L('start')); mark(SM.a, T.ink, L('start')); plate(SM.b, L('end'), true); g.textAlign = 'right'; g.fillStyle = REDT; g.fillRect(px(SM.b) - 2, 0, 2, H); g.fillText(L('end'), px(SM.b) - 6, 13); g.textAlign = 'left';
@@ -288,8 +288,8 @@ function kitFree(t, k) { const nm = kitNm(t) || String(k + 1), has = x => SM.kit
 /* a cell's name as the FM-1 shows it: 6 capitals, letters and digits */
 function kitNm(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 6).trim(); }
 function hearCell(c) {                                    /* a cell as the FM-1 plays it: its PITCH, its VOLUME, its DECAY */
-  const s = playBuf(c.x), g = SM.ctx.createGain(), t = SM.ctx.currentTime; s.disconnect(); s.connect(g); g.connect(SM.ctx.destination);
-  s.playbackRate.value = Math.pow(2, c.pit / 12); g.gain.setValueAtTime(c.vol / 100, t);
+  const s = playBuf(c.x), g = SM.ctx.createGain(), t = SM.ctx.currentTime; s.disconnect(); s.connect(g); g.connect(SM.vg); SM.vg.gain.value = c.vol / 100;
+  s.playbackRate.value = Math.pow(2, c.pit / 12); g.gain.setValueAtTime(1, t);
   if (c.dec < 127) g.gain.setTargetAtTime(0, t, 0.004 * Math.pow(1.05, c.dec));
 }
 const PLY = ['ONE', 'GATE', 'LOOP', 'TOGGLE'];
@@ -300,13 +300,13 @@ function drawPads() {
 function playBuf(part, loop, ls) {
   stopSample(); if (!SM.ctx) SM.ctx = new AudioContext(); const ac = SM.ctx, b = ac.createBuffer(1, Math.max(1, part.length), 22050); b.copyToChannel(part, 0);
   const s = ac.createBufferSource(); s.buffer = b; if (loop) { s.loop = true; s.loopStart = ls / 22050; s.loopEnd = part.length / 22050; }
-  s.connect(ac.destination); s.start(); SM.src = s; return s;
+  SM.vg = ac.createGain(); s.connect(SM.vg); SM.vg.connect(ac.destination); s.start(); SM.src = s; return s;
 }
 function stopSample() { if (SM.src) try { SM.src.stop(); } catch (e) {} SM.src = null; }
 function playSlice(k) { const bd = bounds(); if (k < 0 || k + 1 >= bd.length) return; SM.playing = k; const s = playBuf(SM.x.slice(bd[k], bd[k + 1])); s.onended = () => { if (SM.playing === k) { SM.playing = -1; drawWave(); drawPads(); } }; drawWave(); drawPads(); }
 function hearPart(on) {                                  /* the part kept; on: and what follows it (an echo) */
   if (!SM.x) return; const b = on ? SM.x.length : SM.b, lp = !SM.mode && SM.loop && !on;
-  wsHead(playBuf(SM.x.slice(SM.a, b), lp, SM.ls - SM.a), SM.a, b - SM.a);
+  wsHead(playBuf(SM.x.slice(SM.a, b), lp, SM.ls - SM.a), SM.a, b - SM.a); SM.vg.gain.value = cellVol();
 }
 function saveWav() { if (SM.x) save(kWav(SM.x.slice(SM.a, SM.b)), (SM.name || 'SAMPLE').toLowerCase().replace(/\s+/g, '-') + '.wav', 'audio/wav'); }
 async function recSample(btn) {                           /* the computer's audio input (a microphone, a line in), then as a file */

@@ -3,7 +3,7 @@
 words({
   wsDrop: 'DROP A SOUND HERE', wsDrop2: 'or click to choose a file, or let the voice sing one', wsUndo: '↶ UNDO', wsRedo: '↷ REDO', wsOrig: 'ORIGINAL', wsDose: 'DOSE', wsDoseOf: 'DOSE of {n}', wsWait: '…',
   wsTools: ['REVERSE', 'KEEP PART', 'CUT PART', 'TRIM', 'FADE IN', 'FADE OUT', 'LOUDER'],
-  fxGrain: 'GRAIN', fxTime: 'TIME', fxSpace: 'SPACE', wsCell: 'CELL {n}', wsToCell: '→ A NEW CELL', wsKitFull: 'The 16 cells are full: empty one (✕) first.', wsAll: 'ALL OF IT', wsBounce: 'BOUNCE', wsBounceAll: 'BOUNCE ALL', wsBounceTip: 'Each sound made ready for the FM-1: effects fixed, silence at its ends taken out, as light as it can be without losing its top. What you hear then is what DUST plays.',
+  fxGrain: 'GRAIN', fxTime: 'TIME', fxSpace: 'SPACE', wsCell: 'CELL {n}', wsToCell: '→ A NEW CELL', wsKitFull: 'The 16 cells are full: empty one (✕) first.', wsAll: 'ALL OF IT', wsBounce: 'BOUNCE', wsBounceAll: 'BOUNCE ALL', wsBounceTip: 'Each sound made ready for the FM-1: effects and VOLUME fixed (VOLUME back to 100), silence at its ends taken out, as light as it can be without losing its top. What you hear then is what DUST plays.',
   wsReady: '✓ READY · {k} KB', wsBounced: '{n}: {a} KB → {b} KB, {r} kHz.', wsAllReady: 'The kit is ready: {a} KB → {b} KB.', wsLeave: 'What is here is not on the FM-1 yet: leave it?', wsPlays: '● DUST PLAYS IT', wsMode: 'DUST is in this MODE', wsOpenOn: 'DUST PLAYS {n}: OPEN IT', wsEmptyCell: 'empty', wsCellDel: 'EMPTY THE CELL',
   wsTried: 'Tried on the sound, not kept yet: another effect takes its place. BOUNCE keeps it.', wsFxHelp: 'The effects and the EQ are tried on the sound: another pad takes the place of the one lit, the same pad takes it off, and the sound under it does not change. BOUNCE keeps what you hear: it becomes the sound, and the next effect goes over it. A tool (REVERSE, CUT PART...) keeps it too. START and END: the part they change, and what BOUNCE keeps. EQ: drag a point up or down (louder, softer) or sideways (its frequency), a double click puts it back to 0.', wsEq: 'EQ', wsEqFlat: 'FLAT', wsEqBands: ['LOW', 'LOW MID', 'HIGH MID', 'HIGH'],
   voTabs: ['VOICE', 'OBJECTS'], obSets: ['NOISE · NOTE', 'BRIGHT', 'MOVE', 'PULSE', 'SPACE'], obChord: 'tuned to', obDice: '⚄ ANOTHER', obGo: 'MAKE', obOwn: 'ITS OWN',
@@ -18,15 +18,17 @@ const OB = { type: 0, dirt: 0, len: 0, oct: 0, set: OBJECTS[0].set.slice(), seed
 const paceOf = v => v < 50 ? 0.4 ** ((50 - v) / 50) : 3 ** ((v - 50) / 50);   /* the SPEED fader: x0.4, x1 in the middle, x3 */
 const VO_BEATS = [0, 1, 2, 4, 8, 16];
 /* ---------------------------------------------------------------- undo */
+const cellNow = () => SM.mode === 1 && SM.cell !== null ? SM.kit[SM.cell] : null, cellVol = () => { const c = cellNow(); return c ? c.vol / 100 : 1; };   /* the chosen cell's VOLUME, 1: 100 */
 const central = () => SM.last ? SM.last.base.x : SM.x;      /* the sound itself, under what is tried on it */
 const wsSnap = () => ({ x: SM.x, a: SM.a, b: SM.b, ls: SM.ls, cuts: SM.cuts.slice(), bars: SM.bars, root: SM.root, name: SM.name, files: SM.files, cell: SM.cell, last: SM.last, mine: central() === VO.made });
-function wsPut(s) { if (SM.mode !== 1) s = { ...s, cell: null }; const { mine, ...t } = s; Object.assign(SM, t, { cuts: s.cuts.slice(), kind: null }); if (mine) VO.made = central(); wsCellSync(); }
-const wsReady = () => encOf(SM.mode === 1 ? (SM.kit[SM.cell] || {}).enc : SM.enc, SM.x);
+function wsPut(s) { if (SM.mode !== 1) s = { ...s, cell: null }; const { mine, vol, ...t } = s, c = cellNow(); if (c && vol !== undefined) c.vol = vol; Object.assign(SM, t, { cuts: s.cuts.slice(), kind: null }); if (mine) VO.made = central(); wsCellSync(); }
+const wsSnapV = () => ({ ...wsSnap(), vol: cellNow() ? cellNow().vol : undefined });   /* (a BOUNCE: the VOLUME too) */
+const wsReady = () => cellVol() === 1 && encOf(SM.mode === 1 ? (SM.kit[SM.cell] || {}).enc : SM.enc, SM.x);
 function wsCellSync() { if (SM.mode === 1 && SM.cell !== null && SM.kit[SM.cell] && SM.x) { const c = SM.kit[SM.cell]; c.x = SM.x; c.lay = SM.last; } }
 function wsPush(s) { if (s.x) { SM.hist.push(s); if (SM.hist.length > 40) SM.hist.shift(); } SM.redo = []; SM.kind = null; }
 function wsStep(kind) { if (SM.kind !== kind) wsPush(wsSnap()); SM.kind = kind; }   /* (the same thing turned on: one step) */
 function wsFresh() { SM.hist = []; SM.redo = []; SM.last = SM.kind = null; }
-function wsBack(from, to) { const s = from.pop(); if (!s) return; stopSample(); to.push(wsSnap()); wsPut(s); drawSamples(); }
+function wsBack(from, to) { const s = from.pop(); if (!s) return; stopSample(); to.push(s.vol === undefined ? wsSnap() : wsSnapV()); wsPut(s); drawSamples(); }
 /* what an effect or a tool gives, in the box: r = { x, a, b } */
 function wsTake(r) {
   const long = r.x.length !== SM.x.length; SM.x = r.x; SM.a = clamp(r.a, 0, r.x.length); SM.b = clamp(r.b, SM.a + 1, r.x.length); SM.ls = clamp(SM.ls, SM.a, Math.max(SM.a, SM.b - 32));
@@ -105,7 +107,7 @@ function wsBox() {
 function wsTools() {
   const E = SM.toolsEl; if (!E) return; E.innerHTML = ''; const off = !SM.x, set = b => { b.disabled = off; return b; };
   const r = el('div', 'tools'); r.append(set(button(L('hearIt'), () => hearPart(), 'sm')), set(button(L('stopIt'), stopSample, 'sm')));
-  const u = button(L('wsUndo'), () => wsBack(SM.hist, SM.redo), 'sm'), d = button(L('wsRedo'), () => wsBack(SM.redo, SM.hist), 'sm'), o = button(L('wsOrig'), () => { const s = SM.hist[0]; if (!s) return; stopSample(); wsPush(wsSnap()); wsPut(s); drawSamples(); }, 'sm');
+  const u = button(L('wsUndo'), () => wsBack(SM.hist, SM.redo), 'sm'), d = button(L('wsRedo'), () => wsBack(SM.redo, SM.hist), 'sm'), o = button(L('wsOrig'), () => { const s = SM.hist[0]; if (!s) return; const v = SM.hist.find(q => q.vol !== undefined); stopSample(); wsPush(v ? wsSnapV() : wsSnap()); wsPut(v ? { ...s, vol: v.vol } : s); drawSamples(); }, 'sm');
   u.disabled = o.disabled = !SM.hist.length; d.disabled = !SM.redo.length; r.append(u, d, o, set(button(L('wav'), saveWav, 'sm')));
   if (SM.mode === 1) r.append(set(button(L('wsToCell'), () => { const k = wsNewCell(SM.x.slice(SM.a, SM.b), SM.kit[SM.cell] ? SM.kit[SM.cell].name : SM.name); if (k >= 0) wsCell(k); }, 'sm')));
   const rd = wsReady(); r.append(el('span', 'grow'), rd ? el('b', '', L('wsReady').replace('{k}', kbOf(rd.data.length))) : set(button(L('wsBounce'), wsBounce, 'pri' + (SM.last ? ' on' : ''), L(SM.last ? 'wsTried' : 'wsBounceTip'))));
@@ -131,6 +133,7 @@ function rateNeeded(x) {
   let all = 0; for (const v of tot) all += v; for (const r of [...RATES].reverse()) { let up = 0; for (let k = Math.floor(r * 0.45 / SR * n); k < n / 2; k++) up += tot[k]; if (r === SR || up <= all / 20000) return r; }
 }
 const HQ = new WeakMap();                                    /* a sound as DUST will play it -> the same before: what is tried on it next starts from there, no loss added up */
+const louder = (x, g) => g === 1 ? x : x.map(v => v * g);
 async function bounceOf(x, o = {}) {
   let i = 0, j = x.length; const p = peakOf(x); if (!o.whole && p > 1e-4) { while (i < j && Math.abs(x[i]) < p * 0.002) i++; while (j > i && Math.abs(x[j - 1]) < p * 0.002) j--; i = Math.max(0, i - 8); j = Math.min(x.length, Math.max(j + 64, i + 64)); }
   let y = x.slice(i, j); if (!o.whole) fadeEnds(y, 0, j < x.length ? 60 : 24);
@@ -139,19 +142,19 @@ async function bounceOf(x, o = {}) {
   HQ.set(back, y); return { x: back, cut: i, enc: { x: back, data, n: z.length, rate } };
 }
 async function wsBounce() {
-  if (!SM.x || SM.busyB) return; SM.busyB = true; const s = wsSnap(), was = curveBytes(SM.b - SM.a), loop = !SM.mode && SM.loop; SM.prog.textContent = L('wsWait'); await sleep(0);
+  if (!SM.x || SM.busyB) return; SM.busyB = true; const s = wsSnapV(), vol = cellVol(), was = curveBytes(SM.b - SM.a), loop = !SM.mode && SM.loop; SM.prog.textContent = L('wsWait'); await sleep(0);
   try {
-    const r = await bounceOf(SM.x.slice(SM.a, SM.b), { whole: loop || SM.mode === 2, rate: SM.mode === 2 ? SR : 0 }); if (SM.x !== s.x || SM.cell !== s.cell) return;
+    const r = await bounceOf(louder(SM.x.slice(SM.a, SM.b), vol), { whole: loop || SM.mode === 2, rate: SM.mode === 2 ? SR : 0 }); if (SM.x !== s.x || SM.cell !== s.cell || cellVol() !== vol) return;
     wsPush(s); SM.last = null; SM.x = r.x; SM.a = 0; SM.b = r.x.length; SM.ls = clamp(s.ls - s.a - r.cut, 0, Math.max(0, SM.b - 32)); SM.cuts = s.cuts.map(c => c - s.a);
-    if (SM.mode === 1) { const c = SM.kit[SM.cell]; c.x = r.x; c.enc = r.enc; c.lay = null; } else SM.enc = r.enc;
+    if (SM.mode === 1) { const c = SM.kit[SM.cell]; c.x = r.x; c.enc = r.enc; c.lay = null; c.vol = 100; } else SM.enc = r.enc;
     log(L('wsBounced').replace('{n}', SM.mode === 1 ? SM.kit[SM.cell].name : SM.name).replace('{a}', kbOf(was)).replace('{b}', kbOf(r.enc.data.length)).replace('{r}', r.enc.rate / 1000), 'ok');
-    SM.prog.textContent = ''; wsDraw(); hearPart();
+    SM.prog.textContent = ''; if (SM.mode === 1) drawSamples(); else wsDraw(); hearPart();
   } catch (e) { fail(e); } finally { SM.busyB = false; SM.prog.textContent = ''; }
 }
 async function wsBounceAll() {                            /* every cell not ready yet, whole */
-  if (SM.busyB) return; SM.busyB = true; let a = 0, b = 0; const kit = SM.kit;
+  if (SM.busyB) return; SM.busyB = true; let a = 0, b = 0; const kit = SM.kit, todo = c => c && (!encOf(c.enc, c.x) || c.vol < 100); if (kit.some(todo)) kDo(kit.filter(todo));
   try { for (let k = 0; k < 16; k++) { const c = kit[k]; if (!c) continue; a += encOf(c.enc, c.x) ? c.enc.data.length : curveBytes(c.x.length);
-      if (!encOf(c.enc, c.x)) { SM.prog.textContent = (k + 1) + ' / 16'; await sleep(0); const x = c.x, r = await bounceOf(x); if (c.x !== x) continue; if (kit === SM.kit && k === SM.cell) { SM.hist = [wsSnap()]; SM.redo = []; SM.last = null; } c.x = r.x; c.enc = r.enc; c.lay = null; } b += c.enc.data.length; }
+      if (todo(c)) { SM.prog.textContent = (k + 1) + ' / 16'; await sleep(0); const x = c.x, v = c.vol, r = await bounceOf(louder(HQ.get(x) || x, v / 100)); if (c.x !== x || c.vol !== v) continue; if (kit === SM.kit && k === SM.cell) { SM.hist = [wsSnapV()]; SM.redo = []; SM.last = null; } c.x = r.x; c.enc = r.enc; c.lay = null; c.vol = 100; } b += c.enc.data.length; }
     if (kit === SM.kit && SM.mode === 1 && SM.kit[SM.cell]) { SM.x = SM.kit[SM.cell].x; wholeSound(); }
     if (a) log(L('wsAllReady').replace('{a}', kbOf(a)).replace('{b}', kbOf(b)), 'ok'); drawSamples();
   } catch (e) { fail(e); } finally { SM.busyB = false; SM.prog.textContent = ''; }
@@ -161,7 +164,7 @@ function drawCells(E) {
   E.style.cssText = ''; const g = el('div', 'cells'); E.appendChild(g);
   SM.kit.forEach((c, k) => {
     const d = el('div', 'kcell' + (c ? ' has' : '') + (k === SM.cell ? ' on' : '')), h = el('div', 'row'); h.append(el('span', 'dim', String(k + 1)), el('b', '', c ? c.name : ''), el('span', 'grow')); if (c && encOf(c.enc, c.x)) h.append(el('span', 'ok', '✓')); else if (c && c.lay && c.lay.out === c.x) { const t = el('span', 'dim', 'FX'); t.title = L('wsTried'); h.append(t); } d.appendChild(h);
-    if (c) { const cv = el('canvas'); d.appendChild(cv); cellWave(cv, c.x, k === SM.cell); d.draggable = true; d.ondragstart = e => { e.dataTransfer.setData('text/x-love-cell', String(k)); e.dataTransfer.effectAllowed = 'move'; }; } else d.appendChild(el('span', 'dim', L('wsEmptyCell')));
+    if (c) { const cv = el('canvas'); d.appendChild(cv); cellWave(cv, c.x, k === SM.cell, c.vol / 100); d.draggable = true; d.ondragstart = e => { e.dataTransfer.setData('text/x-love-cell', String(k)); e.dataTransfer.effectAllowed = 'move'; }; } else d.appendChild(el('span', 'dim', L('wsEmptyCell')));
     d.onclick = () => { if (k !== SM.cell) wsCell(k); if (SM.kit[k]) hearCell(SM.kit[k]); };
     d.ondblclick = kRename; onCtx(d, (x, y) => cellMenu(k, x, y));
     d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over');
@@ -173,11 +176,11 @@ function drawCells(E) {
   /* the chosen cell: its name, how it plays, as on the FM-1's KIT pages */
   const H = L('kitCols'), r = el('div', 'tools cellset'), nm = el('input', 'txt'); nm.id = 'cellname'; nm.value = c.name; nm.maxLength = 6; nm.style.cssText = 'width:96px;text-transform:uppercase;font-weight:bold';
   nm.oninput = () => { c.name = kitNm(nm.value); c.src = null; const b = g.children[SM.cell].querySelector('b'); b.textContent = c.name; }; nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }; nm.onblur = () => { c.name = kitFree(nm.value, SM.kit.indexOf(c)); nm.value = c.name; };
-  const knob = (key, lo, hi, show) => { const w = el('label', 'cellk'), i = el('input'), v = el('b', '', show(c[key])); i.type = 'range'; i.min = lo; i.max = hi; i.value = c[key]; i.oninput = () => { c[key] = +i.value; v.textContent = show(c[key]); }; i.onchange = () => { if (SM.live) hearCell(c); }; w.append(i, v); return w; };
+  const knob = (key, lo, hi, show) => { const w = el('label', 'cellk'), i = el('input'), v = el('b', '', show(c[key])); i.type = 'range'; i.min = lo; i.max = hi; i.value = c[key]; i.oninput = () => { c[key] = +i.value; v.textContent = show(c[key]); if (key === 'vol') { if (SM.src && SM.vg) SM.vg.gain.value = c.vol / 100; cellWave(g.children[SM.cell].querySelector('canvas'), c.x, true, c.vol / 100); drawWave(); wsTools(); } }; i.onchange = () => { if (SM.live) hearCell(c); }; w.append(i, v); return w; };
   r.append(el('span', 'dim', H[0]), nm, el('span', 'dim', H[1]), select(PLY.map((t, i) => [i + 1, t]), c.ply, v => c.ply = +v), el('span', 'dim', H[2]), knob('vol', 0, 100, String), el('span', 'dim', H[3]), knob('pit', -24, 24, plus), el('span', 'dim', H[4]), knob('dec', 1, 127, x => x >= 127 ? 'OFF' : String(x)),
     el('span', 'grow'), button(L('wsCellDel'), () => kDelete(), 'sm red')); E.append(r, kitTools());
 }
-function cellWave(cv, x, on) { const W = cv.width = 160, H = cv.height = 34, g = cv.getContext('2d'), T = tints(THEX[0]); g.fillStyle = on ? '#0A0A0C' : T.acc; const p = peakOf(x) || 1; for (let i = 0; i < W; i++) { let m = 0; const a = Math.floor(i / W * x.length), b = Math.max(a + 1, Math.floor((i + 1) / W * x.length)); for (let j = a; j < b; j += 1 + (b - a >> 6)) m = Math.max(m, Math.abs(x[j] || 0)); const h = Math.max(1, m / p * H); g.fillRect(i, (H - h) / 2, 1, h); } }
+function cellWave(cv, x, on, vol = 1) { const W = cv.width = 160, H = cv.height = 34, g = cv.getContext('2d'), T = tints(THEX[0]); g.fillStyle = on ? '#0A0A0C' : T.acc; const p = peakOf(x) || 1; for (let i = 0; i < W; i++) { let m = 0; const a = Math.floor(i / W * x.length), b = Math.max(a + 1, Math.floor((i + 1) / W * x.length)); for (let j = a; j < b; j += 1 + (b - a >> 6)) m = Math.max(m, Math.abs(x[j] || 0)); const h = Math.max(1, m / p * H * vol); g.fillRect(i, (H - h) / 2, 1, h); } }
 /* where it plays, over the wave */
 function wsHead(s, from, len) {
   const t0 = SM.ctx.currentTime, h = SM.headEl; if (!h) return;
