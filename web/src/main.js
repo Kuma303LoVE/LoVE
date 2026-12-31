@@ -42,6 +42,20 @@ function words2() {
   if (out && info) $('con').textContent = L('connected');
   drawTabs(); draw(tab);
 }
+/* one track chosen, on the FM-1 and on the pages that show one (SOUND, SEQUENCER): chosen here, it is there; there, it is here. While the
+ * FM-1 records, a page may look at another track: the FM-1 keeps its own (MENU, REC, TRACK: the take could end) */
+const TK = { seen: -1, want: -1, at: 0 };              /* the FM-1's track last seen; the one asked of it, until it says so */
+function showTrk(t) {
+  if (R.t !== t) { R.t = t; R.hist = []; R.fut = []; if (tab === 'seq') { drawSeq(); if (info) rollLoad(); } }
+  if (SND.t !== t) { SND.t = t; SND.s = null; if (tab === 'sound') { drawSound(); soundLoad(); } }
+}
+function askTrk(t) { if (!LV || LV.rec || LV.armed || LV.countin || LV.trk === t && TK.want < 0) return; TK.want = t; TK.at = Date.now(); act(9, t); }
+function pickTrk(t) { askTrk(t); showTrk(t); }
+liveHooks.push(st => {
+  if (TK.want >= 0) { if (st.trk !== TK.want && Date.now() - TK.at < 1500) return; TK.want = -1; }   /* (a state from before the choice) */
+  if (st.trk === TK.seen || R.drag || document.querySelector('.knob.hot')) return;   /* (a note or a knob held: once it is let go) */
+  TK.seen = st.trk; showTrk(st.trk);
+});
 /* the transport on every page */
 const TB = { bpm: 120, taps: [] };
 function tbBpm(b) { b = Math.max(30, Math.min(300, Math.round(b * 10) / 10)); TB.bpm = b; $('s_bpm').textContent = b.toFixed(1); const v = Math.round(b * 10); soon('tbpm', () => act(13, v & 255, v >> 8, 255)); }

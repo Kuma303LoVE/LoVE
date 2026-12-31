@@ -627,6 +627,15 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
       showTab('live'); for (let t = 0; t < 4; t++) { await act(9, t); await live(0); keys.push(acc(LIVE.kb)); } await act(9, was); R.t = SND.t = 0;
       return { top: [...new Set(top)].join(), insp: insp.join(), snd: snd.join(), keys: keys.join(), pages: ['samples', 'mkkit', 'kits', 'fm6'].map(k => acc($('tab_' + k)) + '' + acc(document.querySelector('#tabs [data-t="' + k + '"]'))).join() }; });
     check(r.top === '1' && [r.insp, r.snd, r.keys].every(x => x === '0,1,2,3') && r.pages === '00,00,33,11', 'the colours: one for what serves every track, a track\'s own for what is its own (' + JSON.stringify(r) + ')'); }
+  { /* one track chosen: on a page, the FM-1 has it; on the FM-1, the pages show it; while it records, a page looks elsewhere alone */
+    const r = await pg.evaluate(async () => {
+      const at = () => [R.t, SND.t, LV.trk].join(''), go = async (tb, t) => { document.querySelectorAll('#tab_' + tb + ' > .row .btn')[t].click(); await sleep(900); return at(); }, o = {};
+      await act(9, 0); await sleep(500); showTab('seq'); o.seq = await go('seq', 2); o.roll = R.P.t; showTab('sound'); o.sound = await go('sound', 3); o.snd = SND.s.t;
+      await act(9, 1); await sleep(900); o.fm1 = at() + SND.s.t; showTab('seq'); await sleep(500); await act(9, 2); await sleep(900); o.fm1b = at() + R.P.t;
+      document.querySelectorAll('#tab_seq > .row .btn')[0].click(); document.querySelectorAll('#tab_seq > .row .btn')[3].click(); await sleep(1200); o.fast = at() + R.P.t;
+      await press(BTN.REC); await sleep(600); o.rec = LV.rec || LV.armed || LV.countin; o.look = await go('seq', 1); await press(BTN.REC); await sleep(600); o.end = LV.rec || LV.armed || LV.countin;
+      if (LV.playing) await act(5, 2); await act(9, 0); await sleep(600); o.back = at(); return o; });
+    check(r.seq === '222' && r.roll === 2 && r.sound === '333' && r.snd === 3 && r.fm1 === '1111' && r.fm1b === '2222' && r.fast === '3333' && r.rec && r.look === '113' && !r.end && r.back === '000', 'one track chosen, on the pages and the FM-1 (' + JSON.stringify(r) + ')'); }
   /* the views */
   check(await pg.$eval('#b_lang', e => e.hidden), 'one language: no button for it');
   await pg.click('#b_view'); await tab('live'); await shot('live-simple');
