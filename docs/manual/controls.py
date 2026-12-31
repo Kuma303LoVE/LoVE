@@ -42,7 +42,7 @@ BUTTONS = [
         ("HIT", ["PUNCH", "SWEEP", "SNAP", "CLICK"], "", ("PULSE",), "+"),
         ("MIX", ["PAN", "VELO", "CHOKE", "FM"], "", ("PULSE",))],
          engine=("different on each track: on DUST, SAMPLE and TONE, SLICE and PLAY, or KIT and PLAY; on HALO, PAD; on ACID, 303 and FILTER, then WAVE and SUB",),
-         drums=("SOUND → SOURCE · HIT → MIX", "the chosen sound: its settings and mix, then its source and attack"),
+         drums=("SOUND → SOURCE · HIT → MIX", "the chosen sound: its settings, its source and attack, then its mix"),
          hold=("ERASE", "+ a key: erases its notes; the knobs shift, lengthen or transpose the pattern; OCT− undoes, OCT+ redoes. On PULSE, + a black key: mute sounds")),
     dict(key="SEQ", pages=[
         ("GRID", ["SOUND", "STEP", "FORCE", "PROB"], "PULSE, and DUST in KIT mode: the grid, a row a sound", ("PULSE", "DUST KIT")),
@@ -137,7 +137,7 @@ OTHERS = [("ALGORITHM", "turned: chooses the track"),
           ("PRESETS", "turned: the button's next or previous page; on the TRACKS screen: the sound, in the SOUNDS list; on NOTES: the zoom; on MIX: the row; on the CLIPS screen: the scenes"),
           ("SELECT", "turned: jumps to the next or previous name at the foot of the screen; on the TRACKS screen: the tempo"),
           ("KNOB 1–4", "the four values shown"),
-          ("PLAY", "play and stop"), ("REC", "record; held 2 s: erases the track's clip; held + KNOB 1 and 2: what a take writes (WRITE), over the clip or in its place (PASS)", "+"),
+          ("PLAY", "play and stop"), ("REC", "record; held 2 s: erases the track's clip; held + KNOB 1 and 2: what a take writes (WRITE), over the clip or in its place (PASS)"),
           ("OCT− OCT+", "the keyboard's octave; on PULSE, held: soft or hard hits")]
 
 T = dict(tap="TAPPED", hold="HELD", drums="ON PULSE", go="GET THERE", tapped="tapped", until="to", other="ENCODERS AND OTHER BUTTONS", at=": ")

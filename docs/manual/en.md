@@ -114,7 +114,7 @@ m-bootloader checks the firmware at every start. If an install is interrupted, i
 
 Each button on the FM-1 does two things:
 
-- **tapped**, it opens its **pages** of settings. Tap it again for the next page, or turn <kbd>SELECT</kbd> to go forward and back. Knobs <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values shown;
+- **tapped**, it opens its **pages** of settings. Turn <kbd>PRESETS</kbd> for the next or previous page. Knobs <kbd>KNOB 1</kbd> to <kbd>KNOB 4</kbd> set the four values shown;
 - **held**, it opens its **layer**: for as long as you hold it, the 16 white keys and the knobs do something else, shown on the screen. To free your hands, tap <kbd>HOME</kbd> while holding the button: the layer stays open (**LOCK**).
 
 ## Getting around
@@ -122,8 +122,8 @@ Each button on the FM-1 does two things:
 | Button | What it does |
 |---|---|
 | <kbd>ALGORITHM</kbd> turned | picks the **track**: 1 DUST, 2 HALO, 3 ACID, 4 PULSE |
-| <kbd>PRESETS</kbd> turned | changes the track's **sound** and opens the **SOUNDS** list |
-| <kbd>SELECT</kbd> turned | moves between the pages of the open button |
+| <kbd>PRESETS</kbd> turned | on a button's pages: the next or previous **page**. On the TRACKS screen: the track's **sound**, in the **SOUNDS** list |
+| <kbd>SELECT</kbd> turned | jumps to the next or previous **name** at the bottom of the screen |
 | <kbd>HOME</kbd> tapped | goes back to the **TRACKS** screen, with the four tracks |
 | <kbd>HOME</kbd> held 0.7 s | opens the **menu** |
 | <kbd>SAVE</kbd> tapped | opens the **CLIPS** screen, to launch clips |
@@ -139,7 +139,7 @@ Every page of every button is in the chapter *The map of the controls*.
 3. Press <kbd>PLAY</kbd>. Add a snare on 5 and 13, then hats on the even steps.
 4. Turn <kbd>ALGORITHM</kbd> to **ACID**. Tap <kbd>REC</kbd> and play a bass line: it is recorded into the loop. Tap <kbd>REC</kbd> to stop recording.
 5. Tap <kbd>EDIT</kbd>: the **303** page opens. Turn <kbd>KNOB 1</kbd> (CUT) and <kbd>KNOB 3</kbd> (ENV) to open the filter.
-6. Turn <kbd>ALGORITHM</kbd> to **HALO**, then <kbd>PRESETS</kbd> to pick a pad in **PADS CLASSIC**. Play a chord.
+6. Turn <kbd>ALGORITHM</kbd> to **HALO**, tap <kbd>HOME</kbd>, then turn <kbd>PRESETS</kbd> to pick a pad in **PADS CLASSIC**. Play a chord.
 
 The project saves itself when playback is stopped and you touch nothing for 2.5 s.
 
@@ -163,7 +163,7 @@ The screen takes the colour of the track you are setting. The brighter it is, th
 - **At the top**: the track's name and its sound.
 - **Below**: the four values, in the order of the knobs. The one you turn goes white.
 - **In the middle**: a drawing of the setting (filter curve, envelope, LFO, waveform), or the four knobs as faders.
-- **At the bottom**: the tabs, one per page of the button. The open page is underlined. When there are too many tabs for the screen, a small mark at the edge shows there are more.
+- **At the bottom**: the names of the button's groups of pages. The open group is underlined. It shows the name of the open page, and the brighter part of the line says which page of the group it is.
 
 When you turn a MIDI controller's knobs, the screen shows the settings you change for a moment, up to four at a time.
 
@@ -175,7 +175,7 @@ When you turn a MIDI controller's knobs, the screen shows the settings you chang
 
 ## The list of sounds
 
-<p class="path"><span class="pl">GET THERE</span><kbd>PRESETS</kbd> turned: <b>SOUNDS</b></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> tapped, then <kbd>PRESETS</kbd> turned: <b>SOUNDS</b></p>
 
 Turn <kbd>PRESETS</kbd> to go through the track's sounds. The chosen sound is loaded at once: play the keys to try it. The knobs are there too:
 
@@ -197,12 +197,14 @@ This chapter tells you which button opens which page.
 ## Finding your way
 
 1. **Choose the track first** with <kbd>ALGORITHM</kbd>. <kbd>EDIT</kbd>, <kbd>ENV</kbd>, <kbd>LFO</kbd>, <kbd>FX</kbd>, <kbd>SEL</kbd>, <kbd>ARP</kbd> and <kbd>SEQ</kbd> set the chosen track. <kbd>GLO</kbd> sets the whole song.
-2. **Tap the button.** It reopens the page you left it on. Tap again for the next page. After the last one, it goes back to the first.
-3. **Turn <kbd>SELECT</kbd>** to go forward or back one page. The tabs at the bottom show where you are.
+2. **Tap the button.** It reopens the page you left it on. Tapped again, it stays there.
+3. **Turn <kbd>PRESETS</kbd>** to go through all the button's pages, one by one. **Turn <kbd>SELECT</kbd>** to jump to the next name at the bottom of the screen.
 4. **Lost?** Tap <kbd>HOME</kbd> to go back to the TRACKS screen.
 5. **A mistake?** <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> undoes your last changes to the notes.
 
-In this manual, **GLUE 6/9** means: the GLUE page, sixth tab out of nine. Some pages only exist on some tracks. If you change track, tapping the button opens the same page on the new track.
+On NOTES and DECAY (zoom), MIX (row) and CLIPS (scenes), <kbd>PRESETS</kbd> does something else: change page with <kbd>SELECT</kbd>.
+
+**GLUE 4/5 · 3/4** means: fourth name out of five at the bottom of the screen, third page out of four in that group. From the button's first page: <kbd>SELECT</kbd> three notches, <kbd>PRESETS</kbd> two. Some pages only exist on some tracks. If you change track, tapping the button opens the same page on the new track.
 
 <div class="tip" markdown="1">
 **On PULSE**, the buttons open the drums' own pages: <kbd>SEQ</kbd> the notes, <kbd>EDIT</kbd> the chosen sound, <kbd>LFO</kbd> its filter, <kbd>ENV</kbd> its envelope, <kbd>SEL</kbd> the kit, <kbd>ARP</kbd> the repeats (ROLL). A knob with no effect on the chosen sound shows <b style="white-space:nowrap">--</b>.
@@ -210,45 +212,45 @@ In this manual, **GLUE 6/9** means: the GLUE page, sixth tab out of nine. Some p
 
 ## I want to…
 
-<kbd>SELECT</kbd> notches are counted from the button's first page. The right-hand column gives the page to reach.
+<kbd>SELECT</kbd> and <kbd>PRESETS</kbd> notches are counted from the button's first page. The right-hand column gives the page to reach.
 
 | I want to… | Moves | Page |
 |---|---|---|
 | Change track | <kbd>ALGORITHM</kbd> turned | |
-| Change sound | <kbd>PRESETS</kbd> turned | **SOUNDS** |
-| Open ACID's filter | ACID, <kbd>EDIT</kbd>: KNOB 1 CUT, 2 RES, 3 ENV | **303 1/5** |
-| Change the character of ACID's filter | ACID, <kbd>EDIT</kbd>, <kbd>SELECT</kbd> two notches: KNOB 1 | **FILTER 3/5** |
-| Pick a HALO pad by its number | HALO, <kbd>EDIT</kbd>: KNOB 1 SOUND | **PAD 1/3** |
-| Cut a break into slices | DUST, <kbd>EDIT</kbd>: KNOB 1 MODE on SLICE, KNOB 4 SLICES | **SLICE 1/4** |
+| Change sound | <kbd>HOME</kbd>, then <kbd>PRESETS</kbd> turned | **SOUNDS** |
+| Open ACID's filter | ACID, <kbd>EDIT</kbd>: KNOB 1 CUT, 2 RES, 3 ENV | **303 1/3 · 1/2** |
+| Change the character of ACID's filter | ACID, <kbd>EDIT</kbd>, <kbd>PRESETS</kbd> one notch: KNOB 1 | **FILTER 1/3 · 2/2** |
+| Pick a HALO pad by its number | HALO, <kbd>EDIT</kbd>: KNOB 1 SOUND | **PAD 1/2** |
+| Cut a break into slices | DUST, <kbd>EDIT</kbd>: KNOB 1 MODE on SLICE, KNOB 4 SLICES | **SLICE 1/2 · 1/2** |
 | Set the sound's envelope | <kbd>ENV</kbd>: KNOB 1 to 4 | **ENV** (HALO: **ADSR**) |
-| Modulate with the LFO | <kbd>LFO</kbd>: speed and wave; <kbd>SELECT</kbd> two notches: what it modulates | **LFO 1/3**, **LFO DEST 3/3** |
-| Put reverb on the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 4 REVERB | **FX 2/9** |
-| Add drive to the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> two notches: KNOB 1 TYPE, 2 DIST | **DIST 3/9** |
-| Set the chorus | <kbd>FX</kbd>, <kbd>SELECT</kbd> three notches | **CHORUS 4/9** |
-| Add an insert effect | <kbd>FX</kbd>, <kbd>SELECT</kbd> seven notches: KNOB 1 TYPE | **INSERT 8/9** |
-| Chop the track in rhythm | <kbd>FX</kbd>, <kbd>SELECT</kbd> six notches | **TRANCE 7/9** |
-| Throw an effect on the whole mix | <kbd>FX</kbd> tapped, then hold a key | **PUNCH 1/9** |
+| Modulate with the LFO | <kbd>LFO</kbd>: speed and wave; <kbd>SELECT</kbd> two notches: what it modulates | **LFO 1/3**, **DEST 3/3** |
+| Put reverb on the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch: KNOB 4 REVERB | **SENDS 2/4 · 1/5** |
+| Add drive to the track | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch, <kbd>PRESETS</kbd> one: KNOB 1 TYPE, 2 DIST | **DIST 2/4 · 2/5** |
+| Set the chorus | <kbd>FX</kbd>, <kbd>SELECT</kbd> one notch, <kbd>PRESETS</kbd> two | **CHORUS 2/4 · 3/5** |
+| Add an insert effect | <kbd>FX</kbd>, <kbd>SELECT</kbd> three notches: KNOB 1 TYPE | **INSERT 4/4 · 1/2** |
+| Chop the track in rhythm | <kbd>FX</kbd>, <kbd>SELECT</kbd> two notches | **TRANCE 3/4** |
+| Throw an effect on the whole mix | <kbd>FX</kbd> tapped, then hold a key | **PUNCH 1/4** |
 | Set the tempo | <kbd>HOME</kbd>, then <kbd>SELECT</kbd> turned | **TRACKS** |
 | Mute or solo a track | <kbd>GLO</kbd> held: black keys 1 to 4 mute, 5 to 8 solo | **MUTE** |
-| Mix the four tracks | <kbd>GLO</kbd>: one knob per track; <kbd>SELECT</kbd> picks LEVEL, PAN, FILTER, CHO, DLY or REV | **MIX 1/9** |
-| Make the mix pump under the kick | <kbd>GLO</kbd> to MASTER: KNOB 2 DUCK; track by track: <kbd>GLO</kbd> to DUCK | **MASTER 4/9**, **DUCK 5/9** |
-| Compress the mix | <kbd>GLO</kbd> to GLUE: KNOB 1 | **GLUE 6/9** |
-| Change the mix's colour | <kbd>GLO</kbd> to COLOUR: TILT, LOW, DRIVE | **COLOUR 7/9** |
-| Choose the key and scale | <kbd>SEL</kbd>: KNOB 1 ROOT, 2 SCALE | **SEL** |
+| Mix the four tracks | <kbd>GLO</kbd>: one knob per track; <kbd>PRESETS</kbd> picks LEVEL, PAN, FILTER, CHO, DLY or REV | **MIX 1/5** |
+| Make the mix pump under the kick | <kbd>GLO</kbd>, MASTER page: KNOB 2 DUCK; per track: DUCK page | **MASTER 4/5 · 1/4**, **DUCK 4/5 · 2/4** |
+| Compress the mix | <kbd>GLO</kbd>, GLUE page: KNOB 1 | **GLUE 4/5 · 3/4** |
+| Change the mix's colour | <kbd>GLO</kbd>, COLOUR page: TILT, LOW, DRIVE | **COLOUR 4/5 · 4/4** |
+| Choose the key and scale | <kbd>SEL</kbd>: KNOB 1 ROOT, 2 SCALE | **SCALE** |
 | Change key while playing | <kbd>SEL</kbd> held + a key | **KEY** |
-| Play a chord from one key | <kbd>SEL</kbd>: KNOB 4 CHORD | **SEL** |
-| Play ready-made chord progressions | HALO, <kbd>SEL</kbd> held + <kbd>OCT+</kbd>: KNOB 1 GROUP, 2 BANK | **OMNI 3/8** |
-| Slide from one chord to the next | HALO, OMNI on, OMNI page: KNOB 4 GLISS | **OMNI 3/8** |
-| Strum the chords like a guitar | HALO, OMNI on, STRUM page: KNOB 1 MODE | **STRUM 7/8** |
-| Play bass on the left, melody on the right | HALO, <kbd>SEL</kbd> held + <kbd>OCT−</kbd> | **SPLIT 3/4** |
+| Play a chord from one key | <kbd>SEL</kbd>: KNOB 4 CHORD | **SCALE** |
+| Play ready-made chord progressions | <kbd>SEL</kbd> held + <kbd>OCT+</kbd>: KNOB 1 GROUP, 2 BANK | **OMNI 3/6 · 1/3** |
+| Slide from one chord to the next | HALO, OMNI on, OMNI page: KNOB 4 GLISS | **OMNI 3/6 · 1/3** |
+| Strum the chords like a guitar | HALO, OMNI on, STRUM page: KNOB 1 MODE | **STRUM 5/6 · 1/2** |
+| Play bass on the left, melody on the right | <kbd>SEL</kbd> held + <kbd>OCT−</kbd> | **SPLIT 4/4 · 1/2** |
 | Start an arpeggio | DUST or HALO, <kbd>ARP</kbd>: KNOB 1 MODE, 2 RATE | **ARP 1/2** |
-| Make a bass line from one key | ACID, <kbd>ARP</kbd>: KNOB 1 MODE | **RIFF 1/4** |
-| Arpeggiate OMNI's white keys | HALO, OMNI on, <kbd>ARP</kbd>: KNOB 1 MODE | **HARP 1/6** |
-| Write notes | <kbd>SEQ</kbd> | **NOTES 1/2** |
-| Change the pattern's length | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> one notch: KNOB 1 LEN | **PATTERN 2/2** |
-| Program the drums | PULSE, <kbd>SEQ</kbd>: black keys the sound, white keys the steps | **GRID 1/3** |
+| Make a bass line from one key | ACID, <kbd>ARP</kbd>: KNOB 1 MODE | **RIFF 1/2 · 1/2** |
+| Arpeggiate OMNI's white keys | HALO, OMNI on, <kbd>ARP</kbd>: KNOB 1 MODE | **HARP 1/4 · 1/2** |
+| Write notes | <kbd>SEQ</kbd> | **NOTES 1/3** |
+| Change the pattern's length | <kbd>SEQ</kbd>, <kbd>SELECT</kbd> to PATTERN: KNOB 1 LEN | **PATTERN 3/3** |
+| Program the drums, or a kit of samples | PULSE, or DUST in KIT mode, <kbd>SEQ</kbd>: black keys the sound, white keys the steps | **GRID** |
 | Mute a drum sound | <kbd>GLO</kbd> held + its white key | **MUTE** |
-| Edit a drum sound | PULSE, <kbd>EDIT</kbd>: SOUND, SOURCE, HIT, MIX; <kbd>LFO</kbd>: FILTER; <kbd>ENV</kbd>: AMP | **SOUND 1/4** |
+| Edit a drum sound | PULSE, <kbd>EDIT</kbd>: SOUND, SOURCE, HIT, MIX; <kbd>LFO</kbd>: FILTER; <kbd>ENV</kbd>: AMP | **SOUND 1/3** |
 | Launch a clip or a scene | <kbd>SAVE</kbd>, then a white key (clip) or one of the first 4 black keys (scene) | **CLIPS** |
 | Copy a clip | <kbd>SAVE</kbd>, hold the clip's key and tap the destination's | **CLIPS** |
 | Record a knob's movement | <kbd>REC</kbd> + <kbd>PLAY</kbd>, then turn the knob | **MOTION REC** |
@@ -256,7 +258,6 @@ In this manual, **GLUE 6/9** means: the GLUE page, sixth tab out of nine. Some p
 | Save the project | <kbd>SAVE</kbd> held 1 s | |
 | Set the MIDI input | <kbd>HOME</kbd> held, <kbd>SELECT</kbd> to MIDI: KNOB 1 IN | **MIDI** (menu) |
 | Hear better on the speaker | <kbd>HOME</kbd> held, <kbd>SELECT</kbd> to AUDIO: KNOB 1 to ON | **AUDIO** (menu) |
-| Undo | <kbd>EDIT</kbd> held + <kbd>OCT-</kbd> | |
 
 ## The FM-1's buttons {: .newpage }
 
@@ -308,7 +309,7 @@ When you change MODE, DUST takes your first sound that fits and shows its name (
 | BACK (PLAY page) | plays the slice backwards |
 | DECAY (PLAY page) | shortens the slice with a fade (127: no fade) |
 | TONE (PLAY page) | a gentle filter |
-| START (VOICE 2 page) | chooses the slice on the first key |
+| START (TRIM page) | chooses the slice on the first key |
 
 <div class="tip" markdown="1">
 To replay a one-bar break: send it from the editor with its tempo, set SLICES to 16 and play the 16 slices in order.
@@ -328,6 +329,8 @@ The screen shows the kit's 16 cells with their names. VOLUME, PITCH, PLAY and DE
 | PLAY (PLAY page) | **ONE**: the whole sound. **GATE**: while the key is held. **LOOP**: looped while the key is held. **TOGGLE**: one press starts the loop, the next stops it |
 | DECAY (PLAY page) | shortens the sound (OFF: the whole sound) |
 | BACK, TONE (PLAY page) | backwards playback and filter, for the whole kit |
+
+**Sequencing the kit**: tap <kbd>SEQ</kbd>. The **GRID** page has one row per sound, under its name, and works like PULSE's (*Programming the grid*). The black keys pick the sounds in order: the first to the eleventh, and the first five keys again for sounds 12 to 16. The NOTES, DECAY and PATTERN pages come after it.
 
 ## Sample memory
 
@@ -359,6 +362,18 @@ To cut up a **break**:
 3. Say how many bars it lasts: the editor works out the tempo.
 4. **Send to the FM-1**. If the options stay ticked, DUST goes to SLICE, its current pattern replays the break and the project takes its tempo.
 
+The page opens the kit DUST is playing. In all three panes, the sound sits in a **box** where you can change it before you send it:
+
+- START and END mark the part to change. **REVERSE**, **KEEP PART**, **CUT PART**, **TRIM**, **FADE IN**, **FADE OUT** and **LOUDER** work on it;
+- the pads below add an effect. **DOSE** sets the amount of the last one; another pad goes on top of it;
+- **UNDO**, **REDO** and **ORIGINAL** go back;
+- **BOUNCE** makes the sound ready for the FM-1: effects fixed, silence at the ends removed, as light as possible. In KIT, **BOUNCE ALL** does the whole kit.
+
+Beside the box, two tools make sounds:
+
+- **VOICE** sings the words you type, or a voice you recorded in the box, on the chords of OMNI's banks. **A CHORD A WORD**: click the chords in order, each word takes the next one. **SPEED** the pace, **GRAIN** a rough vocoder, **DIRT** saturation, **HIT** a hit tuned to the chord under the voice;
+- **OBJECTS** makes effects tuned to a chord, from the riser to the hit. **ANOTHER** draws a new one with the same settings.
+
 For a **kit**, fill the cells one by one in the KIT pane, or drop all your files at once in the **Make a kit** tab (chapter *The web editor*).
 
 # Track 2 · HALO, the FM {: .ch-pad }
@@ -367,7 +382,7 @@ HALO is a **six-operator FM synth**, compatible with DX7 sounds. It plays up to 
 
 ## Choosing a DX7 sound
 
-<p class="path"><span class="pl">GET THERE</span><kbd>PRESETS</kbd> turned: <b>SOUNDS</b> <i>KNOB 1: the category</i></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>HOME</kbd> tapped, then <kbd>PRESETS</kbd> turned: <b>SOUNDS</b> <i>KNOB 1: the category</i></p>
 
 The FM-1 holds 128 DX7 sounds, in four banks of 32. They are listed in appendix A.
 
@@ -394,7 +409,7 @@ You can also pick a sound by its number with **SOUND** (PAD page, KNOB 1). In MI
 <kbd>EDIT</kbd>'s next pages:
 
 - **VOICE**: VOICES (POLY, MONO or LEGATO), GLIDE, TYPE (the kind of glide), NOTE (which note plays when several are held);
-- **VOICE 2**: TRIM (the sound's level) and DETUNE.
+- **TRIM**: TRIM (the sound's level) and DETUNE.
 
 ### The envelope: ADSR
 
@@ -419,11 +434,11 @@ Each knob starts from the sound's original value, shown by a mark. The screen dr
 | VELO | the response to how hard you play |
 | ADSR | **OFF**: the sound goes back to its original envelope and your settings are kept. **ON**: your settings come back. Turning ATK, DEC, SUS or REL also switches to ON |
 
-The next page, **ENV DEST**, applies the envelope to the pitch (PITCH).
+The next page, **DEST**, applies the envelope to the pitch (PITCH).
 
 ### The LFO and the mod wheel
 
-<kbd>LFO</kbd> sets the speed and the wave. Its **LFO DEST** page chooses what it modulates: PITCH for vibrato, AMP for tremolo. A keyboard's MOD wheel (CC 1) then sets how much of the LFO you hear: none at the bottom, all of it at the top.
+<kbd>LFO</kbd> sets the speed and the wave. Its **DEST** page chooses what it modulates: PITCH for vibrato, AMP for tremolo. A keyboard's MOD wheel (CC 1) then sets how much of the LFO you hear: none at the bottom, all of it at the top.
 
 ## Your own DX7 sounds
 
@@ -443,7 +458,7 @@ The SOUND setting reaches sounds B1 to B27 of your bank. Choose sounds 28 to 32 
 
 ## Chords, scale and arpeggio
 
-@@PATH SEL|SEL@@
+@@PATH SEL|SCALE@@
 
 These settings exist on DUST, HALO and ACID.
 
@@ -453,17 +468,17 @@ These settings exist on DUST, HALO and ACID.
 | SCALE | the scale: CHROM, MAJ, MIN, DOR, MIX, PENTA, MPENTA, HARM, PHRY, LYD, BLUES… |
 | KEYS | **OFF**: normal keyboard. **SNAP**: notes outside the scale are moved into it. **WHITE**: the white keys play the scale |
 | CHORD | each key plays a chord: **TRIAD** (three notes), **7TH**, **9TH**, **SUS4** or **POWER** (root and fifth) |
-| PITCH (SEL 2 page) | transposes |
-| STRUM (SEL 2 page) | spreads the chord's notes, up to 120 ms. Below 0, from the highest to the lowest. With OMNI, the STRUM pages are used instead |
-| SMOOTH (SEL 2 page) | picks inversions so that chords lead smoothly into each other |
+| PITCH (PITCH page) | transposes |
+| STRUM (PITCH page) | spreads the chord's notes, up to 120 ms. Below 0, from the highest to the lowest. With OMNI, the STRUM pages are used instead |
+| SMOOTH (PITCH page) | picks inversions so that chords lead smoothly into each other |
 
 **Changing key while playing**: hold <kbd>SEL</kbd> and tap a key. It becomes the key of DUST, HALO and ACID. Meanwhile, the knobs set PITCH, SCALE, KEYS and CHORD.
 
-**Arpeggio** (DUST and HALO; ACID has its own, *RIFF*): <kbd>ARP</kbd>, **ARP** page. MODE picks one of 15 movements (UP, DN, UPDN, RND…), RATE the speed (from 1/4 to 32T), OCT the number of octaves, GATE the length of the notes. The **ARP 2** page adds SWING, PROB (the chance of each note), HOLD (the arpeggio goes on when you let go) and ORDER (**NOTE**: the notes in keyboard order, **PLAY**: in the order you play them).
+**Arpeggio** (DUST and HALO; ACID has its own, *RIFF*): <kbd>ARP</kbd>, **ARP** page. MODE picks one of 15 movements (UP, DN, UPDN, RND…), RATE the speed (from 1/4 to 32T), OCT the number of octaves, GATE the length of the notes. The **SWING** page adds SWING, PROB (the chance of each note), HOLD (the arpeggio goes on when you let go) and ORDER (**NOTE**: the notes in keyboard order, **PLAY**: in the order you play them).
 
 ## The OMNI and SPLIT keyboards
 
-HALO has two keyboard modes, which record into clips as normal notes. Only one can be on at a time.
+HALO has two keyboard modes, which record into clips as normal notes. Only one can be on at a time. <kbd>SEL</kbd> held + <kbd>OCT+</kbd> or <kbd>OCT−</kbd> works from any track: it goes to HALO. You can also turn a mode on with KNOB 1 on its page, **OMNI** or **SPLIT** (<kbd>SEL</kbd>).
 
 | Mode | Turn on or off | What it does |
 |---|---|---|
@@ -511,7 +526,7 @@ For the families MAJ to LOC, only set the starting note with **ROOT** (<kbd>SEL<
 
 **Changing a chord as you play**: hold <kbd>ENV</kbd> and a black key for the **minor** chord, <kbd>LFO</kbd> for the **7th**, both for the minor 7th.
 
-**OMNI 2** page:
+**SUS** page:
 
 | Setting | What it does |
 |---|---|
@@ -520,7 +535,7 @@ For the families MAJ to LOC, only set the starting note with **ROOT** (<kbd>SEL<
 | LEVEL | the chord's volume |
 | ACID | see *ACID follows the chord*, below |
 
-**OMNI 3** page, to make your own bank:
+**USER** page, to make your own bank:
 
 | Setting | What it does |
 |---|---|
@@ -558,7 +573,7 @@ GLISS makes the four notes of the black keys' chord slide. On the **OMNI** page,
 | **OPEN** | the notes start low and open out like a fan |
 | **MEET** | the bass rises, the other notes come down to meet it |
 
-The **GLISS** page, after OMNI 3, sets the chosen slide. Each slide comes with its own settings: choose it first, then change them.
+The **GLISS** page sets the chosen slide. Each slide comes with its own settings: choose it first, then change them.
 
 | Setting | What it does |
 |---|---|
@@ -594,10 +609,10 @@ STRUM plays the notes of the chord one after the other, like the strings of a gu
 | TIME | the time from the first string to the last: from 8 to 450 ms, then locked to the tempo, from 1/32 to one bar (1BAR) |
 | CURVE | to the right, the strings come faster and faster. To the left, slower and slower |
 | STRINGS | the number of strings, from **4** (the chord) to **8** (its notes again, higher up) |
-| RHYTHM (STRUM 2 page) | **ONCE**: the chord is strummed once. The others strum it in rhythm for as long as it lasts: **FULL**, **BEAT**, **UPBEAT**, **FOLK**, **BALLAD**, **3-3-2**, **BOSSA**, **FUNK** |
-| RATE (STRUM 2 page) | the speed of the rhythm, from 1/4 to 16T |
-| VELO (STRUM 2 page) | to the right, each string is louder than the one before. To the left, softer |
-| HUMAN (STRUM 2 page) | makes the timing and the force of each string slightly uneven |
+| RHYTHM (RHYTHM page) | **ONCE**: the chord is strummed once. The others strum it in rhythm for as long as it lasts: **FULL**, **BEAT**, **UPBEAT**, **FOLK**, **BALLAD**, **3-3-2**, **BOSSA**, **FUNK** |
+| RATE (RHYTHM page) | the speed of the rhythm, from 1/4 to 16T |
+| VELO (RHYTHM page) | to the right, each string is louder than the one before. To the left, softer |
+| HUMAN (RHYTHM page) | makes the timing and the force of each string slightly uneven |
 
 - If TIME is too long for the rhythm, or for a chord played by AUTO or a clip, it is shortened: every string is heard.
 - The clip records the plain chord, so you can change the strum after recording.
@@ -608,7 +623,7 @@ STRUM plays the notes of the chord one after the other, like the strings of a gu
 
 @@PATH ARP|HARP@@
 
-When OMNI is on, <kbd>ARP</kbd> opens the four **HARP** pages first. Choose a MODE, play a chord on a black key and hold one or more white keys. The arpeggio always plays the notes of the chord and follows it when it changes.
+When OMNI is on, <kbd>ARP</kbd> opens HARP's four pages first: **HARP**, **MOVE**, **GATE** and **SLIDE**. Choose a MODE, play a chord on a black key and hold one or more white keys. The arpeggio always plays the notes of the chord and follows it when it changes.
 
 | Setting | What it does |
 |---|---|
@@ -616,20 +631,20 @@ When OMNI is on, <kbd>ARP</kbd> opens the four **HARP** pages first. Choose a MO
 | RATE | the speed, from 1/4 to 32T. A dot (1/8., 1/16.) is a dotted value, a T a triplet |
 | SIZE | how many notes the arpeggio has, from 2 to 12 |
 | RHYTHM | the rhythm: **FULL** plays every note, the others leave rests |
-| GATE (HARP 2 page) | the length of the notes |
-| SWING (HARP 2 page) | the swing |
-| ACCENT (HARP 2 page) | how much the accents stand out: the higher it is, the softer the notes between them |
-| VARY (HARP 2 page) | the amount of chance: notes moved, doubled or skipped |
-| HOLD (HARP 3 page) | the arpeggio goes on when you let go |
-| MOVE (HARP 3 page) | shifts the arpeggio each time round, up (**+1**, **+2**, **OCT**) or down (**-1**, **-2**). It comes back to the start after four rounds |
-| DOUBLE (HARP 3 page) | adds to each note another note of the chord (**HARM**), its octave (**OCT**) or both (**BOTH**) |
-| LOCK (HARP 3 page) | **ON**: the arpeggio stays locked to the tempo and starts over on each chord. **OFF**: it starts the moment you press |
-| SLIDE (HARP 4 page) | how many notes slide into the next one instead of being struck |
-| GLIDE (HARP 4 page) | how long a slide takes |
+| GATE (GATE page) | the length of the notes |
+| SWING (GATE page) | the swing |
+| ACCENT (GATE page) | how much the accents stand out: the higher it is, the softer the notes between them |
+| VARY (GATE page) | the amount of chance: notes moved, doubled or skipped |
+| HOLD (MOVE page) | the arpeggio goes on when you let go |
+| MOVE (MOVE page) | shifts the arpeggio each time round, up (**+1**, **+2**, **OCT**) or down (**-1**, **-2**). It comes back to the start after four rounds |
+| DOUBLE (MOVE page) | adds to each note another note of the chord (**HARM**), its octave (**OCT**) or both (**BOTH**) |
+| LOCK (MOVE page) | **ON**: the arpeggio stays locked to the tempo and starts over on each chord. **OFF**: it starts the moment you press |
+| SLIDE (SLIDE page) | how many notes slide into the next one instead of being struck |
+| GLIDE (SLIDE page) | how long a slide takes |
 
 Main movements: **UP** goes up, **DN** goes down, **UPDN** goes there and back, **CONV** goes from the edges to the centre, **DIVG** from the centre to the edges, **CO+DI** plays one then the other. **RND** picks notes at random, **SHUFFL** plays them all in a different order each time round, **WALK** wanders from note to note. **THIRDS** skips every other note, **STAIRS** climbs in groups of three, **BROKEN** plays broken chords.
 
-The **ARP 5/6** and **ARP 2 6/6** pages set the arpeggio of the chord played on the black keys.
+The **ARP 3/4** and **SWING 4/4** pages set the arpeggio of the chord played on the black keys.
 
 ### SPLIT: bass on the left, melody on the right
 
@@ -641,14 +656,14 @@ The **ARP 5/6** and **ARP 2 6/6** pages set the arpeggio of the chord played on 
 | HOLD | the left hand goes on when you let go |
 | POINT | the right hand's first key. You can also hold <kbd>SEL</kbd> and tap that key. The FM-1 and the MIDI keyboard each have their own point |
 | FOLLOW | the melody plays as it is (**OFF**), is moved into the scale (**SNAP**), or the white keys play the bass's scale (**WHITE**) |
-| DROP (SPLIT 2 page) | takes the left hand 0 to 3 octaves down |
-| EPIC (SPLIT 2 page) | one left-hand key plays the root, the fifth and the octave |
-| LEVEL (SPLIT 2 page) | the left hand's volume |
-| ACID (SPLIT 2 page) | see below |
+| DROP (BASS page) | takes the left hand 0 to 3 octaves down |
+| EPIC (BASS page) | one left-hand key plays the root, the fifth and the octave |
+| LEVEL (BASS page) | the left hand's volume |
+| ACID (BASS page) | see below |
 
 ### ACID follows the chord
 
-With OMNI on, KNOB 4 **ACID** of the **OMNI 2** page makes everything ACID plays fit the chord: its clip, its keys, RIFF, notes from MIDI. **FOLLOW** brings each note to the nearest one of the chord. **ROOT** also moves the line up or down with the chord's root. A note held over a change moves to the new chord. On **FREE**, ACID plays as you wrote it. With SPLIT, **FOLLOW** on the **SPLIT 2** page moves ACID along the scale with the left hand's bass.
+With OMNI on, KNOB 4 **ACID** of the **SUS** page makes everything ACID plays fit the chord: its clip, its keys, RIFF, notes from MIDI. **FOLLOW** brings each note to the nearest one of the chord. **ROOT** also moves the line up or down with the chord's root. A note held over a change moves to the new chord. On **FREE**, ACID plays as you wrote it. With SPLIT, **FOLLOW** on the **BASS** page moves ACID along the scale with the left hand's bass.
 
 # Track 3 · ACID, the 303 {: .ch-bass }
 
@@ -665,13 +680,6 @@ ACID is a **TB-303 style bass**. It plays one note at a time. When two notes ove
 | ENV | how far the envelope opens the filter on each note |
 | ACCENT | the strength of accents: an accented note is louder and brighter. Several accents close together add up |
 
-| MORE page | What it does |
-|---|---|
-| WAVE | **SAW**, **REESE** (two detuned saws), **808** (a sine with a long tail, set by DEC) or **SQR** (square) |
-| DRIVE | the amount of distortion |
-| PEDAL | DRIVE's type of distortion: **OD** (soft, mids forward), **DS** (hard, scooped mids), **TURBO** (hard, a peak near 1 kHz) or **METAL** (the strongest) |
-| SLIDE | the glide time between two tied notes |
-
 | FILTER page | What it does |
 |---|---|
 | FILTER | the filter. The 303's: **DIODE** (saturated, with a singing resonance), **PURE** (clean) or **ANALOG** (heavily squashed). In the manner of other synths: **MINI** (Minimoog), **MS20**, **SEM** (Oberheim), **JUNO** or **WASP** |
@@ -679,14 +687,21 @@ ACID is a **TB-303 style bass**. It plays one note at a time. When two notes ove
 | TRACK | opens the filter further on high notes |
 | MUFFLE | rounds and thickens the sound |
 
-| VOICE page | What it does |
+| WAVE page | What it does |
+|---|---|
+| WAVE | **SAW**, **REESE** (two detuned saws), **808** (a sine with a long tail, set by DEC) or **SQR** (square) |
+| DRIVE | the amount of distortion |
+| PEDAL | DRIVE's type of distortion: **OD** (soft, mids forward), **DS** (hard, scooped mids), **TURBO** (hard, a peak near 1 kHz) or **METAL** (the strongest) |
+| SLIDE | the glide time between two tied notes |
+
+| SUB page | What it does |
 |---|---|
 | SUB | adds a square one octave down |
 | PW | the square's width with SQR, the detune with REESE |
 | FM | a sharper bite: the oscillator modulates the filter |
 | VOICES | MONO or LEGATO |
 
-| VOICE 2 page | What it does |
+| TRIM page | What it does |
 |---|---|
 | TRIM | the sound's level |
 | NOTE | which note plays when several are held |
@@ -702,7 +717,7 @@ ACID is a **TB-303 style bass**. It plays one note at a time. When two notes ove
 
 On ACID, the LFO acts on the filter, but not on the pitch or the volume.
 
-**Factory sounds**: ACID 303, ACID SQR, CLEAN SQR (a clean square), DEEP 303, SCREAM 303, 808 BASS and REESE. In the manner of other synths, without distortion: MINIMOOG, TAURUS, SH-101, JUNO, OBERHEIM and MS-20. MINI PLUCK is short and plucked.
+**Factory sounds**: ACID 303, ACID SQR, CLEAN SQR (a clean square), DEEP 303, SCREAM 303, 808 BASS and REESE. In the manner of other synths, without distortion, with notes that hold: MINIMOOG, TAURUS, SH-101, JUNO, OBERHEIM and MS-20. MINI PLUCK is short and plucked.
 
 ## RIFF: a bass line from one key
 
@@ -716,20 +731,20 @@ On ACID, <kbd>ARP</kbd> opens **RIFF**, an arpeggiator made for the bass. Choose
 | RATE | the speed, from 1/4 to 32T |
 | SIZE | how many notes the line runs over |
 | RHYTHM | the rhythm: **FULL** plays every step, the others leave rests |
-| NOTES (RIFF 2 page) | the notes a single key gives: **OCT**, **5TH**, a chord (**MIN**, **MAJ**, **MIN7**, **DOM7**), a scale (**PENTA**, **BLUES**, **ACID**), the one chosen on SEL (**SCALE**) or HALO's chord (**OMNI**, with OMNI on) |
-| GATE, SWING (RIFF 2 page) | the length of the notes, the swing |
-| HOLD (RIFF 2 page) | the line goes on when you let go |
-| ACCENT, SLIDE (RIFF 3 page) | how many notes are accented, how many slide into the next one |
-| OCT (RIFF 3 page) | how often a note jumps an octave |
-| VARY (RIFF 3 page) | the amount of chance: notes moved, doubled or skipped |
-| PROB (RIFF 4 page) | the chance that each note plays |
-| LOOP (RIFF 4 page) | after how many steps the same line comes back. On **OFF**, it keeps changing |
-| MOVE (RIFF 4 page) | shifts the line each time round |
-| DICE (RIFF 4 page) | draws another line |
+| NOTES (NOTES page) | the notes a single key gives: **OCT**, **5TH**, a chord (**MIN**, **MAJ**, **MIN7**, **DOM7**), a scale (**PENTA**, **BLUES**, **ACID**), the one chosen on SEL (**SCALE**) or HALO's chord (**OMNI**, with OMNI on) |
+| GATE, SWING (NOTES page) | the length of the notes, the swing |
+| HOLD (NOTES page) | the line goes on when you let go |
+| ACCENT, SLIDE (ACCENT page) | how many notes are accented, how many slide into the next one |
+| OCT (ACCENT page) | how often a note jumps an octave |
+| VARY (ACCENT page) | the amount of chance: notes moved, doubled or skipped |
+| PROB (PROB page) | the chance that each note plays |
+| LOOP (PROB page) | after how many steps the same line comes back. On **OFF**, it keeps changing |
+| MOVE (PROB page) | shifts the line each time round |
+| DICE (PROB page) | draws another line |
 
 ## Writing an acid line
 
-- **Accent** and **slide** are set note by note. On the FM-1: <kbd>SEQ</kbd>, NOTES page, then hold <kbd>OCT+</kbd> to open the note's sheet. In the web editor: the ACCENT and SLIDE boxes.
+- **Accent** and **slide** are set note by note. On the FM-1: <kbd>SEQ</kbd>, NOTES page: KNOB 4 **FORCE** at 127 for an accent. DECAY page: KNOB 3 **RATCH**, below X1, for a slide. In the web editor: the ACCENT and SLIDE boxes.
 - A note played at full velocity (127) is accented.
 - To stay in the scale, set **KEYS** to SNAP (<kbd>SEL</kbd>, KNOB 3).
 
@@ -759,7 +774,7 @@ One white key per sound, in this order:
 
 ## The kits
 
-<p class="path"><span class="pl">GET THERE</span><kbd>PRESETS</kbd> turned, or <kbd>SEL</kbd>: <b>KIT</b> <i>KNOB 1</i></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>SEL</kbd> tapped: <b>KIT</b> <i>KNOB 1</i></p>
 
 | Kit | |
 |---|---|
@@ -786,9 +801,9 @@ Your kits are saved with the project and stay there when you start a new project
 | SOUND | the sound |
 | STEP | the step to set |
 | FORCE | how hard the hit is: OFF, GHOST, LIGHT, SOFT, MEDIUM, NORM, STRONG, HARD |
-| PROB | the chance that the hit plays, from 100% to 10%, or every other loop (**1 OF 2**, **2 OF 2**) |
+| PROB | the chance that the hit plays, from 100% to 10%, or every other loop (**1 OF 2**, **2 OF 2**). At the end: during a fill only (**FILL**) or outside one (**NO FILL**) |
 
-Hold <kbd>OCT+</kbd> to open the hit's sheet: RATCHET, NUDGE, FILL, MOVE, COPY, DELETE.
+Hold <kbd>OCT+</kbd> to open the hit's sheet: RATCH, NUDGE, MOVE, COPY, DELETE.
 
 The **PATTERN** page sets the pattern's length and swing. The **SWING** page gives one sound a different swing: choose it with KNOB 1, then turn KNOB 2. On **AUTO**, it follows the pattern's.
 
@@ -805,7 +820,7 @@ Choose the sound with KNOB 1 on the SOUND page or with a black key. The other pa
 | **FILTER** | <kbd>LFO</kbd> | **TONE** the frequency, **RESO** the resonance, **TYPE** (LP, HP, BP, BP2, NOTCH, PEAK, LP2), **DRIVE** the drive |
 | **AMP** | <kbd>ENV</kbd> | **ATTACK**, **DECAY** the length compared with the kit's (X1.0: the kit's own), **CURVE** the shape of the decay, **BEND** the shape of the pitch drop |
 | **KIT** | <kbd>SEL</kbd> | **KIT** the kit, then **LEVEL**, **REVERB** and **PAN** of all the drums |
-| **KIT 2** | <kbd>SEL</kbd> | **TUNE** and **DECAY**: the pitch and length of all 16 sounds at once |
+| **TUNE** | <kbd>SEL</kbd> | **TUNE** and **DECAY**: the pitch and length of all 16 sounds at once |
 
 Changing MODEL loads that model's basic settings. The cell then takes its name on screen.
 
@@ -825,7 +840,7 @@ On CLAP, the HIT page sets **CLAPS** (how many hands) and **SPREAD** (how far ap
 PULSE listens to channels 4 and 10.
 
 - **Changing kit** by Program Change: 0 INIT, 1 to 4 the 606, 707, 808 and 909 kits, 5 BREAK, 6 to 9 KIT 1 to KIT 4.
-- **Choosing the notes** with DR MAP (**MIDI 2** menu, KNOB 2): **GM** follows General MIDI (36 kick, 38 snare, 42 hat…); **PADS** puts the 16 sounds in order on notes 36 to 51.
+- **Choosing the notes** with DR MAP (**REMOTE** menu, KNOB 2): **GM** follows General MIDI (36 kick, 38 snare, 42 hat…); **PADS** puts the 16 sounds in order on notes 36 to 51.
 
 # The sequencer {: .ch-love }
 
@@ -839,8 +854,10 @@ Each track has **16 patterns** of up to **128 steps**. Each pattern keeps its ow
 
 - KNOB 1 **STEP** chooses the step. The keyboard's keys write notes there.
 - KNOB 2 **NOTE** changes the pitch, KNOB 3 **LEN** the length, KNOB 4 **FORCE** the velocity.
+- The **DECAY** page (<kbd>SELECT</kbd> one notch) shows the same piano roll with the step's other settings: KNOB 2 **DECAY** its own decay, KNOB 3 **RATCH** its repeats (below X1: a slide to the next note), KNOB 4 **PROB** its chance, or FILL and NO FILL at the end.
+- A note that doesn't always play is only partly filled on screen.
 - <kbd>PRESETS</kbd> zooms: 8, 16, 32 or 64 steps on screen.
-- Hold <kbd>OCT+</kbd> to open the note's sheet: SLIDE, NUDGE, FILL, MOVE, COPY, DELETE.
+- Hold <kbd>OCT+</kbd> to open the note's sheet: NUDGE, MOVE, COPY, DELETE.
 - To erase a note from the pattern, hold <kbd>EDIT</kbd> and tap its key.
 
 **Step by step**: hold <kbd>SEQ</kbd>. Each white key turns a step on or off.
@@ -909,6 +926,8 @@ In both modes, a right-click removes a note.
 - The **scale** menu tints the rows in the scale and dims the others: **auto**, **off**, or a key of your choice.
 - Under the notes, drag the bars to set the **velocity**.
 - Below that, the **locks** lane: choose a setting, drag to place values, right-click to remove them. A ● marks the settings that have some, including those recorded with MOTION REC.
+
+When DUST is in KIT mode, the piano roll becomes a grid with one row per sound, under its name.
 
 Your changes go to the FM-1 as you make them.
 
@@ -987,7 +1006,7 @@ The screen shows one column per track and one row per scene. The keys are laid o
 |---|---|
 | **Launch a clip** | tap its white key |
 | **Launch a scene** | tap one of the first four black keys |
-| **See the other scenes** | turn <kbd>SELECT</kbd> |
+| **See the other scenes** | turn <kbd>PRESETS</kbd> |
 | **Make a clip** | tap the key of an empty cell |
 | **Stop a clip** | tap the key of the clip that is playing. Tap it again to restart it |
 | **Copy a clip or a scene** | hold its key and tap the destination's. If that one already has notes, **AGAIN: OVER** shows: tap again to replace it |
@@ -1091,7 +1110,7 @@ Copying a clip also copies its sound. A PULSE clip only pastes onto PULSE. Names
 
 ## Recording a song
 
-<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd> tapped, then <kbd>ALGORITHM</kbd> one notch right: <b>SONG</b></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd> tapped, then <kbd>SELECT</kbd> one notch: <b>SONG</b></p>
 
 - **Key 1**: switches between the loop (LOOP) and the song (SONG).
 - **Key 2**: **SONG REC** records the clips you launch and makes a song of them. If there already is one, **AGAIN: OVER THE SONG** shows: tap again to replace it.
@@ -1105,7 +1124,7 @@ Copying a clip also copies its sound. A PULSE clip only pastes onto PULSE. Names
 
 @@PATH GLO|MIX@@
 
-**All four tracks at once**: the **MIX** page gives each track a knob. <kbd>SELECT</kbd> chooses what they set: LEVEL, PAN, FILTER, CHO, DLY, REV. With **FILTER**, turn left to cut the highs, right to cut the lows.
+**All four tracks at once**: the **MIX** page gives each track a knob. <kbd>PRESETS</kbd> chooses what they set: LEVEL, PAN, FILTER, CHO, DLY, REV. With **FILTER**, turn left to cut the highs, right to cut the lows.
 
 **Mute and solo**: hold <kbd>GLO</kbd>, or open the **MUTE** page. A lit key plays.
 
@@ -1120,16 +1139,16 @@ Copying a clip also copies its sound. A PULSE clip only pastes onto PULSE. Names
 
 ## The track's effects
 
-@@PATH FX|FX@@
+@@PATH FX|SENDS@@
 
 | Page | Settings |
 |---|---|
-| **PUNCH** 1/9 | the punch-ins on the keys (see below). KNOB 1 is the track's filter |
-| **FX** 2/9 | **DIST** drive, **CHORUS**, **DELAY** and **REVERB** the sends to the chorus, delay and reverb |
-| **DIST** 3/9 | the drive in detail. **TYPE**: TAPE, TUBE, AMP or FUZZ. **DIST** the amount, the same as on the FX page, **TONE** the tone, **MIX** the balance. The lows stay clean |
-| **TRANCE** 7/9 | the trance gate: chops the track over 16 steps: **MODE** (GATE or STUT), **PAT** the pattern, **RATE** the speed, **DEPTH** the amount |
-| **INSERT** 8/9 | an effect of the track's own. **TYPE**: SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER or CHORUS. The three other knobs change with the effect |
-| **INSERT 2** 9/9 | **MIX** the insert's balance |
+| **PUNCH** 1/4 | the punch-ins on the keys (see below). KNOB 1 is the track's filter |
+| **SENDS** 2/4 · 1/5 | **DIST** drive, **CHORUS**, **DELAY** and **REVERB** the sends to the chorus, delay and reverb |
+| **DIST** 2/4 · 2/5 | the drive in detail. **TYPE**: TAPE, TUBE, AMP or FUZZ. **DIST** the amount, the same as on the SENDS page, **TONE** the tone, **MIX** the balance. The lows stay clean |
+| **TRANCE** 3/4 | the trance gate: chops the track over 16 steps: **MODE** (GATE or STUT), **PAT** the pattern, **RATE** the speed, **DEPTH** the amount |
+| **INSERT** 4/4 · 1/2 | an effect of the track's own. **TYPE**: SOFT, HARD, FOLD, FUZZ, CRUSH, PHASER, FLANGER or CHORUS. The three other knobs change with the effect |
+| **MIX** 4/4 · 2/2 | **MIX** the insert's balance |
 
 Changing sound leaves the CHORUS, DELAY and REVERB sends alone.
 
@@ -1137,9 +1156,9 @@ Changing sound leaves the CHORUS, DELAY and REVERB sends alone.
 
 All the tracks share them. Each track sets how much it sends.
 
-- **CHORUS** 4/9: **TYPE** the character (WARM, WIDE, STRING or DETUNE), **RATE** the speed, **DEPTH** the depth, **TONE** the tone. DETUNE has no speed.
-- **DELAY** 5/9: **TIME** the time, **FDBK** the repeats, **TONE** the tone, **MIX** the level.
-- **REVERB** 6/9: **SIZE** the size, **DAMP** how much the highs are damped.
+- **CHORUS** 2/4 · 3/5: **TYPE** the character (WARM, WIDE, STRING or DETUNE), **RATE** the speed, **DEPTH** the depth, **TONE** the tone. DETUNE has no speed.
+- **DELAY** 2/4 · 4/5: **TIME** the time, **FDBK** the repeats, **TONE** the tone, **MIX** the level.
+- **REVERB** 2/4 · 5/5: **SIZE** the size, **DAMP** how much the highs are damped.
 
 **Ping-pong delay**: turn TIME past the longest time. The setting is then called **PING** and the echoes move from one side to the other. Turn back for the normal delay.
 
@@ -1165,13 +1184,13 @@ Hold a key to put its effect on the whole mix. Let go to stop it.
 
 | Page | Settings |
 |---|---|
-| **TEMPO** 3/9 | **BPM** the tempo, **SWING**, **CLICK** the metronome |
-| **MASTER** 4/9 | **VINYL** a vinyl effect, **DUCK** how far the mix drops under the kick, **FILTER** a DJ filter |
-| **DUCK** 5/9 | DUCK's effect on **DUST**, **HALO** and **ACID**, from 0 to 100%, and **LEN** its length (1/16, 1/8 or 1/4) |
-| **GLUE** 6/9 | a compressor that ties the tracks together. **GLUE** the amount, **TRACK** a track, **GLUED** whether that track is compressed (**IN**) or not (**OUT**), **REDUCE** the reduction right now, in dB |
-| **COLOUR** 7/9 | **TILT** more lows (left) or highs (right), **LOW** the level of the bass, **DRIVE** drive on the mix, **REDUCE** the limiter's reduction, in dB |
-| **TEXTURE** 8/9 | a bed of sound under the mix: **SRC** the source, **LEVEL** the level, **TONE** the filter, **MOVE** the movement |
-| **TEXTURE 2** 9/9 | **RATE** its rhythm, **WHEN** when it plays, **DUCK** whether it drops under the kick |
+| **TEMPO** 3/5 | **BPM** the tempo, **SWING**, **CLICK** the metronome |
+| **MASTER** 4/5 · 1/4 | **VINYL** a vinyl effect, **DUCK** how far the mix drops under the kick, **FILTER** a DJ filter |
+| **DUCK** 4/5 · 2/4 | DUCK's effect on **DUST**, **HALO** and **ACID**, from 0 to 100%, and **LEN** its length (1/16, 1/8 or 1/4) |
+| **GLUE** 4/5 · 3/4 | a compressor that ties the tracks together. **GLUE** the amount, **TRACK** a track, **GLUED** whether that track is compressed (**IN**) or not (**OUT**), **REDUCE** the reduction right now, in dB |
+| **COLOUR** 4/5 · 4/4 | **TILT** more lows (left) or highs (right), **LOW** the level of the bass, **DRIVE** drive on the mix, **REDUCE** the limiter's reduction, in dB |
+| **TEXTURE** 5/5 · 1/2 | a bed of sound under the mix: **SRC** the source, **LEVEL** the level, **TONE** the filter, **MOVE** the movement |
+| **RATE** 5/5 · 2/2 | **RATE** its rhythm, **WHEN** when it plays, **DUCK** whether it drops under the kick |
 
 A track set to **OUT** on the GLUE page still triggers the compressor. With PULSE on OUT, for example, the other tracks breathe with the drums while the drums are not squashed.
 
@@ -1194,7 +1213,7 @@ The FM-1 holds **one project** at a time: each track's 16 patterns with their so
 
 ## New project, reload
 
-<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, <kbd>ALGORITHM</kbd> one notch right, <kbd>SELECT</kbd> one notch: <b>PROJECT</b></p>
+<p class="path"><span class="pl">GET THERE</span><kbd>SAVE</kbd>, then <kbd>SELECT</kbd> two notches: <b>PROJECT</b></p>
 
 - KNOB 1 **SAVE**: saves.
 - KNOB 2 **NEW**: opens an empty project.
@@ -1202,7 +1221,7 @@ The FM-1 holds **one project** at a time: each track's 16 patterns with their so
 
 NEW always asks for confirmation. LOAD asks when there are unsaved changes.
 
-**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B6.6 does not read those of 6.4 and earlier. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN: SAVE OVER IT**: only do it again if you want to replace it.
+**If the screen shows PROJECT NOT READ: KEPT**, the project comes from another version of LoVE and can't be opened. Version 0.9 B6.11 does not read those of 6.4 and earlier. That project stays in memory and the autosave does not overwrite it: reinstall the version it came from to get it back. If you hold <kbd>SAVE</kbd>, the screen shows **AGAIN: SAVE OVER IT**: only do it again if you want to replace it.
 
 Until then, nothing you do is saved by itself. The screen reminds you with **AUTOSAVE OFF: HOLD SAVE TWICE**: hold <kbd>SAVE</kbd> for 1 s, twice, and your new project replaces the old one. The autosave is then back on.
 
@@ -1250,8 +1269,8 @@ Over TRS, on channel **1**: CC **106** STOP, **107** PLAY, **108** REC, **109** 
 ## Other options
 
 - **MIDI LEARN**, if your controller's CCs can't be changed: hold <kbd>GLO</kbd> and tap <kbd>OCT+</kbd>, touch the setting on the FM-1, then turn the controller's knob.
-- **Pressing the FM-1's buttons**: choose a channel with REMOTE (**MIDI 2** menu, KNOB 3). CCs 102 to 115 are then FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC, OCT− and OCT+. A value of 64 or more presses the button.
-- **Playing the punch-ins on another channel**: choose it with FX CH (**MIDI 2** menu, KNOB 1), then play notes 53 to 79.
+- **Pressing the FM-1's buttons**: choose a channel with REMOTE (**REMOTE** menu, KNOB 3). CCs 102 to 115 are then FX, SEL, ENV, LFO, EDIT, GLO, HOME, SAVE, ARP, SEQ, PLAY, REC, OCT− and OCT+. A value of 64 or more presses the button.
+- **Playing the punch-ins on another channel**: choose it with FX CH (**REMOTE** menu, KNOB 1), then play notes 53 to 79.
 
 REMOTE and FX CH can't use channels 11 to 15. The FM-1 sends nothing to the controller: its lights don't follow what happens on the FM-1.
 
@@ -1265,12 +1284,12 @@ At the top, a bar keeps playback, recording, the **BPM** and the chosen track at
 |---|---|
 | **LIVE** | play from the screen: clips, mix, punch-ins, keyboard and pads, master. It can also record the sound as WAV and map a controller (MIDI LEARN) |
 | **Sound** | all the settings of the track's sound. You can compare two versions (A / B), copy, paste, draw a random sound and keep the result among your 32 sounds |
-| **Sequencer** | the piano roll, or PULSE's grid, with MIDI file import and export |
+| **Sequencer** | the piano roll, or the grid of PULSE and of DUST's kits, with MIDI file import and export |
 | **Song** | the song, line by line |
 | **Generators** | make patterns by genre (below) |
 | **Mixer** | the tracks, delay, reverb, chorus and master |
 | **Library** | your 32 sounds, your 16 favourites and the FM-1's sounds |
-| **Samples** | send your samples to DUST (*DUST* chapter) |
+| **Samples** | make, change and send your samples to DUST (*DUST* chapter) |
 | **Make a kit** | make a DUST kit from up to 16 WAV files (below) |
 | **Drum kit** | choose and edit PULSE's kits. **Back to INIT** wipes every change made to one of your kits |
 | **DX7 banks** | your banks of DX7 sounds (*HALO* chapter) |
@@ -1345,10 +1364,10 @@ The **Generators** tab writes patterns for the four tracks from a genre.
 | **AUDIO** | **SPEAKER LOWCUT**: turn it on for the FM-1's speaker. **USB AUDIO** and **USB RATE**: the sound sent to the computer and its rate (44.1 or 48 kHz). **FILTER RESO**: the resonance of the tracks' filters |
 | **REC** | **TRACK**: whether recording goes on when you change track. **WRITE**: what is recorded. **PASS**: over the clip, in its place, or for one loop (see *Recording as you play*). **DRUM PREVIEW**: hear a PULSE sound when you choose it in the grid |
 | **MIDI** | **IN**, **GOT**, **OUT**, **BEND** (see below) |
-| **MIDI 2** | **FX CH**, **DR MAP**, **REMOTE**, **LEARN CLEAR** |
+| **REMOTE** | **FX CH**, **DR MAP**, **REMOTE**, **LEARN CLEAR** |
 | **SYNC** | **SYNC**, **CLOCK OUT** |
+| **SYSTEM** | **VERSION** (0.9 B6.11, for example; the start screen shows it with the build number, to give when you report a fault) and **HARDWARE CALIBRATION**, the calibration of the buttons and knobs (to confirm) |
 | **LOAD** | the processor's load, by track and by core |
-| **SYSTEM** | **VERSION** (0.9 B6.6, for example; the start screen shows it with the build number, to give when you report a fault) and **HARDWARE CALIBRATION**, the calibration of the buttons and knobs (to confirm) |
 
 **Reading LOAD**: CORE 1 shows the average load and the highest since power-on, for example 71/93%. Past the mark, at 85%, LoVE cuts notes to avoid crackles. If that happens often, play fewer notes at once or remove some effects.
 
@@ -1360,10 +1379,10 @@ The **Generators** tab writes patterns for the four tracks from a genre.
 | GOT | MIDI | the last note or CC received: `13:45` means channel 13, CC 45 |
 | OUT | MIDI | **OFF**, **KEYS** (the FM-1's keys) or **SEQ** (the keys and the sequencer). DUST, HALO and ACID go out on channels 1 to 3, PULSE on channel 10 |
 | BEND | MIDI | the pitch bend range |
-| FX CH | MIDI 2 | the punch-ins' channel |
-| DR MAP | MIDI 2 | the drum notes: **GM** or **PADS** |
-| REMOTE | MIDI 2 | the channel that presses the buttons |
-| LEARN CLEAR | MIDI 2 | clears the MIDI LEARN mappings, once confirmed |
+| FX CH | REMOTE | the punch-ins' channel |
+| DR MAP | REMOTE | the drum notes: **GM** or **PADS** |
+| REMOTE | REMOTE | the channel that presses the buttons |
+| LEARN CLEAR | REMOTE | clears the MIDI LEARN mappings, once confirmed |
 | SYNC | SYNC | **INT**: the FM-1's tempo. **EXT**: the MIDI clock received, with START and STOP |
 | CLOCK OUT | SYNC | sends the MIDI clock over USB, when SYNC is on INT |
 
