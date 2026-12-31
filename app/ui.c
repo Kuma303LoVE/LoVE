@@ -436,8 +436,8 @@ static void graph_arp(const ui_view *v, uint16_t c)
         rect(x, y, 8, 6, (v->arp_soft >> i) & 1u ? scale565(c, 3, 5) : c);
     }
 }
-/* the button's pages as GLO > MIX's rows: the one shown lit and
- * underlined in the track's colour, the others dim; spread over x0..236, or (too many) a window round the one shown, a
+/* the button's families of pages: the one open lit, by its page's name, the others dim; under one of several pages, a stroke for each, the
+ * page shown in the track's colour; spread over x0..236, or (too many) a window round the one shown, a
  * dim mark at a side cut */
 static void draw_tabs(const ui_view *v, int x0, int y)
 {
@@ -458,7 +458,10 @@ static void draw_tabs(const ui_view *v, int x0, int y)
     if (s) { rect(x, y + 6, 2, 6, G3); x += 6; }
     for (int k = s; k < e; k++) {
         ts(x, y, v->tab[k], k == at ? C_HI : G3);
-        if (k == at) rect(x, y + 17, w[k], 2, tcol(v));
+        for (int i = 0, m = v->tab_n[k] < 2 ? 1 : v->tab_n[k]; i < m && (k == at || m > 1); i++) {   /* its pages under it, the one shown lit */
+            int a = i * (w[k] + 2) / m, b = (i + 1) * (w[k] + 2) / m - 2;
+            rect(x + a, y + 17, b - a, 2, k == at && i == v->tab_in ? tcol(v) : C_LINE);
+        }
         x += w[k] + gap;
     }
     if (e < n) rect(234, y + 6, 2, 6, G3);
@@ -653,13 +656,14 @@ static void page_mix(const ui_view *v)               /* GLO > MIX: the 4 tracks 
     }
     ui_tint(tcol(v));
     if (SAY) { dials(v, 196, 1); return; }
-    if (!gfx_visible(0, 214, GFX_W, 26)) return;
+    draw_tabs(v, 4, 218);
+    if (!gfx_visible(0, 192, GFX_W, 24)) return;
     int w = 0; for (int k = 0; k < 6; k++) w += ws(ROW[k]);
     int gap = (232 - w) / 5, x = 4;
-    for (int k = 0; k < 6; k++) {                        /* the rows SELECT turns, the one on the knobs lit */
+    for (int k = 0; k < 6; k++) {                        /* the rows PRESETS turns, the one on the knobs lit */
         int wk = ws(ROW[k]);
-        ts(x, 218, ROW[k], k == v->mx_row - 1 ? C_HI : G3);
-        if (k == v->mx_row - 1) rect(x, 235, wk, 2, tcol(v));
+        ts(x, 195, ROW[k], k == v->mx_row - 1 ? C_HI : G3);
+        if (k == v->mx_row - 1) rect(x, 212, wk, 2, tcol(v));
         x += wk + gap;
     }
 }
@@ -943,24 +947,17 @@ static void page_nums(const ui_view *v)
         *p = 0; tsr(x + 56, y, b, C_HI);
     }
 }
-/* MENU (HOME held): its sections as tabs, their place at the top right; LOAD: where the time goes; else a knob's setting a row */
+/* MENU (HOME held): its sections in families, as tabs; LOAD: where the time goes; else a knob's setting a row */
 static void page_menu(const ui_view *v)
 {
     char b[16];
     if (gfx_visible(0, 0, GFX_W, 21)) {
         if (SAY) say_head();
-        else { ts(4, 1, "MENU", C_HI); char *p = put_u(b, v->tab_at + 1u); *p++ = '/'; *put_u(p, v->ntab) = 0; tsr(236, 1, b, C_GRAY); }
+        else ts(4, 1, "MENU", C_HI);
         rect(0, H_HEAD, 240, 1, C_LINE);
     }
     if (v->note && gfx_visible(0, 190, GFX_W, 50)) lines(4, 213, 203, 232, 0, v->note, C_GRAY, 0);
-    int x = 4;
-    for (int i = v->tab_at < 2 ? 0 : v->tab_at - 2; i < v->ntab; i++) {   /* (from two before the one shown) */
-        int w = ws(v->tab[i]);
-        if (x + w > 236) break;
-        if (i == v->tab_at) rect(x - 2, H_HEAD + 3, w + 4, 18, C_LINE);
-        ts(x, H_HEAD + 4, v->tab[i], i == v->tab_at ? WHITE : C_DIM);
-        x += w + 6;
-    }
+    draw_tabs(v, 4, H_HEAD + 4);
     if (v->ld_on) {                                      /* LOAD: where a half's time goes, a bar each (85 %: the guard cuts voices) */
         static const char *const LN[3] = { "MIX FX", "CORE 1", "CORE 2" };
         for (int r = 0; r < 7; r++) {

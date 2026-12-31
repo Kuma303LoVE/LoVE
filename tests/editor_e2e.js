@@ -275,7 +275,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   const rk = await pg.evaluate(async () => { await homeRead(); const s = SET.ctl.find(x => x[0] === 47)[1]; const v0 = s.value; await homeSet(47, 1); const v1 = s.value; await homeSet(47, 0); return [v0, v1, s.value].join(','); });
   check(rk === '0,1,0', 'SETTINGS: REC when the track changes: STOP, then KEEP, then STOP (' + rk + ')');
   { const r = await pg.evaluate(() => [[...document.querySelectorAll('#tab_settings h3')].map(h => h.textContent).join(), document.querySelectorAll('#tab_settings select').length, SET.ctl.filter(([, s]) => s.selectedIndex < 0).length, [...document.querySelectorAll('#tab_settings .pgroup')].filter(g => !g.lastChild.textContent).length]);
-    check(r.join('|') === 'PANEL,AUDIO,REC,MIDI,MIDI 2,SYNC,LOAD,SYSTEM|23|0|0', 'SETTINGS: the MENU\'s sections, each setting at a choice it has, each explained (' + r.join('|') + ')'); }
+    check(r.join('|') === 'PANEL,AUDIO,REC,MIDI,REMOTE,SYNC,SYSTEM,LOAD|23|0|0', 'SETTINGS: the MENU\'s sections, each setting at a choice it has, each explained (' + r.join('|') + ')'); }
   await pg.evaluate(() => homeSet(4, 1)); await pg.waitForTimeout(300); check(await pg.evaluate(() => HOME.r[4] === 1), 'SETTINGS: SPEAKER LOWCUT on'); await pg.evaluate(() => homeSet(4, 0));
   /* LIBRARY, KITS */
   await tab('library'); await pg.waitForTimeout(1500); await shot('library');

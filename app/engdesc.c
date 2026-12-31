@@ -13,5 +13,5 @@ const edesc gb_edesc[ENG_N] = {
     [ENG_DRUM] = { "DRUMS", { "", "" }, { NUM("KIT"), AS("TUNE", PF_SEMI), NUM("DECAY"), NONE, NONE, NONE, NONE, NONE }, -1, -1 },
     [ENG_SAMPLE] = { "SAMPLE", { "SAMPLE", "TONE" }, { AS("SAMPLE", PF_SLOT), AS("TUNE", PF_SEMI), NUM("BITS"), LIST("LOOP", OFF_ON), NUM("CUT"), NONE, AS("DRIVE", PF_PCT), NONE }, 4, -1 },
     [ENG_SLICE] = { "SLICE", { "KIT", "PLAY" }, { AS("SOURCE", PF_SLOT), LIST("SLICES", CUT_IN), NUM("START"), AS("PITCH", PF_SEMI), LIST("TRIG", TRIG), LIST("BACK", OFF_ON), NUM("DECAY"), NUM("TONE") }, 7, -1 },
-    [ENG_ACID] = { "ACID", { "303", "MORE" }, { NUM("CUT"), NUM("RES"), NUM("ENV"), NUM("DEC"), NUM("ACCENT"), LIST("WAVE", WAVE), NUM("DRIVE"), NUM("SLIDE") }, 0, 1 },
+    [ENG_ACID] = { "ACID", { "303", "WAVE" }, { NUM("CUT"), NUM("RES"), NUM("ENV"), NUM("DEC"), NUM("ACCENT"), LIST("WAVE", WAVE), NUM("DRIVE"), NUM("SLIDE") }, 0, 1 },
 };

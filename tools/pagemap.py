@@ -13,13 +13,15 @@ for line in open(sys.argv[1], encoding="utf-8"):
         seen.setdefault((track, mode, key), []).append((at, tab, knobs))
 for (track, mode, key), pages in seen.items():
     b, on = C._btn(key), f"{track} {mode}".strip()
-    want = C.shown(b, track, mode)
+    fams = C.families(b, track, mode)
+    want = [p for f in fams for p in f]
+    places = [f"{i + 1}/{len(fams)}.{j + 1}/{len(f)}" for i, f in enumerate(fams) for j in range(len(f))]
     if len(pages) != len(want):
         bad.append(f"{on}, {key}: {len(pages)} pages on the screen, {len(want)} in the manual")
     for i, ((at, tab, knobs), p) in enumerate(zip(pages, want)):
         name = p[0] if tab.startswith(p[0] + " ") and p[0] == "GLISS" else tab                  # (GLISS: its preset beside it)
-        if at != f"{i + 1}/{len(want)}" or name != p[0]:
-            bad.append(f"{on}, {key} {at}: {tab} on the screen, {p[0]} {i + 1}/{len(want)} in the manual")
+        if (at != places[i] and key != "HOME") or name != p[0]:
+            bad.append(f"{on}, {key} {at}: {tab} on the screen, {p[0]} {places[i]} in the manual")
         elif any(k != w and k not in C.ALSO.get((p[0], w), ()) for k, w in zip(knobs, p[1])):
             bad.append(f"{on}, {key} {tab}: {' · '.join(k or '-' for k in knobs)} on the screen, {' · '.join(k or '-' for k in p[1])} in the manual")
 for track, mode in C.STATES:

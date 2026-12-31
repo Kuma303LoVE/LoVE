@@ -3,8 +3,8 @@
  * steps, undo, a screen drawn in vectors.
  *
  * 4 tracks, one instrument each: 1 DUST (the sampler: SAMPLE, SLICE, KIT), 2 HALO (pads: FM6, DX7), 3 ACID (the
- * 303), 4 PULSE (the drums, one sound per white key). ALGORITHM picks the track, PRESETS its sound.
- * A button TAPPED opens its pages (tapped again: the next page; SELECT walks them); HELD it opens its layer: the 16
+ * 303), 4 PULSE (the drums, one sound per white key). ALGORITHM picks the track, HOME > PRESETS its sound.
+ * A button TAPPED opens its pages, in families: SELECT goes from family to family, PRESETS from page to page; HELD it opens its layer: the 16
  * white keys become 16 tiles on the screen (rows of four) and KNOB 1-4 the four dials. A layer held and HOME
  * tapped: the layer stays open (LOCK), both hands free; any other button lets it go.
  * Every button, its pages, what KNOB 1-4 do on each and what it does held: docs/manual/controls.py (the manual's map).
@@ -126,7 +126,7 @@ static int save_nocommit;                       /* the next save writes the patt
 static uint8_t save_at_stop;                    /* a save waiting for the stop (1 the autosave's, 2 asked for) */
 static int go_arm; static uint32_t t_go;                 /* what go_again asked (negative: done), when */
 #define GO_OVER 100                                      /* (a clip over another: + row * 5 + its track + 1, 0 the scene) */
-static int ln_top;                               /* LAUNCH: the first of the four scenes on the keys (SELECT scrolls) */
+static int ln_top;                               /* LAUNCH: the first of the four scenes on the keys (PRESETS scrolls) */
 static int8_t ln_hk, ln_srow, ln_sone; static uint8_t ln_used;   /* LAUNCH: the key held + 1 (0 none: in .bss), its clip; something copied meanwhile */
 #define ln_hold (ln_hk - 1)
 static int sp_sel;                                       /* SAVE > SCENES: the scene KNOB 1 picked */
@@ -160,40 +160,42 @@ static const uint8_t PAD_MODEL[16] = { 0, 0, 1, 2, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3,
 /* the pages, button by button, each with its name (the foot's tab; "": its engine's own, engdesc.c) */
 #define PAGES(P) \
     P(TRACKS, "TRACKS") P(SND, "SOUNDS")                        /* HOME; PRESETS */ \
-    P(OSC, "") P(FILTER, "") P(AFLT, "FILTER") P(VOICE, "VOICE") P(VOICE2, "VOICE 2")   /* EDIT: the synths (AFLT: ACID) */ \
+    P(OSC, "") P(FILTER, "") P(AFLT, "FILTER") P(VOICE, "VOICE") P(VOICE2, "TRIM")   /* EDIT: the synths (AFLT: ACID) */ \
     P(DSOUND, "SOUND") P(DSHAPE, "SOURCE") P(DMOTION, "HIT") P(DMIX, "MIX")             /* EDIT: PULSE, the sound chosen */ \
-    P(NOTES, "NOTES") P(NOTES2, "NOTES 2") P(PAT, "PATTERN") P(GRID, "GRID") P(GROOVE, "SWING")              /* SEQ (GRID, SWING: PULSE) */ \
-    P(HADSR, "ADSR") P(ENV, "ENV") P(ENVDEST, "ENV DEST") P(DAMP, "AMP")                /* ENV (ADSR: HALO; AMP: PULSE) */ \
-    P(LFO, "LFO") P(LFO2, "LFO 2") P(LFODEST, "LFO DEST") P(DFILT, "FILTER")            /* LFO (FILTER: PULSE) */ \
-    P(SEL, "SEL") P(SEL2, "SEL 2") P(KIT, "KIT")                                        /* SEL (KIT: PULSE), then HALO's two split keyboards */ \
-    P(OMNI, "OMNI") P(OMNI2, "OMNI 2") P(OMNI3, "OMNI 3") P(GLISS, "GLISS") P(STRUM, "STRUM") P(STRUM2, "STRUM 2") P(SPLIT, "SPLIT") P(SPLIT2, "SPLIT 2") \
-    P(HARP, "HARP") P(HARP2, "HARP 2") P(HARP3, "HARP 3") P(HARP4, "HARP 4") P(RIFF, "RIFF") P(RIFF2, "RIFF 2") P(RIFF3, "RIFF 3") P(RIFF4, "RIFF 4") P(ARP, "ARP") P(ARP2, "ARP 2") P(ROLL, "ROLL")   /* ARP (HARP: OMNI's white keys; RIFF: ACID; ROLL: PULSE) */ \
-    P(PUNCH, "PUNCH") P(FX, "FX") P(DIST, "DIST") P(CHO, "CHORUS") P(DLY, "DELAY") P(REV, "REVERB") P(SLC, "TRANCE") P(INS, "INSERT") P(INSMIX, "INSERT 2")   /* FX */ \
-    P(MIX, "MIX") P(MUTE, "MUTE") P(TEMPO, "TEMPO") P(MASTER, "MASTER") P(DUCK, "DUCK") P(GLUE, "GLUE") P(COLOR, "COLOUR") P(TEX1, "TEXTURE") P(TEX2, "TEXTURE 2")   /* GLO */ \
+    P(NOTES, "NOTES") P(NOTES2, "DECAY") P(PAT, "PATTERN") P(GRID, "GRID") P(GROOVE, "SWING")              /* SEQ (GRID, SWING: PULSE) */ \
+    P(HADSR, "ADSR") P(ENV, "ENV") P(ENVDEST, "DEST") P(DAMP, "AMP")                /* ENV (ADSR: HALO; AMP: PULSE) */ \
+    P(LFO, "LFO") P(LFO2, "SYNC") P(LFODEST, "DEST") P(DFILT, "FILTER")            /* LFO (FILTER: PULSE) */ \
+    P(SEL, "SCALE") P(SEL2, "PITCH") P(KIT, "KIT")                                        /* SEL (KIT: PULSE), then HALO's two split keyboards */ \
+    P(OMNI, "OMNI") P(OMNI2, "SUS") P(OMNI3, "USER") P(GLISS, "GLISS") P(STRUM, "STRUM") P(STRUM2, "RHYTHM") P(SPLIT, "SPLIT") P(SPLIT2, "BASS") \
+    P(HARP, "HARP") P(HARP2, "GATE") P(HARP3, "MOVE") P(HARP4, "SLIDE") P(RIFF, "RIFF") P(RIFF2, "NOTES") P(RIFF3, "ACCENT") P(RIFF4, "PROB") P(ARP, "ARP") P(ARP2, "SWING") P(ROLL, "ROLL")   /* ARP (HARP: OMNI's white keys; RIFF: ACID; ROLL: PULSE) */ \
+    P(PUNCH, "PUNCH") P(FX, "SENDS") P(DIST, "DIST") P(CHO, "CHORUS") P(DLY, "DELAY") P(REV, "REVERB") P(SLC, "TRANCE") P(INS, "INSERT") P(INSMIX, "MIX")   /* FX */ \
+    P(MIX, "MIX") P(MUTE, "MUTE") P(TEMPO, "TEMPO") P(MASTER, "MASTER") P(DUCK, "DUCK") P(GLUE, "GLUE") P(COLOR, "COLOUR") P(TEX1, "TEXTURE") P(TEX2, "RATE")   /* GLO */ \
     P(CLIPS, "CLIPS") P(SONG, "SONG") P(PROJ, "PROJECT") P(USER, "USER") P(SCENES, "SCENES") P(TOOLS, "TOOLS")   /* SAVE */ \
-    P(REC, "REC") P(MIDI, "MIDI") P(MIDI2, "MIDI 2") P(SYNC, "SYNC")                    /* the MENU's */
+    P(REC, "REC") P(MIDI, "MIDI") P(MIDI2, "REMOTE") P(SYNC, "SYNC")                    /* the MENU's */
 #define P_ENUM(id, name) PG_##id,
 #define P_NAME(id, name) name,
 enum { PAGES(P_ENUM) PG_NPG };
 #define IS_NOTES(pg) ((pg) == PG_NOTES || (pg) == PG_NOTES2)   /* the piano roll, its two pages */
 static const char *const PG_NAME[PG_NPG] = { PAGES(P_NAME) };
-/* each button's pages, in order, those that go together side by side: the button tapped again, the next; SELECT, the previous / next
- * (it stops at the ends). One button = one domain, no page reached two ways. A track shows those it has: pg_on */
-static const uint8_t GRP_EDIT[5] = { PG_OSC, PG_FILTER, PG_AFLT, PG_VOICE, PG_VOICE2 }, GRP_DEDIT[4] = { PG_DSOUND, PG_DSHAPE, PG_DMOTION, PG_DMIX },
-                     GRP_SEQ[3] = { PG_NOTES, PG_NOTES2, PG_PAT }, GRP_DGRID[3] = { PG_GRID, PG_PAT, PG_GROOVE },
-                     GRP_ENV[3] = { PG_HADSR, PG_ENV, PG_ENVDEST }, GRP_DENV[1] = { PG_DAMP },
-                     GRP_LFO[3] = { PG_LFO, PG_LFO2, PG_LFODEST }, GRP_DLFO[1] = { PG_DFILT },
-                     GRP_SEL[10] = { PG_SEL, PG_SEL2, PG_OMNI, PG_OMNI2, PG_OMNI3, PG_GLISS, PG_STRUM, PG_STRUM2, PG_SPLIT, PG_SPLIT2 }, GRP_DSEL[2] = { PG_KIT, PG_ENV },
-                     GRP_ARP[10] = { PG_HARP, PG_HARP2, PG_HARP3, PG_HARP4, PG_RIFF, PG_RIFF2, PG_RIFF3, PG_RIFF4, PG_ARP, PG_ARP2 }, GRP_DARP[1] = { PG_ROLL },
-                     GRP_FX[9] = { PG_PUNCH, PG_FX, PG_DIST, PG_CHO, PG_DLY, PG_REV, PG_SLC, PG_INS, PG_INSMIX },   /* (the sends, then each one's effect in their order) */
-                     GRP_GLO[9] = { PG_MIX, PG_MUTE, PG_TEMPO, PG_MASTER, PG_DUCK, PG_GLUE, PG_COLOR, PG_TEX1, PG_TEX2 },
-                     GRP_SAVE[6] = { PG_CLIPS, PG_SONG, PG_PROJ, PG_USER, PG_SCENES, PG_TOOLS };
-/* the one table: a button, the tracks (1 synths, 2 PULSE), its pages */
-#define G_(b, m, l) { b, m, sizeof l, l }
-static const struct { uint8_t btn, trks, n; const uint8_t *l; } GRPS[] = {
-    G_(BTN_EDIT, 1, GRP_EDIT), G_(BTN_EDIT, 2, GRP_DEDIT), G_(BTN_SEQ, 1, GRP_SEQ), G_(BTN_SEQ, 2, GRP_DGRID), G_(BTN_ENV, 1, GRP_ENV), G_(BTN_ENV, 2, GRP_DENV),
-    G_(BTN_LFO, 1, GRP_LFO), G_(BTN_LFO, 2, GRP_DLFO), G_(BTN_SEL, 1, GRP_SEL), G_(BTN_SEL, 2, GRP_DSEL), G_(BTN_ARP, 1, GRP_ARP), G_(BTN_ARP, 2, GRP_DARP),
-    G_(BTN_FX, 3, GRP_FX), G_(BTN_GLO, 3, GRP_GLO), G_(BTN_SAVE, 3, GRP_SAVE) };
+/* each button's pages, in families: SELECT goes from one family to the next, PRESETS through the pages of the one open (both stop at the
+ * ends). A family is called as its first page. One button = one domain, no page reached two ways. A track shows those it has: pg_on */
+static const uint8_t GRP_EDIT[4] = { PG_OSC, PG_FILTER,  PG_VOICE, PG_VOICE2 }, GRP_AEDIT[5] = { PG_OSC, PG_AFLT,  PG_FILTER, PG_VOICE,  PG_VOICE2 },
+                     GRP_DEDIT[4] = { PG_DSOUND, PG_DMIX,  PG_DSHAPE, PG_DMOTION },
+                     GRP_SEQ[3] = { PG_NOTES,  PG_NOTES2,  PG_PAT }, GRP_DGRID[3] = { PG_GRID,  PG_PAT,  PG_GROOVE },
+                     GRP_ENV[3] = { PG_HADSR,  PG_ENV,  PG_ENVDEST }, GRP_DENV[1] = { PG_DAMP },
+                     GRP_LFO[3] = { PG_LFO,  PG_LFO2,  PG_LFODEST }, GRP_DLFO[1] = { PG_DFILT },
+                     GRP_SEL[10] = { PG_SEL,  PG_SEL2,  PG_OMNI, PG_OMNI2, PG_OMNI3,  PG_GLISS,  PG_STRUM, PG_STRUM2,  PG_SPLIT, PG_SPLIT2 }, GRP_DSEL[2] = { PG_KIT,  PG_ENV },
+                     GRP_ARP[10] = { PG_HARP, PG_HARP3,  PG_HARP2, PG_HARP4,  PG_RIFF, PG_RIFF2,  PG_RIFF3, PG_RIFF4,  PG_ARP,  PG_ARP2 }, GRP_DARP[1] = { PG_ROLL },
+                     GRP_FX[9] = { PG_PUNCH,  PG_FX, PG_CHO, PG_DLY, PG_REV,  PG_DIST,  PG_INS, PG_INSMIX,  PG_SLC },   /* (the sends, then each one's effect in their order) */
+                     GRP_GLO[9] = { PG_MIX,  PG_MUTE,  PG_TEMPO,  PG_MASTER, PG_DUCK, PG_GLUE, PG_COLOR,  PG_TEX1, PG_TEX2 },
+                     GRP_SAVE[6] = { PG_CLIPS,  PG_SONG,  PG_PROJ, PG_TOOLS,  PG_USER, PG_SCENES };
+/* the one table: a button, the tracks (1 DUST HALO, 2 PULSE, 4 ACID), its pages, those that begin a family (bit 0: the first page) */
+#define G_(b, m, l, f) { b, m, sizeof l, f, l }
+static const struct { uint8_t btn, trks, n; uint16_t fam; const uint8_t *l; } GRPS[] = {
+    G_(BTN_EDIT, 1, GRP_EDIT, 0x5), G_(BTN_EDIT, 4, GRP_AEDIT, 0x15), G_(BTN_EDIT, 2, GRP_DEDIT, 0x5), G_(BTN_SEQ, 5, GRP_SEQ, 0x7), G_(BTN_SEQ, 2, GRP_DGRID, 0x7),
+    G_(BTN_ENV, 5, GRP_ENV, 0x7), G_(BTN_ENV, 2, GRP_DENV, 1), G_(BTN_LFO, 5, GRP_LFO, 0x7), G_(BTN_LFO, 2, GRP_DLFO, 1), G_(BTN_SEL, 5, GRP_SEL, 0x167),
+    G_(BTN_SEL, 2, GRP_DSEL, 0x3), G_(BTN_ARP, 5, GRP_ARP, 0x355), G_(BTN_ARP, 2, GRP_DARP, 1), G_(BTN_FX, 7, GRP_FX, 0x163), G_(BTN_GLO, 7, GRP_GLO, 0x8F),
+    G_(BTN_SAVE, 7, GRP_SAVE, 0x17) };
 /* a PULSE sound's pages: SOURCE FILTER HIT AMP MIX, the knob used most first (engine.h GB_DK_*; DECAY on SOUND) */
 static const uint8_t DKP[5][4] = { { GB_DK_MODEL, GB_DK_PITCH, GB_DK_WAVE, GB_DK_RATIO }, { GB_DK_TONE, GB_DK_RESO, GB_DK_TYPE, GB_DK_DRIVE },
     { GB_DK_PUNCH, GB_DK_SWEEP, GB_DK_SNAP, GB_DK_CLICK }, { GB_DK_ATTACK, GB_DK_DECAY, GB_DK_CURVE, GB_DK_BEND }, { GB_DK_PAN, GB_DK_VELO, GB_DK_CHOKE, GB_DK_GRIT } };
@@ -218,12 +220,12 @@ static const int8_t P_SMP1[4] = { -3, SP_E0, SP_E1, SP_E3 }, P_SMP2[4] = { SP_E4
                     P_HALO1[4] = { SP_E7, SP_E2, SP_E1, SP_E6 }, P_HADSR[4] = { SP_X0, SP_X1, SP_X2, SP_REL }, P_HENV[4] = { SP_E4, SP_E5, SP_H_OFF, -1 },   /* HALO: SOUND BRIGHT GRIT WIDTH; ENV: ADSR, MOTION */
                     P_A303[4] = { SP_E0, SP_E1, SP_E2, SP_E4 }, P_AMORE[4] = { SP_E5, SP_E6, SP_A_DIST, SP_E7 },              /* ACID: CUT RES ENV ACCENT; MORE: WAVE, DRIVE and its PEDAL, SLIDE; */
                     P_AFL[4] = { SP_FTYPE, SP_A_SAT, SP_A_TRACK, SP_A_MUFFLE }, P_AENV[4] = { SP_E3, SP_A_ACCDEC, SP_A_SOFT, SP_A_WIDE },   /* its FILTER, ENV, */
-                    P_AVOI[4] = { SP_A_SUB, SP_A_PW, SP_A_FM, SP_VOICE }, P_AVO2[4] = { SP_TRIM, SP_PRIO, -1, -1 }, P_ALFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, -1 },   /* VOICE, VOICE 2, LFO DEST */
+                    P_AVOI[4] = { SP_A_SUB, SP_A_PW, SP_A_FM, SP_VOICE }, P_AVO2[4] = { SP_TRIM, SP_PRIO, -1, -1 }, P_ALFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, -1 },   /* SUB, TRIM, LFO DEST */
                     P_VOI[4] = { SP_VOICE, SP_GLIDE, SP_GLMODE, SP_PRIO }, P_VO2[4] = { SP_TRIM, SP_DETUNE, -1, -1 }, P_SVO2[4] = { SP_TRIM, SP_DETUNE, SP_E2, -1 },   /* the others' (SLICE: START) */
                     P_ENV[4] = { SP_ATK, SP_DEC, SP_SUS, SP_REL }, P_EDS[4] = { SP_EFLT, SP_EPIT, SP_ESHP, SP_ESYNC },
                     P_LFO[4] = { SP_LRATE, SP_LWAVE, SP_LPHASE, SP_LFADE }, P_LF2[4] = { SP_LSYNC, SP_LTRIG, SP_LPOL, -1 }, P_LFD[4] = { SP_LPIT, SP_LFLT, SP_LSHP, SP_LAMP },
                     P_INS[4] = { SP_ITYPE, SP_IA, SP_IB, SP_IC }, P_INSMIX[4] = { SP_IMIX, -1, -1, -1 }, P_SLC[4] = { SP_SLCR, SP_SLPAT, SP_SLRATE, SP_SLDEPTH },   /* FX: every track's */
-                    P_DKIT2[4] = { SP_E1, SP_E2, -1, -1 };                                                                    /* PULSE: KIT 2, the whole kit's TUNE DECAY */
+                    P_DKIT2[4] = { SP_E1, SP_E2, -1, -1 };                                                                    /* PULSE: SEL > TUNE, the whole kit's TUNE DECAY */
 /* the track's values every engine shares: how each reads (engdesc.h PF_*) and its choices */
 static const char *const N_VOICE[4] = { "POLY", "MONO", "LEG", "UNI" }, *const N_PRIO[3] = { "LAST", "LOW", "HIGH" };
 static const char *const N_GLMODE[2] = { "RATE", "TIME" }, *const N_ONOFF[2] = { "OFF", "ON" };
@@ -315,7 +317,7 @@ static const char *const PK_NAME[PK_N] = { "1/4", "1/8", "1/16", "1/32", "STUT",
     "-LOW", "-MID", "-HIGH", "RWND", "OCT+", "FLANG", "PAN", "FREEZ", "8T", "MONO", "FADE" };
 /* the key, scale and chords of each track (SEL), the roll's rate (ARP), the click */
 static harm_cfg harm[NTRK];
-static int8_t strum[NTRK]; static uint8_t vlead[NTRK];    /* SEL 2/2: a chord's notes one after the other (0..100: up to 120 ms); the
+static int8_t strum[NTRK]; static uint8_t vlead[NTRK];    /* SEL > PITCH: a chord's notes one after the other (0..100: up to 120 ms); the
                                                chords voiced near the one before (0/1) */
 /* the arpeggiator (ARP tapped), each track its own: what the keys hold, played one after the other on the grid */
 #include "../app/arp.h"
@@ -767,7 +769,7 @@ __attribute__((noinline)) COLD static void kit_sheet_sent(int src)   /* a slot j
     if (dust_kit(&S.trk[0].patch) && gb_ev(&S.trk[0].patch, 0) == src) kit_sheet_load(src);
 }
 static int dust_slice(const gb_patch *q) { return q->engine == ENG_SLICE && !dust_kit(q); }
-/* what ACID plays goes through OMNI's chord here, the clip, the keys, MIDI, RIFF alike (OMNI 2's ACID: om_sh), and out by MIDI so */
+/* what ACID plays goes through OMNI's chord here, the clip, the keys, MIDI, RIFF alike (SUS's ACID: om_sh), and out by MIDI so */
 static void ac_end(gb_owner o, int m)                       /* (another of the same player's that sounds the same: it goes on) */
 {
     for (int i = 0; i < ac_n; i++) if (ac[i].o == o && ac[i].m == m) return;
@@ -832,7 +834,7 @@ static int solo_any(void) { for (int t = 0; t < NTRK; t++) if (solo[t]) return 1
 static void sq_mark(int t, int n, int on);                          /* (the keys lit by what the sequencer plays) */
 static uint16_t dm_live;                                              /* the drums' live mutes (EDIT + a black key, then a white key) */
 /* the strum's queue (strum_step): the notes to come, by what plays them: a key 0..26, or */
-enum { ST_LOW = 99, ST_SM, ST_CLIP };                         /* SPLIT's low part (SEL 2's STRUM); OMNI's STRUM: its chord's, the clip's */
+enum { ST_LOW = 99, ST_SM, ST_CLIP };                         /* SPLIT's low part (PITCH's STRUM); OMNI's STRUM: its chord's, the clip's */
 static void sm_off(int key, int n);
 /* is the event i of HALO's clip one of an OMNI chord's: its bass, or a note over it struck with one (a melody there is none) */
 static int om_ev_chord(const seq_pat *p, int i)
@@ -1325,14 +1327,22 @@ COLD static int pg_on(int pg, int t)
 static int pg_shown(int pg) { return pg_on(pg, trk); }
 #define NGRPS ((int)(sizeof GRPS / sizeof GRPS[0]))
 static uint8_t grp_last[NGRPS];                  /* the page each group showed last (its place there; 0: its first) */
+static uint8_t fam_last[PG_NPG];                 /* and each family, by the page its line begins with (0: its first) */
+static int trk_bit(int t) { return is_drum(t) ? 2 : t == 2 ? 4 : 1; }   /* (GRPS trks) */
 COLD static int grp_of(int b, int t)             /* button b's pages on track t: a line of GRPS (-1: none) */
 {
-    for (int g = 0; g < NGRPS; g++) if (GRPS[g].btn == b && (GRPS[g].trks & (is_drum(t) ? 2 : 1))) return g;
+    for (int g = 0; g < NGRPS; g++) if (GRPS[g].btn == b && (GRPS[g].trks & trk_bit(t))) return g;
     return -1;
 }
 COLD static int grp_at(int pg, int t, int *at)   /* the group page pg is in on track t, and its place there (-1: none) */
 {
-    for (int g = 0; g < NGRPS; g++) if (GRPS[g].trks & (is_drum(t) ? 2 : 1)) for (int k = 0; k < GRPS[g].n; k++) if (GRPS[g].l[k] == pg) { *at = k; return g; }
+    for (int g = 0; g < NGRPS; g++) if (GRPS[g].trks & trk_bit(t)) for (int k = 0; k < GRPS[g].n; k++) if (GRPS[g].l[k] == pg) { *at = k; return g; }
+    return -1;
+}
+COLD static int fam_of(int g, int k) { while (k && !(GRPS[g].fam >> k & 1u)) k--; return k; }   /* where page k's family begins in the line */
+COLD static int fam_first(int g, int f)          /* the first page family f shows on the track chosen (its place; -1: none) */
+{
+    for (int k = f; k < GRPS[g].n && fam_of(g, k) == f; k++) if (pg_shown(GRPS[g].l[k])) return k;
     return -1;
 }
 COLD static int grp_page(int g)                  /* what group g opens on: the page it showed last, its first when the track chosen has not got that one */
@@ -1341,33 +1351,38 @@ COLD static int grp_page(int g)                  /* what group g opens on: the p
     if (!pg_shown(GRPS[g].l[k])) for (k = 0; !pg_shown(GRPS[g].l[k]); ) k++;
     return GRPS[g].l[k];
 }
-COLD static void go_page(int pg)                 /* page pg open: its button's from now on (the first this track has: 0, the first on any track) */
+COLD static void go_page(int pg)                 /* page pg open: its button's and its family's from now on (the first this track has: 0, the first on any track) */
 {
     int k, j = 0, g = grp_at(pg, trk, &k);
-    if (g >= 0) { while (!pg_shown(GRPS[g].l[j])) j++; grp_last[g] = (uint8_t)(j == k ? 0 : k); }
+    if (g >= 0) {
+        while (!pg_shown(GRPS[g].l[j])) j++;
+        grp_last[g] = (uint8_t)(j == k ? 0 : k);
+        int f = fam_of(g, k); fam_last[GRPS[g].l[f]] = (uint8_t)(fam_first(g, f) == k ? 0 : pg);
+    }
     sticky = pg;
 }
 static int pg_under(void) { return sticky == PG_SND && sb_back >= 0 ? sb_back : sticky; }   /* (SOUNDS open for a moment: the page it goes back to) */
-/* the page's name and its place among its button's pages: "LFO 2 2/3" (EDIT 1 and 2: the
- * engine's names; the screens of their own, SONG and the drums', not counted) */
+/* the page's name (EDIT's first two: the engine's names) */
 COLD static const char *pg_word(int pg)
 {
     if (pg == PG_OSC || pg == PG_FILTER) return pg == PG_OSC && dust_slice(&S.trk[trk].patch) ? "SLICE" : gb_edesc[S.trk[trk].patch.engine].page[pg == PG_FILTER];   /* (SLICE's first page, KIT's) */
+    if (pg == PG_VOICE && S.trk[trk].patch.engine == ENG_ACID) return "SUB";
     if (pg == PG_ENV && S.trk[trk].patch.engine == ENG_FM6) return "MOTION";   /* (its envelopes' reach; the ADSR is ENV's first) */
     if (pg == PG_HADSR && gb_pv(base[trk], SP_H_OFF)) return "ADSR OFF";
     if (pg == PG_GLISS && sticky == pg) { static char b[14]; put_s(put_s(b, "GLISS "), omni_gliss_name[om[OMV_GLISS]])[0] = 0; return b; }   /* (its preset, chosen on OMNI's page) */
-    return is_drum(trk) && pg == PG_ENV ? "KIT 2" : PG_NAME[pg];   /* (PULSE SEL: KIT, KIT 2) */
+    return is_drum(trk) && pg == PG_ENV ? "TUNE" : PG_NAME[pg];   /* (PULSE SEL: KIT, TUNE) */
 }
-/* the button's pages, as GLO > MIX's rows: the foot's tabs, the one shown lit */
+/* the foot's tabs: the button's families, each by its first page's name, how many pages it has under it; the one open by the page shown */
 COLD static void pg_tabs(ui_view *v, int pg)
 {
-    int at, g = grp_at(pg, trk, &at), m = 0;
+    int at, g = grp_at(pg, trk, &at), m = -1, was = -1;
     for (int i = 0; g >= 0 && i < GRPS[g].n; i++) {
-        int p = GRPS[g].l[i]; if (!pg_shown(p)) continue;
-        if (p == pg) v->tab_at = (uint8_t)m;
-        v->tab[m++] = pg_word(p);
+        int p = GRPS[g].l[i], f = fam_of(g, i); if (!pg_shown(p)) continue;
+        if (f != was) { was = f; v->tab[++m] = pg_word(p); v->tab_n[m] = 0; }
+        if (p == pg) { v->tab_at = (uint8_t)m; v->tab_in = v->tab_n[m]; v->tab[m] = pg_word(p); }
+        v->tab_n[m]++;
     }
-    v->ntab = (uint8_t)m;
+    v->ntab = (uint8_t)(m + 1);
 }
 /* a page's four values on track t (P_*) */
 COLD static const int8_t *params_of(int pg, int t)
@@ -1673,7 +1688,7 @@ COLD static void step_tiles(ui_view *v)                  /* the 16 steps of the 
 /* ---------------------------------------------------------------- NOTES (SEQ tapped twice, a synth track):
  * the pattern as a piano roll and one step edited. The keys write the step edited (the keys held together: a chord,
  * POLY; one note otherwise), and when they are all let go it moves on to the next step. KNOB 1 goes note by note (a
- * chord's notes, then the next step, the empty ones too), 2 its pitch, 3 its length in steps, 4 its force (FORCE); NOTES 2:
+ * chord's notes, then the next step, the empty ones too), 2 its pitch, 3 its length in steps, 4 its force (FORCE); DECAY:
  * 2 its step's own DECAY (dec_turn), 3 RATCH (below x1: SLIDE), 4 PROB, as on PULSE's GRID. PRESETS the zoom (8 16 32 64
  * steps shown); OCT+ held the note's sheet (NUDGE MOVE COPY DELETE: KNOB 1 the row, KNOB 2 its value, OCT+ tapped does it,
  * OCT- closes); OCT+ tapped, the octave. NE_KN: what each knob of the two pages turns (Step Note Len Force, Decay Ratch Prob) */
@@ -1748,7 +1763,7 @@ COLD static int nr_chance(int c)
     int n = !c ? 0 : c < SEQ_CHANCE ? 7 : (c & 0xC0) == SEQ_CHANCE ? ((c & 15) * 7 + 5) / 10 : (7 + ((c >> 3) & 7) / 2) / clampi((c >> 3) & 7, 1, 7);
     return (c && n < 1 ? 1 : c >= SEQ_CHANCE && n > 6 ? 6 : n) * NR_PROB;
 }
-/* DECAY, a step's own (NOTES 2): its note dies away in that time, whatever the sound holds: DEC_K's first value locked, its second
+/* DECAY, a step's own: its note dies away in that time, whatever the sound holds: DEC_K's first value locked, its second
  * (the level held) at nothing; turned back through the sound's own place, the sound's own again (--) */
 COLD static int dec_own(int n) { int e = S.trk[trk].patch.engine, c = kit_cell(trk, n); return c >= 0 && dust_kit(&S.trk[trk].patch) ? kdec[c] * 255 / 127 : lock_own(trk, DEC_K[0][e]); }
 COLD static void dec_put(int st, int x)                  /* x 0..255, -1 none */
@@ -1795,12 +1810,14 @@ COLD static void ne_knob(ui_view *v, int i, int k, const seq_ev *e)   /* one of 
 /* (0: the project, HOME held: its keys OPEN NEW SAVE) sorted: what the panel does, the sound, the
  * takes, the wires, the clock, the load, the machine; the setup pages GLO had: their page's knobs (HOME_PG) */
 #define HOME_NSEC 9
-#define HOME_LOAD 7
-static const char *const HOME_SEC[HOME_NSEC] = { "PROJECT", "PANEL", "AUDIO", "REC", "MIDI", "MIDI 2", "SYNC", "LOAD", "SYSTEM" };
+#define HOME_SYS 7
+#define HOME_LOAD 8
+#define HOME_FAM(i) (0x9E >> (i) & 1)                                 /* (those that begin a family: MIDI REMOTE SYNC, SYSTEM LOAD) */
+static const char *const HOME_SEC[HOME_NSEC] = { "PROJECT", "PANEL", "AUDIO", "REC", "MIDI", "REMOTE", "SYNC", "SYSTEM", "LOAD" };
 static const uint8_t HOME_PG[HOME_NSEC] = { 0, 0, 0, PG_REC, PG_MIDI, PG_MIDI2, PG_SYNC, 0, 0 };
 static const int8_t HOME_ROW[HOME_NSEC][4] = { { -1, -1, -1, -1 }, { HS_LIGHTS, HS_KEYS, HS_NOTES, HS_ACCEL },
                                        { HS_LOWCUT, HS_USB, HS_RATE, HS_RESO }, { -1 }, { -1 }, { -1 }, { -1 },
-                                       { HS_CORE2, -1, -1, -1 }, { -5, -3, -6, -1 } };   /* (-5: the version, -3: the calibration, -6: the processor's test) */
+                                       { -5, -3, -6, -1 }, { HS_CORE2, -1, -1, -1 } };   /* (-5: the version, -3: the calibration, -6: the processor's test) */
 static const char *const HS_LABEL[HS_N] = { "KNOB ACCEL", "LIGHTS", "KEYS", "NOTES", "SPEAKER LOWCUT", "USB AUDIO", "USB RATE", "FILTER RESO", "DRUM PREVIEW", "2ND CORE" };
 COLD static const char *home_value(int i, char *b)
 {
@@ -1853,7 +1870,7 @@ COLD static void cal_tick(void)
         return;
     }
 }
-COLD static void ml_clear(void)                         /* MIDI 2 > LEARN CLEAR */
+COLD static void ml_clear(void)                         /* REMOTE > LEARN CLEAR */
 {
     int n = ml_count(); for (int j = 0; j < ML_N; j++) ml_tab[j] = 0;
     char b[32], *p = put_s(b, "MIDI LEARN: "); if (n) { p = put_u(p, (uint32_t)n); p = put_s(p, n > 1 ? " CCS FORGOTTEN" : " CC FORGOTTEN"); } else p = put_s(p, "NO CC LEARNT"); *p = 0; say(b);
@@ -2218,7 +2235,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
                 v->ld[4] = load_mix; v->ld[5] = (uint8_t)(load_avg > 255u ? 255u : load_avg); v->ld[6] = two && hs[HS_CORE2] ? load_c2 : 255u;
                 v->ld[7] = (uint8_t)(load_max > 255u ? 255u : load_max);
             }
-            if (home_sec == HOME_NSEC - 1) v->note = crash_msg;   /* SYSTEM: the last stop, until a power-off */
+            if (home_sec == HOME_SYS) v->note = crash_msg;   /* SYSTEM: the last stop, until a power-off */
             for (int i = 0; i < 4; i++) {
                 int r = HOME_ROW[home_sec][i];
                 if (r == -3) { knob(v, i, "HARDWARE CALIBRATION", "GO", -1, 0); continue; }
@@ -2269,7 +2286,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
             const seq_pat *pp = &k->pat[k->cur];
             if (ne_step >= pp->steps) { ne_step = 0; ne_sub = 0; }
             int nv = NE_ZOOM[ne_zoom], first = ne_step / nv * nv, last = first + nv < pp->steps ? first + nv : pp->steps, sel = ne_sel();
-            p = put_s(v->title, pg == PG_NOTES2 ? "NOTES 2 · " : "NOTES "); p = put_u(p, (uint32_t)first + 1u); *p++ = '-'; p = put_u(p, (uint32_t)last); *p = 0;
+            p = put_s(v->title, pg == PG_NOTES2 ? "DECAY " : "NOTES "); p = put_u(p, (uint32_t)first + 1u); *p++ = '-'; p = put_u(p, (uint32_t)last); *p = 0;
             int lo = 127, hi = 0, n = 0, sp = sel >= 0 ? pp->ev[sel].note : last_note;
             for (int i = 0; i < pp->n && n < UI_NOTES_MAX; i++) {
                 const seq_ev *e = &pp->ev[i]; int es = ev_step(pp, e->tick);
@@ -2307,7 +2324,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
             int hp = pc(S.trk[trk].lcut.tgt), lp = pc(-S.trk[trk].filt.tgt);
             if (hp > 0) knob_p(v, 2, "LO CUT", hp); else knob(v, 2, "LO CUT", "OFF", 0, 0);
             if (lp > 0) knob_p(v, 3, "HI CUT", lp); else knob(v, 3, "HI CUT", "OFF", 0, 0);
-        } else if (pg == PG_MIX) {                           /* GLO > MIX: KNOB 1..4 the 4 tracks, SELECT the row (LEVEL PAN FILTER CHO DLY REV) */
+        } else if (pg == PG_MIX) {                           /* GLO > MIX: KNOB 1..4 the 4 tracks, PRESETS the row (LEVEL PAN FILTER CHO DLY REV) */
             v->page = UI_TRACKS; v->mx_row = (uint8_t)(mix_row + 1); int mr = mix_row;
             for (int t = 0; t < NTRK; t++) {
                 gb_track *k = &S.trk[t];
@@ -2375,7 +2392,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
             harp_view(v, pg);
         } else if (pg >= PG_RIFF && pg <= PG_RIFF4) {
             riff_view(v, pg);
-        } else if (pg == PG_SEL2) {                             /* SEL 2/2: PITCH, STRUM, SMOOTH */
+        } else if (pg == PG_SEL2) {                             /* SEL > PITCH: PITCH, STRUM, SMOOTH */
             const harm_cfg *h = &harm[trk]; int st = strum[trk];
             knob_i(v, 0, "PITCH", h->transpose, 50 + h->transpose * 50 / 24);
             /* < 0: from the highest note down; the spread in ms, always the same way */
@@ -2395,7 +2412,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
                 knob(v, 1, "WHEN", S.tx[5] ? "ALWAYS" : "PLAY", S.tx[5] * 100, 0); knob_on(v, 2, "DUCK", S.tx[6]);
             }
             if (!S.tx[0]) knobs_dim(v, pg == PG_TEX1);          /* (no SRC: nothing to hear of them) */
-        } else if (pg == PG_MIDI || pg == PG_MIDI2 || pg == PG_SYNC) {   /* SYSTEM, MIDI, MIDI 2 */
+        } else if (pg == PG_MIDI || pg == PG_MIDI2 || pg == PG_SYNC) {   /* MIDI, REMOTE, SYNC */
             if (pg == PG_SYNC) {                               /* SYNC: the clock in, the clock out (the load: LOAD) */
                 knob(v, 0, "SYNC", midi_sync_name[MC.sync], MC.sync * 100, 0);
                 knob(v, 1, "CLOCK OUT", MC.clk_out ? "USB" : "OFF", MC.clk_out * 100, 0);
@@ -2436,7 +2453,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
             int n = last_note & 15, w = Q.nsw[n];
             v->cell = v->pad_names[n]; knob_note(v, 0, n);
             if (w) knob_p(v, 1, "SWING", w - 1); else knob(v, 1, "SWING", "AUTO", 0, 0);
-        } else if (pg == PG_VOICE2 && q->engine != ENG_ACID) {   /* EDIT > VOICE 2: TRIM DTUNE, SLICE's first slice; PAN, MUTE are HOME's */
+        } else if (pg == PG_VOICE2 && q->engine != ENG_ACID) {   /* EDIT > TRIM: TRIM DTUNE, SLICE's first slice; PAN, MUTE are HOME's */
             for (int i = 0; i < (q->engine == ENG_SLICE ? 3 : 2); i++) {
                 int pi = i < 2 ? P_VO2[i] : SP_E2; const char *nm = i < 2 ? pdesc_of(q->engine, pi)->name : "START";
                 param_text(b, q->engine, pi, base[trk][pi]); knob(v, i, nm[0] ? nm : i ? "DETUNE" : "TRIM", b, param_bar(q->engine, pi, base[trk][pi]), 0);
@@ -2516,7 +2533,15 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
     if (tabs_ok && !rec_screen) pg_tabs(v, pg);
     if (layer < 0 && !mpx && sv_live(now)) surf_view(v, now);
     if (mpx) v->page = UI_MENU;
-    if (v->page == UI_MENU) { for (int i = 1; i < HOME_NSEC; i++) v->tab[i - 1] = HOME_SEC[i]; v->ntab = HOME_NSEC - 1; v->tab_at = (uint8_t)(home_sec - 1); }
+    if (v->page == UI_MENU) {                                            /* its families, as a page's */
+        int m = -1;
+        for (int i = 1; i < HOME_NSEC; i++) {
+            if (HOME_FAM(i)) { v->tab[++m] = HOME_SEC[i]; v->tab_n[m] = 0; }
+            if (i == home_sec) { v->tab_at = (uint8_t)m; v->tab_in = v->tab_n[m]; v->tab[m] = HOME_SEC[i]; }
+            v->tab_n[m]++;
+        }
+        v->ntab = (uint8_t)(m + 1);
+    }
     v->toast = msg[0] && msg_live ? msg : 0; v->toast_kind = (uint8_t)msg_bad;
     if (saved_kind && (uint32_t)(now - t_saved) > 2000000u * lsb) { saved_kind = 0; save_key = -1; }
     v->saved = (uint8_t)(saving ? 0 : saved_kind);                  /* the big SAVED */
@@ -3840,7 +3865,7 @@ COLD static void lo_note(int i, int on, int vel, uint32_t lat)   /* the entry i'
         if (other) continue;                                  /* (another key of the low part sounds it) */
         st_cancel(ST_LOW, n);                                 /* (its strum not yet heard) */
         int sr = strum[1] < 0 ? nn - 1 - j : j;
-        if (on && sr && strum[1] && !ft_on && !om_omni()) {                 /* STRUM: the chord's notes one after the other, as the keys' (SEL 2) */
+        if (on && sr && strum[1] && !ft_on && !om_omni()) {                 /* STRUM: the chord's notes one after the other, as the keys' (PITCH) */
             for (int q = 0; q < ST_NQ && !late; q++) if (!st_q[q].on) {
                 st_q[q].on = 1; st_q[q].re = 0; st_q[q].key = ST_LOW; st_q[q].note = (uint8_t)n; st_q[q].trk = 1; st_q[q].vel = (uint8_t)vel;
                 st_q[q].at = st_clock + (uint32_t)sr * (uint32_t)(strum[1] < 0 ? -strum[1] : strum[1]) * 53u / (uint32_t)(nn - 1); late = 1;
@@ -6095,21 +6120,17 @@ COLD static void notes_advance(void)                              /* NOTES: ever
     int st = Q.t[trk].pat[Q.t[trk].cur].steps; ne_step = (ne_step + 1) % (st > 0 ? st : 1); ne_sub = 0;
 }
 static uint32_t t_rec_down; static uint8_t rec_hint, rec_opts;   /* rec_opts: REC held for its knobs */
-static int8_t pg_trk = -1;                         /* the track the page was opened on */
 COLD static void open_page(int b)
 {
-    int same = pg_trk == trk, at, g = grp_of(b, trk); pg_trk = (int8_t)trk;
+    int at, g = grp_of(b, trk);
     if (b == BTN_HOME) {                                /* HOME */
         sticky = PG_TRACKS; return;                  /* always the tracks' view, as it was; tapped again: stays */
     }
     if (sticky == PG_SND) sb_back = -1;                  /* (EDIT never leads back to the sounds' list) */
-    if (b == BTN_SAVE) { go_page(PG_CLIPS); return; }     /* CLIPS, one tap from anywhere; tapped again too: the launcher never lost (SONG, PROJECT...: SELECT) */
+    if (b == BTN_SAVE) { go_page(PG_CLIPS); return; }     /* CLIPS, one tap from anywhere; tapped again too: the launcher never lost (SONG, PROJECT, USER: SELECT) */
     if (g < 0) return;
-    if (grp_at(sticky, trk, &at) == g) {
-        if (!same) return;                           /* (notes typed track by track) another track: the same page, not the next (PATTERN) */
-        do at = (at + 1) % GRPS[g].n; while (!pg_shown(GRPS[g].l[at]));   /* tapped again: the next page, round */
-        go_page(GRPS[g].l[at]);
-    } else sticky = grp_page(g);
+    if (grp_at(sticky, trk, &at) == g) return;       /* tapped again: stays */
+    sticky = grp_page(g);
     if (IS_NOTES(sticky) && ne_step / 16 != page) { ne_step = page * 16; ne_sub = 0; }
 }
 COLD static void buttons(void)
@@ -6457,7 +6478,7 @@ COLD static void sb_page_step(int d, int across)         /* a page on; across: i
     int np = (sb_n + 15) / 16, g = sb_pg + (d > 0 ? 1 : -1);
     if (g >= 0 && g < np) { sb_pg = (uint8_t)g; return; }
     if (!across) return;
-    if (d < 0 && sb_cat == sb_cat_next(SB_NCAT - 1, 1)) { go_page(is_drum(trk) ? PG_KIT : PG_VOICE2); return; }   /* (left of the first: the sound's own pages) */
+    if (d < 0 && sb_cat == sb_cat_next(SB_NCAT - 1, 1)) return;   /* (the first) */
     sb_cat_step(d);
     if (d < 0) { int16_t o[16]; sb_pg = (uint8_t)((sb_list(trk, sb_cat, 0, o) - 1) / 16); }
 }
@@ -6484,19 +6505,16 @@ COLD static void sb_move(int d)                          /* KNOB 3 on FAVS: the 
     if (sb_cat != SB_FAV || at < 0 || to < 0 || to >= US_NFAV) return;
     us_fav[at] = us_fav[to]; us_fav[to] = (uint16_t)f; fav_changed();
 }
-/* a sound chosen by PRESETS: SOUNDS shows where it is among the others, 4 s, on the pages whose keys only play; elsewhere (the keys have
- * their own role there, a button held, a take) it is said: 0 */
+/* a sound chosen by PRESETS: SOUNDS shows where it is among the others, 4 s; a button held, a take: it is said (0) */
 COLD static int sb_show(int cat, int pg)
 {
-    static const uint8_t OWN[7] = { PG_GRID, PG_NOTES, PG_NOTES2, PG_CLIPS, PG_SONG, PG_MUTE, PG_PUNCH };
     uint32_t L = lay(); int plain = !L && hold_step < 0 && !Q.recording && !recording_armed && !countin && !ft_on;
-    for (int i = 0; i < 7; i++) if (sticky == OWN[i]) plain = 0;
     sb_cat = (uint8_t)cat; sb_pg = (uint8_t)pg; sb_trk = (int8_t)trk; sb_t = time_ticks();
     if (sticky != PG_SND && plain) { sb_back = (int8_t)sticky; sticky = PG_SND; sb_was = 1; }
     if (sticky != PG_SND || L) return 0;
     sb_n = (uint8_t)sb_list(trk, cat, pg * 16, sb_o); return 1;
 }
-/* PRESETS: the next or previous sound, through the track's categories (PULSE: its kits, from INIT to KIT 4) */
+/* PRESETS on HOME and SOUNDS: the next or previous sound, through the track's categories (PULSE: its kits, from INIT to KIT 4) */
 COLD static void choose_preset(int d)
 {
     char b[48], *p; int16_t o[16]; int c = sb_cat, i = sb_where(snd_cur(trk), &c), n, way = d > 0 ? 1 : -1, first = -1, tries = 400;
@@ -6564,13 +6582,33 @@ COLD static void set_param(int pi, int d)                 /* a sound value turne
     motion(trk, pi, was);
 }
 
-COLD static int pg_walk(int d)                                /* SELECT on a page: its button's page before or after */
+COLD static int pg_walk(int d)                                /* SELECT on a page: its button's family before or after, on the page left there */
 {
-    int at, g = grp_at(sticky, trk, &at);
+    int at, g = grp_at(sticky, trk, &at), f, k = -1;
     if (g < 0) return 0;
-    do at += d > 0 ? 1 : -1; while (at >= 0 && at < GRPS[g].n && !pg_shown(GRPS[g].l[at]));
-    if (at >= 0 && at < GRPS[g].n) go_page(GRPS[g].l[at]);
+    for (f = fam_of(g, at); k < 0; k = fam_first(g, f)) {
+        do f += d > 0 ? 1 : -1; while (f >= 0 && f < GRPS[g].n && !(GRPS[g].fam >> f & 1u));
+        if (f < 0 || f >= GRPS[g].n) return 1;
+    }
+    int was = fam_last[GRPS[g].l[f]], w;
+    go_page(was && pg_shown(was) && grp_at(was, trk, &w) == g && fam_of(g, w) == f ? was : GRPS[g].l[k]);
     return 1;
+}
+COLD static void pg_turn(int d)                               /* PRESETS on a page: the page before or after in its family */
+{
+    if (sticky == PG_MIX) { mix_row = (uint8_t)clampi(mix_row + (d > 0 ? 1 : -1), 0, 5); return; }   /* (its rows) */
+    int at, g = grp_at(sticky, trk, &at); if (g < 0) return;
+    int f = fam_of(g, at);
+    do at += d > 0 ? 1 : -1; while (at >= f && at < GRPS[g].n && !pg_shown(GRPS[g].l[at]));
+    if (at >= f && at < GRPS[g].n && fam_of(g, at) == f) go_page(GRPS[g].l[at]);
+}
+static uint8_t home_in[HOME_NSEC];                            /* the MENU's families: the section left in each (0: its first) */
+COLD static void menu_walk(int d, int in)                     /* the MENU: SELECT its families, PRESETS (in) the sections of one */
+{
+    int s = home_sec, way = d > 0 ? 1 : -1, f = s; while (!HOME_FAM(f)) f--;
+    if (in) { s += way; if (s < f || s >= HOME_NSEC || (s > f && HOME_FAM(s))) return; home_in[f] = (uint8_t)s; }
+    else { do f += way; while (f > 0 && f < HOME_NSEC && !HOME_FAM(f)); if (f < 1 || f >= HOME_NSEC) return; s = home_in[f] ? home_in[f] : f; }
+    home_last = home_sec = s; cpt_on = 0;
 }
 /* ---------------------------------------------------------------- the knobs
  * a value moved, held in its range: a level or a send (0..1); a one-knob filter (left LP, right HP, a stop at OFF); a byte: add8, higher up */
@@ -6709,7 +6747,7 @@ COLD static void grid_turn(int kn, int d)                 /* PULSE's grid: SOUND
     }
     if (kn == 3) step_prob(dg_cur, d);
 }
-COLD static void notes_turn(int kn, int d)                /* NOTES, NOTES 2: the knob's letter in NE_KN; the sheet: S its line, page 1's or 2's second its value */
+COLD static void notes_turn(int kn, int d)                /* NOTES, DECAY: the knob's letter in NE_KN; the sheet: S its line, page 1's or 2's second its value */
 {
     const seq_pat *pp = &Q.t[trk].pat[Q.t[trk].cur]; int steps = pp->steps, sel = ne_sel();
     if (ne_sheet) {
@@ -6762,7 +6800,7 @@ COLD static void song_turn(int kn, int d)                 /* SONG: LINE, PAT, BA
     else if (kn == 1) seq_song_set_pat(&Q, sg_cur, -1, clampi(Q.song[sg_cur].pat[trk] + d, 0, SEQ_NPAT - 1));
     else seq_song_set_len(&Q, sg_cur, seq_song_len_of(&Q, sg_cur) + d);
 }
-COLD static void midi_turn(int pg, int kn, int d)         /* SYNC: SYNC, CLOCK OUT; MIDI: IN, GOT, OUT, BEND; MIDI 2: FX CH, DR MAP, REMOTE, LEARN CLEAR */
+COLD static void midi_turn(int pg, int kn, int d)         /* SYNC: SYNC, CLOCK OUT; MIDI: IN, GOT, OUT, BEND; REMOTE: FX CH, DR MAP, REMOTE, LEARN CLEAR */
 {
     if (pg == PG_SYNC && kn == 0) {
         if (MC.sync == MIDI_SYNC_EXT && d < 0) ext_start = 0;
@@ -6806,7 +6844,7 @@ COLD static void page_turn(int pg, int kn, int d, int da) /* page pg's KNOB kn +
         }
         motion(trk, SEQ_LK_LEVEL + m, was);                 /* (LEVEL PAN, the filter: locks too) */
         return; }
-    case PG_MIX: {                                        /* GLO > MIX: a knob, a track; the row SELECT chose */
+    case PG_MIX: {                                        /* GLO > MIX: a knob, a track; the row PRESETS chose */
         gb_track *m = &S.trk[kn]; gb_smooth *const R[6] = { &m->level, &m->pan, &m->filt, &m->send_cho, &m->send_dly, &m->send_rev };
         static const uint8_t M[6] = { 0, 1, 5, 2, 3, 4 }; int was = mo_grab(kn, SEQ_LK_LEVEL + M[mix_row]);
         if (mix_row == 2) dj_add(R[2], da); else sm_add(R[mix_row], da);
@@ -6911,7 +6949,7 @@ COLD static void page_turn(int pg, int kn, int d, int da) /* page pg's KNOB kn +
         if (kn == 2) dk_turn(dp, n, GB_DK_LOFI, d);       /* PULSE: the sound's LOFI (DECAY: AMP) */
         if (kn == 3) dp->ddec[n] = gb_dpack(GB_DDEC(dp->ddec[n]), gb_dlev(dp->ddec[n]) + d);   /* (this sound alone; the kit's level: MIX) */
         drum_hear(); return; }
-    case PG_VOICE2:                                       /* EDIT > VOICE 2: TRIM DTUNE, SLICE's START; ACID's own: below */
+    case PG_VOICE2:                                       /* EDIT > TRIM: TRIM DTUNE, SLICE's START; ACID's own: below */
         if (en == ENG_ACID) break;
         if (kn < 2) set_param(P_VO2[kn], da); else if (kn == 2 && en == ENG_SLICE) set_param(SP_E2, d);
         return;
@@ -6938,8 +6976,8 @@ COLD static void page_turn(int pg, int kn, int d, int da) /* page pg's KNOB kn +
     int fm = pdesc_of(en, pi)->fmt, ch = fm >= PF_LIST || r->max - r->min < 30;   /* (a short range: a step a click) */
     set_param(pi, fm == PF_LIST8 ? 8 * d : ch ? d : da);
 }
-/* the seven encoders. PRESETS: the track's sound, whatever is shown (NOTES: the zoom). ALGORITHM: the track (CLIPS: right, the SONG page).
- * SELECT: the button's pages (HOME, a button held: the tempo). KNOB 1..4: what the screen names */
+/* the seven encoders. SELECT: the button's families of pages (HOME, a button held: the tempo). PRESETS: the pages of the family open (HOME, SOUNDS: the
+ * track's sound; NOTES: the zoom; MIX: its rows; CLIPS: the scenes). ALGORITHM: the track. KNOB 1..4: what the screen names */
 COLD static void encoders(void)
 {
     for (int e = 0; e < 7; e++) {
@@ -6956,7 +6994,7 @@ COLD static void encoders(void)
         if ((t_rec_down || rec_opts) && (kn == 0 || kn == 1) && (held_btn & (1u << BTN_REC))) { t_rec_down = 0; rec_opts = 1; rec_opt(kn, d); continue; }   /* REC held: WRITE, PASS (let go, REC stays as it was) */
         if (hold_step >= 0) { step_turn(e, kn, d, da); continue; }
         uint32_t L = lay(); int pg = L ? -1 : sticky;     /* the page the knobs are on (-1: a button held) */
-        if ((L & (1u << BTN_HOME)) && e == ENC_SELECT) { layer_used = 1; home_sec = clampi(home_sec + d, 1, HOME_NSEC - 1); home_last = home_sec; cpt_on = 0; continue; }   /* the menu: its sections */
+        if ((L & (1u << BTN_HOME)) && (e == ENC_SELECT || e == ENC_PRESETS)) { layer_used = 1; if (home_sec) menu_walk(d, e == ENC_PRESETS); continue; }
         if ((L & (1u << BTN_HOME)) && home_sec) {
             if (kn < 0) continue;
             layer_used = 1; pg = HOME_PG[home_sec];       /* a section that is a page: its own knobs */
@@ -6968,20 +7006,22 @@ COLD static void encoders(void)
         if (e == ENC_ALGORITHM) {
             /* it stops at the first and the last track (going round made track 4 hard to reach live) */
             int np = clampi(trk + d, 0, NTRK - 1);
-            if (clips) { if (L) { layer_used = 1; tempo(Q.bpm + (float)da); } else if (d > 0 && ln_hold < 0) go_page(PG_SONG); }   /* (SELECT scrolls the scenes) */
+            if (clips) { if (L) { layer_used = 1; tempo(Q.bpm + (float)da); } else if (ln_hold < 0 && np != trk) select_track(np); }
             else if (np != trk) select_track(np);
             continue;
         }
         if (L) layer_used = 1;
         if (e == ENC_PRESETS) {
             if (IS_NOTES(pg) && !rec) { char b[16]; ne_zoom = clampi(ne_zoom + way, 0, 3); *put_s(put_u(put_s(b, "ZOOM "), NE_ZOOM[ne_zoom]), " STEPS") = 0; say(b); }   /* 8 16 32 64 */
-            else choose_preset(d);
+            else if (clips) ln_top = clampi(ln_top + d, 0, SEQ_NPAT - 4);   /* CLIPS: the scenes */
+            else if (L || rec || pg == PG_TRACKS || pg == PG_SND) choose_preset(d);
+            else pg_turn(d);
         } else if (e == ENC_SELECT) {
-            if (clips) ln_top = clampi(ln_top + d, 0, SEQ_NPAT - 4);   /* LAUNCH: the scenes */
+            if (clips && L) ln_top = clampi(ln_top + d, 0, SEQ_NPAT - 4);   /* (SAVE held: the scenes too) */
+            else if (clips && ln_hold >= 0) continue;     /* (a clip held to be copied: its page stays) */
             else if (L & (1u << BTN_FX)) S.pk_fade = (uint8_t)clampi(S.pk_fade + d, 0, 15);
             else if (L & (1u << BTN_SEQ)) { int np = page + way; if (np >= 0 && np * 16 < Q.t[trk].pat[Q.t[trk].cur].steps) page = np; }   /* the 16 steps' block */
             else if (pg == PG_SND) { sb_t = tn; sb_page_step(d, 1); }   /* SOUNDS: its pages, category after category */
-            else if (pg == PG_MIX && (d < 0 ? mix_row > 0 : mix_row < 5)) mix_row = (uint8_t)(mix_row + way);   /* its rows, then TEMPO... */
             else if (L || rec || !pg_walk(d)) tempo(Q.bpm + (float)da);
         } else if (rec) rec_turn(kn, d);
         else if (!L) page_turn(pg, kn, d, da);

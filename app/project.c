@@ -277,7 +277,7 @@ static void save_body(wr *wp, const seq_t *q, const gb_sound *s, const project_e
         for (int i = 0; i < 16; i++) { w8(&w, (uint8_t)p->dtune[i]); w8(&w, (uint8_t)p->ddec[i]); }
         w16(&w, p->dmute);
     }
-    /* SEL 2 */
+    /* SEL > PITCH */
     for (int t = 0; t < SEQ_NTRK; t++) { w8(&w, x ? (uint8_t)x->strum[t] : 0u); w8(&w, x ? x->vlead[t] : 0u); }
     /* the MIDI settings */
     for (int i = 0; i < 8; i++) w8(&w, x ? x->midi[i] : 0u);

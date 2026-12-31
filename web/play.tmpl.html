@@ -64,7 +64,7 @@ text{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;te
 <main class="scene"><svg id="dev" viewBox="-14 -14 1868 1126" role="group" aria-label="The FM-1's panel"></svg>
 <div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><div id="go"><button id="try">Try it in __MOVES__ moves</button><button id="free">Just play</button></div></div></main>
 <section class="how">
-<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound. What each knob does on the page open is written over it; point at a control and the bar at the top tells more.</p></div>
+<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound on HOME. A button opens its pages: SELECT turns from family to family, PRESETS from page to page. What each knob does on the page open is written over it; point at a control and the bar at the top tells more.</p></div>
 <div><h2>Knobs and buttons</h2><p>Drag a knob up or down, or use the wheel over it. To keep a button held, <kbd>Shift</kbd> + click it (or right-click); click again to let go.</p></div>
 <div><h2>Computer keyboard</h2><p id="keys"></p></div>
 </section>
@@ -180,14 +180,15 @@ const drop = () => { holds.forEach((h, i) => { for (const w of [...h]) if (w !==
 // ---- the bar: what the control pointed at or turned does on the page open (web/play.tips.txt); nothing pointed at: the keys
 const TIPS = __TIPS__, ROWS = ['level', 'pan', 'filter', 'chorus', 'delay', 'reverb'];
 let mv = 0;                                                       // the move being shown (below)
-let info = 'TRACKS|DUST|SAMPLE|8|LEVEL|PAN|LO CUT|HI CUT|||0|'.split('|'), lit = '';
+let info = 'TRACKS|DUST|SAMPLE|8|LEVEL|PAN|LO CUT|HI CUT|||0||||'.split('|'), lit = '';
 function tip(kind, name) { const [pg, t, m] = info; for (const k of [`${t} ${m}:${pg}`, `${t}:${pg}`, pg, `${t} ${m}:*`, `${t}:*`, '*']) { const v = TIPS[k]?.[kind][name]; if (v) return v; } return ''; }
 let one = 'keys'; const said = {};
 const name = (t, s, max) => { t.textContent = s; t.style.fontSize = Math.min(max, 440 / Math.max(1, s.length)) + 'px'; };
 function tell() {
-  const [pg, t, m, b, , , , , before, after, row, sec] = info, ctl = (id, k) => { let v = tip('c', k); if (v === '-') v = ' | '; let [n, x] = v.split(' | '); n = n.trim();
-    if (n === 'PAGE') x = before && after ? `${before} or ${after}.` : before ? `Back to ${before}.` : after ? `On to ${after}.` : 'This button has one page.'; said[id] = [n, x, k]; };
-  $('where').textContent = t + ' · ' + (pg[0] === '+' ? pg.slice(1) + ' held' : pg === 'MENU' ? 'MENU · ' + sec : pg === 'SHEET' ? 'SEQ · OCT+ sheet' : (b !== '' && !/^(STEP|CLIP HELD|REC READY|TAKE)$/.test(pg) ? NAMES[b] + ' · ' : '') + pg);
+  const [pg, t, m, b, , , , , before, after, row, sec, turns, prev, next] = info, near = (a, z, one) => a && z ? `${a} or ${z}.` : a ? `Back to ${a}.` : z ? `On to ${z}.` : one,
+    ctl = (id, k) => { let v = tip('c', k); if (k === 'PRESETS' && turns && !/^(ROW|SCENES|GRID ZOOM) /.test(v)) v = prev || next ? 'PAGE | ' + near(prev, next) : ' | This family has one page.'; if (v === '-') v = ' | '; let [n, x] = v.split(' | '); n = n.trim();
+    if (n === 'FAMILY') x = near(before, after, 'This button has one family of pages.'); said[id] = [n, x, k]; };
+  $('where').textContent = t + ' · ' + (pg[0] === '+' ? pg.slice(1) + ' held' : pg === 'MENU' ? 'MENU · ' + sec : pg === 'SHEET' ? 'SEQ · OCT+ sheet' : (b !== '' && !/^(STEP|CLIP HELD|REC READY|TAKE)$/.test(pg) ? NAMES[b] + ' · ' : '') + pg.replace(/^(ENV|LFO|FX|ARP|SEL) /, ''));
   ctl(6, 'PRESETS'); ctl(1, 'ALGORITHM'); ctl(0, 'SELECT'); ctl(7, 'MASTER'); ctl('oct', 'OCT'); ctl('keys', 'KEYS');
   for (const e of [6, 1, 0, 7]) name(knobs[e].fn, said[e][0], 33);
   for (const k of ['oct', 'keys']) name(roles[k], said[k][0] && (k === 'keys' ? 'KEYS: ' : '') + said[k][0], 27);
@@ -237,10 +238,10 @@ function move() {
   if (!play) return say('Press PLAY.', 'The groove starts again.', parts[12]);
   if (mv === 1) return changes ? say('That was a chord.', 'Press another black key.', ...keys(BLACK)) : say('Press a black key.', 'It plays a whole chord.', ...keys(BLACK.slice(0, 5)));
   if (mv === 2) return harp > 1 ? say('That is HARP.', 'Now press another black key: the pattern takes the new chord.', ...keys(BLACK)) : harp ? say('Press a white key.', 'HARP turns it into a pattern, on the chord\u2019s own notes.', ...keys(WHITE))
-    : page === 'HARP' ? say('Drag KNOB 1 up.', 'MODE leaves OFF: HARP is on.', kn(2)) : info[3] === '10' ? say('Turn SELECT left.', 'Back to the page called HARP.', kn(0)) : say('Tap ARP.', 'It opens HARP, the white keys\u2019 arpeggiator.', parts[10]);
+    : page === 'HARP' ? say('Drag KNOB 1 up.', 'MODE leaves OFF: HARP is on.', kn(2)) : info[3] === '10' ? page === 'MOVE' ? say('Turn PRESETS left.', 'Back to the page called HARP.', kn(6)) : say('Turn SELECT left.', 'Back to the page called HARP.', kn(0)) : say('Tap ARP.', 'It opens HARP, the white keys\u2019 arpeggiator.', parts[10]);
   if (follow && tried[follow] < 3) return say('Press black keys.', follow === 1 ? 'FOLLOW: each bass note goes to the nearest note of the chord.' : 'ROOT: the whole bassline moves with the chord.', ...keys(BLACK));
-  return page === 'OMNI 2' ? follow === 2 ? say('Drag KNOB 4 down a little.', 'ACID goes from ROOT to FOLLOW.', kn(5)) : follow ? say('Drag KNOB 4 up again.', 'ACID goes from FOLLOW to ROOT, the other way to follow.', kn(5)) : say('Drag KNOB 4 up a little.', 'ACID goes from FREE to FOLLOW.', kn(5))
-    : info[3] === '3' ? say('Turn SELECT.', 'Find the page called OMNI 2.', kn(0)) : say('Tap SEL.', 'It opens OMNI 2, where the bass learns to follow.', parts[3]);
+  return page === 'SUS' ? follow === 2 ? say('Drag KNOB 4 down a little.', 'ACID goes from ROOT to FOLLOW.', kn(5)) : follow ? say('Drag KNOB 4 up again.', 'ACID goes from FOLLOW to ROOT, the other way to follow.', kn(5)) : say('Drag KNOB 4 up a little.', 'ACID goes from FREE to FOLLOW.', kn(5))
+    : info[3] === '3' ? /^(OMNI|SEL USER)$/.test(page) ? say('Turn PRESETS.', 'Find the page called SUS.', kn(6)) : say('Turn SELECT.', 'Find the pages called OMNI.', kn(0)) : say('Tap SEL.', 'It opens SUS, where the bass learns to follow.', parts[3]);
 }
 function leave() { mv = 0; aim(); $('skip').hidden = true; document.querySelector('.bar').classList.remove('moves'); tell(); }
 $('skip').onclick = leave;

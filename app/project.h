@@ -20,7 +20,7 @@ typedef struct {
     uint8_t fade;                                    /* the punch-ins' fade, 0..15 */
     uint8_t arp[SEQ_NTRK][8];                        /* each track's arpeggiator (mode, rate, oct, gate,
                                                         swing, prob, hold, order) */
-    int8_t strum[SEQ_NTRK]; uint8_t vlead[SEQ_NTRK];  /* SEL 2 (STRUM < 0 from the highest note down) */
+    int8_t strum[SEQ_NTRK]; uint8_t vlead[SEQ_NTRK];  /* PITCH (STRUM < 0 from the highest note down) */
     uint8_t midi[8];                                 /* MENU > MIDI, SYNC, REC */
     psounds *ps;                                     /* each pattern's own sound (0: none kept, none read) */
     uint16_t ps_mask[SEQ_NTRK];                      /* (load) the patterns whose own sound was read into ps */

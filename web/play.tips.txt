@@ -1,11 +1,12 @@
 # What each control does, for the web page's panel (tools/mkplay.py puts it in, tests/play_tips_test.js holds it against the screen's pages).
 # [PAGE], [TRACK:PAGE], [TRACK MODE:PAGE], * any page; the most precise is taken. A page: its tab's name; +FX: FX held; STEP: a step held.
 # NAME = text: a knob 1..4, by its name on the screen. With a bar (NAME | text; - for none): PRESETS ALGORITHM SELECT MASTER, OCT- OCT+, the keys.
+# SELECT = FAMILY: the page adds the families before and after; PRESETS on a page of its own family: PAGE, unless said here (ROW, SCENES, GRID ZOOM).
 # [BUTTONS]: what a tap opens | what it does held. Facts: docs/manual/en.md
 [*]
 PRESETS = SOUND | The track's sound: next or previous.
 ALGORITHM = TRACK | DUST, HALO, ACID or PULSE.
-SELECT = PAGE | Next or previous page of this button.
+SELECT = FAMILY | Next or previous family of pages of this button.
 OCT = OCTAVE | The keys an octave down or up. Both: back to normal.
 KEYS = NOTES | Play the track.
 MASTER = VOLUME | The loudness of everything.
@@ -76,7 +77,7 @@ CUT = How open the filter is.
 RES = Resonance: the filter's whistle.
 ENV = How far each note opens the filter.
 ACCENT = How strong accented notes are.
-[MORE]
+[WAVE]
 WAVE = SAW, REESE, 808 or SQR.
 DRIVE = Amount of distortion.
 PEDAL = Kind of distortion: OD, DS, TURBO, METAL.
@@ -91,12 +92,12 @@ VOICES = Many notes at once, or one: MONO, LEGATO.
 GLIDE = Time to slide from note to note.
 TYPE = RATE: far notes take longer. TIME: always the same.
 NOTE = Several keys held: which one plays.
-[ACID:VOICE]
+[SUB]
 SUB = Adds a square an octave below.
 PW = SQR: the pulse's width. REESE: the detune.
 FM = A sharper bite in the filter.
 VOICES = MONO: every note struck. LEG: tied notes are not.
-[VOICE 2]
+[TRIM]
 TRIM = This sound's own level.
 DETUNE = Slightly out of tune: thicker.
 START = What the first key plays.
@@ -139,7 +140,7 @@ STEP = The step to edit.
 NOTE = Its pitch.
 LEN = Its length, in steps.
 FORCE = How hard it is struck. Past the top: accent.
-[NOTES 2]
+[DECAY]
 PRESETS = GRID ZOOM | 8, 16, 32 or 64 steps on the screen.
 OCT = OCTAVE | OCT+ held: nudge, move, copy, delete.
 KEYS = WRITE | Puts the note on the step, then goes to the next.
@@ -221,7 +222,7 @@ RATE = Its speed.
 WAVE = Its shape.
 PHASE = Where it starts.
 FADE = Time to come in.
-[LFO 2]
+[SYNC]
 SYNC = Its speed locked to the tempo.
 TRIG = NOTE: starts over on each note. FREE: runs on.
 POL = BI: both ways. UNI: one way only.
@@ -236,12 +237,12 @@ RESO = Its resonance.
 TYPE = LP, HP, BP, NOTCH, PEAK.
 DRIVE = Saturation.
 # ---- SEL
-[SEL]
+[SCALE]
 ROOT = The key.
 SCALE = The scale.
 KEYS = SNAP: wrong notes moved into the scale. WHITE: the scale on the white keys.
 CHORD = One key plays a chord.
-[SEL 2]
+[PITCH]
 PITCH = Transposes, in semitones.
 STRUM = The chord's notes one after the other.
 SMOOTH = Chords lead gently into each other.
@@ -251,12 +252,12 @@ GROUP = A family of chord banks.
 BANK = Ten chords for the black keys.
 AUTO = Key let go: HOLD the chord, or play the progression.
 GLISS = How a chord slides into the next.
-[OMNI 2]
+[SUS]
 SUS = How long the white keys' notes last.
 STRING = On a new chord: RING out, or FOLLOW it.
 LEVEL = The chord's volume.
 ACID = FOLLOW: every ACID note goes to the chord. ROOT: the line moves with it too.
-[OMNI 3]
+[SEL USER]
 ROOT = The last chord's note (USER bank only).
 TYPE = Its kind (USER bank only).
 LOOP = How many chords AUTO plays.
@@ -271,7 +272,7 @@ MODE = Order of the strings.
 TIME = From the first string to the last.
 CURVE = Faster and faster, or slower.
 STRINGS = 4 to 8 strings.
-[STRUM 2]
+[RHYTHM]
 RHYTHM = Strums again in rhythm.
 RATE = That rhythm's speed.
 VELO = Louder or softer along the strings.
@@ -281,7 +282,7 @@ SPLIT = On or off.
 HOLD = The left hand goes on when let go.
 POINT = First key of the right hand.
 FOLLOW = The melody follows the scale.
-[SPLIT 2]
+[BASS]
 DROP = Left hand 0 to 3 octaves lower.
 EPIC = One key: root, fifth and octave.
 LEVEL = The left hand's volume.
@@ -291,7 +292,7 @@ KIT = The drum kit.
 LEVEL = All the drums' volume.
 REVERB = How much reverb they get.
 PAN = Left or right.
-[KIT 2]
+[TUNE]
 TUNE = Pitch of all 16 drums.
 DECAY = Length of all 16 drums.
 # ---- ARP
@@ -300,7 +301,7 @@ MODE = Movement of the arpeggio. OFF: none.
 RATE = Its speed.
 OCT = How many octaves.
 GATE = Length of the notes.
-[ARP 2]
+[ARP SWING]
 SWING = Delays every other note.
 PROB = Chance of each note.
 HOLD = Goes on when you let go.
@@ -310,17 +311,17 @@ MODE = Movement of the white keys' arpeggio.
 RATE = Its speed.
 SIZE = How many notes.
 RHYTHM = Which notes play, which rest.
-[HARP 2]
+[GATE]
 GATE = Length of the notes.
 SWING = Delays every other note.
 ACCENT = Softer notes between the accents.
 VARY = Amount of chance.
-[HARP 3]
+[MOVE]
 HOLD = Goes on when you let go.
 MOVE = Shifts each time round.
 DOUBLE = Adds a second note to each.
 LOCK = ON: locked to the tempo. OFF: starts with your key.
-[HARP 4]
+[SLIDE]
 SLIDE = How many notes slide into the next one.
 GLIDE = How long a slide takes.
 [RIFF]
@@ -328,17 +329,17 @@ MODE = The order of the notes. OFF: no RIFF.
 RATE = The speed, in time with the tempo.
 SIZE = How many notes the line runs over.
 RHYTHM = Which steps play.
-[RIFF 2]
+[ARP NOTES]
 NOTES = The notes one key gives: a chord, a scale, HALO's chord (OMNI).
 GATE = How long each note lasts.
 SWING = Delays every second note.
 HOLD = ON: the line goes on once the keys are let go.
-[RIFF 3]
+[ACCENT]
 ACCENT = How many notes are accented, the strong places first.
 SLIDE = How many notes slide into the next one.
 OCT = How often a note jumps an octave.
 VARY = Small surprises along the way.
-[RIFF 4]
+[PROB]
 PROB = How likely each note is to play.
 LOOP = After how many steps the same line comes back.
 MOVE = Shifts the line each time round.
@@ -350,7 +351,7 @@ RATE = Speed of the repeats.
 OCT = THROW | Held: OCT- all into the reverb, OCT+ all into the delay.
 KEYS = PUNCH-INS | Each key held: an effect on the whole mix.
 FILTER = The track's filter. Left: no highs. Right: no lows.
-[FX]
+[SENDS]
 DIST = The track's distortion.
 CHORUS = How much goes to the chorus.
 DELAY = How much goes to the delay.
@@ -389,11 +390,11 @@ RATE = CRUSH: sampling rate. Others: speed.
 LPF = Takes the highs away.
 DEPTH = How far it moves.
 FDBK = Feedback: more pronounced.
-[INSERT 2]
+[FX MIX]
 MIX = Clean against the insert.
 # ---- GLO
 [MIX]
-SELECT = ROW | What the four knobs set.
+PRESETS = ROW | What the four knobs set.
 DUST = DUST's {row}.
 HALO = HALO's {row}.
 ACID = ACID's {row}.
@@ -428,17 +429,17 @@ SRC = A sound bed: vinyl, tape, rain, wind, radio, room.
 LEVEL = Its volume.
 TONE = Darker or brighter.
 MOVE = How much it moves.
-[TEXTURE 2]
+[RATE]
 RATE = Speed of that movement.
 WHEN = ALWAYS, or only while playing.
 DUCK = Dips under the kick.
 # ---- SAVE
 [CLIPS]
-SELECT = SCENES | The other rows of clips.
-ALGORITHM = SONG | Turn right: the next page.
+PRESETS = SCENES | The other rows of clips.
 KEYS = LAUNCH | White: 4 clips a track. Black 1 to 4: a whole row. Hold + another key: copy.
 [CLIP HELD]
-SELECT = SCENES | The other rows of clips.
+PRESETS = SCENES | The other rows of clips.
+SELECT = -
 ALGORITHM = -
 KEYS = COPY | Tap where to copy it.
 ERASE = Empties the clip held.
@@ -510,6 +511,7 @@ SELECT = TEMPO | In BPM.
 OCT = MIDI LEARN | OCT+: turn a knob, then your controller's.
 KEYS = MUTE | Black 1 to 4: tracks. 5 to 8: solo. 9, 10: fill. 11: tap tempo. White: drums.
 [+SAVE]
+PRESETS = SCENES | The other rows of clips.
 SELECT = SCENES | The other rows of clips.
 ALGORITHM = TEMPO | In BPM.
 KEYS = LAUNCH | White: 4 clips a track. Black 1 to 4: a whole row.
@@ -525,11 +527,9 @@ QUANT = Pulls the notes to a grid.
 KEYS = RECORDING | Play, then REC on the first beat after your last bar.
 # ---- the menu
 [MENU]
-PRESETS = -
 ALGORITHM = -
 OCT = -
 KEYS = -
-SELECT = SECTION | The other settings of the FM-1.
 LIGHTS = How bright the keys and buttons are.
 KEYS = Which keys are lit.
 NOTES = Keys light up as the sequencer plays.

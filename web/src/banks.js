@@ -2,10 +2,10 @@
 words({
   fm6: 'Your DX7 banks (8 banks of 32 voices)', bank: 'Bank', bname: 'Name', bnone: '(empty)', bhalo: 'HALO factory bank', bhaloq: 'Replace this bank\'s voices with the 32 of HALO\'s factory bank?', bhalook: 'HALO\'s factory bank (32 voices) in this bank. Now: Save the bank to the FM-1.', bread: 'Read from the FM-1', bload: 'Load DX7 voices (.syx)', fsave: 'Save the bank to the FM-1',
   fsyx: 'Save as .syx', put: 'Into the slot selected', fillall: 'Fill the slots from the one selected', bempty: 'empty', bclear: 'Empty this slot',
-  bhear: 'Hear it', bsrc: ['nothing yet', 'on the FM-1'], fsaved: 'Bank saved on the FM-1. There: turn PRESETS to the bank\'s category (its name; or SOUNDS, EDIT\'s last page): the voices by name.',
+  bhear: 'Hear it', bsrc: ['nothing yet', 'on the FM-1'], fsaved: 'Bank saved on the FM-1. There: on HOME, turn PRESETS to the bank\'s category (its name): the voices by name.',
   bplaced: ' voices put in B1 and on. Now: Save the bank to the FM-1.', bmore: ' (The file has more voices than the 32 slots: the rest is in the list, to put by hand.)', bunsaved: '● not saved on the FM-1 yet', bleave: 'Bank {b} has changes not saved on the FM-1. Read from the FM-1 and lose them?',
   crush: 'crush', btracks: ' track(s) play it',
-  fhelp: 'Choose one of your 8 banks and give it a name (10 letters): on the FM-1 it is a category of SOUNDS by that name. Load a .syx: into an empty bank its voices go to B1-B32 at once; then Save. On the FM-1 they are in SOUNDS (turn PRESETS, or EDIT\'s last page), in the bank\'s category, by name. Banks 2-8 take 4 KB each of the sample pool. Changes are heard at once on the tracks that play that slot (FM6, PTCH B1-B32); they stay only once saved. The factory bank is never written: saving makes your own.',
+  fhelp: 'Choose one of your 8 banks and give it a name (10 letters): on the FM-1 it is a category of SOUNDS by that name. Load a .syx: into an empty bank its voices go to B1-B32 at once; then Save. On the FM-1 they are in SOUNDS (HOME, then turn PRESETS), in the bank\'s category, by name. Banks 2-8 take 4 KB each of the sample pool. Changes are heard at once on the tracks that play that slot (FM6, PTCH B1-B32); they stay only once saved. The factory bank is never written: saving makes your own.',
   nosyx: 'Not DX7 voices: a 32-voice bank (4104 bytes) or a single voice (163 bytes).', bgot: ' voices in the file', op: 'OP', voices: 'voices of the file',
 });
 const XB_LEN = 16 + 32 * 128 + 16, FB_NBK = 8;         /* a bank's image (its head, 32 voices, its name), the banks */

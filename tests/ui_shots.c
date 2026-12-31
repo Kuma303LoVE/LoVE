@@ -138,7 +138,12 @@ static void knobs(ui_view *v, const char *const k[4])
     }
 }
 #define KNOBS(...) knobs(&v, (const char *const[4]){ __VA_ARGS__ })
-static void tabs(ui_view *v, int at, const char *const *t, int n) { v->ntab = (uint8_t)n; v->tab_at = (uint8_t)at; for (int i = 0; i < n; i++) v->tab[i] = t[i]; }
+/* the foot's families: "SENDS.4" = one of four pages; the one shown: at + 10 x its page */
+static void tabs(ui_view *v, int at, const char *const *t, int n)
+{
+    static char nm[10][16]; v->ntab = (uint8_t)n; v->tab_at = (uint8_t)(at % 10); v->tab_in = (uint8_t)(at / 10);
+    for (int i = 0; i < n; i++) { char *d; snprintf(nm[i], sizeof nm[i], "%s", t[i]); v->tab[i] = nm[i]; v->tab_n[i] = 1; if ((d = strchr(nm[i], '.'))) { *d = 0; v->tab_n[i] = (uint8_t)atoi(d + 1); } }
+}
 #define TABS(at, ...) do { static const char *const T_[] = { __VA_ARGS__ }; tabs(&v, at, T_, (int)(sizeof T_ / sizeof *T_)); } while (0)
 static void title(ui_view *v, const char *t, const char *sub) { snprintf(v->title, sizeof v->title, "%s", t); snprintf(v->sub, sizeof v->sub, "%s", sub); }
 static void tile(ui_tile *t, const char *text, int style, int flags) { snprintf(t->text, sizeof t->text, "%s", text); t->style = (uint8_t)style; t->flags = (uint8_t)flags; t->col = 0; }
@@ -174,34 +179,34 @@ static void live_shots(void)
 static void page_shots(void)
 {
     ui_view v = base(); v.trk = 1; v.octave = -1;
-    v.page = UI_GENERIC; TABS(0, "PAD", "VOICE", "VOICE 2"); KNOBS("SOUND B12 40", "BRIGHT +10 60", "GRIT 0 0", "WIDTH 45 45"); v.knob[1].own = 51; v.hot_k = 1; shoot(&v, "faders"); v.hot_k = 255;
-    v.trk = 2; TABS(0, "303", "MORE", "FILTER", "VOICE", "VOICE 2"); KNOBS("CUT 1.2k 62", "RES 80 80", "ENV 45 45", "ACCENT 60 60"); v.shape_kind = 1; v.shape_a = 62; v.shape_b = 80;
+    v.page = UI_GENERIC; TABS(0, "PAD", "VOICE.2"); KNOBS("SOUND B12 40", "BRIGHT +10 60", "GRIT 0 0", "WIDTH 45 45"); v.knob[1].own = 51; v.hot_k = 1; shoot(&v, "faders"); v.hot_k = 255;
+    v.trk = 2; TABS(0, "303.2", "WAVE.2", "TRIM"); KNOBS("CUT 1.2k 62", "RES 80 80", "ENV 45 45", "ACCENT 60 60"); v.shape_kind = 1; v.shape_a = 62; v.shape_b = 80;
     for (int t = 0; t < 7; t++) { char n[16]; v.shape_c = (uint8_t)t; snprintf(n, sizeof n, "filter-%d", t); shoot(&v, n); }
     v.trk = 3; v.cell = "SNARE"; TABS(0, "AMP"); KNOBS("ATTACK 5 4", "DECAY 60 47", "CURVE 0 50", "BEND 0 50"); v.shape_kind = 2; v.shape_a = 20; v.shape_b = 47;
     for (int c = 0; c < 3; c++) { char n[16]; v.shape_c = (uint8_t)(c * 50); snprintf(n, sizeof n, "amp-%d", c); shoot(&v, n); }
     v.shape_a = 255; shoot(&v, "amp-none"); v.cell = 0; v.shape_kind = 0;
-    v = base(); v.page = UI_GENERIC; v.trk = 1; TABS(2, "PUNCH", "FX", "DIST", "CHORUS", "DELAY", "REVERB", "TRANCE", "INSERT", "INSERT 2"); KNOBS("TYPE TUBE 33", "DIST 40 40", "TONE 0 50", "MIX 100 100"); v.shape_kind = 3;
+    v = base(); v.page = UI_GENERIC; v.trk = 1; TABS(2, "PUNCH", "SENDS.4", "DIST", "INSERT.2", "TRANCE"); KNOBS("TYPE TUBE 33", "DIST 40 40", "TONE 0 50", "MIX 100 100"); v.shape_kind = 3;
     for (int i = 0; i < 112; i++) { v.ev[0][i] = (uint8_t)(92 + (i % 56 < 28 ? 80 : -80)); v.ev[1][i] = (uint8_t)(92 + (i % 56 < 28 ? i % 28 : 28 - i % 28) * 3); }
     shoot(&v, "curves");
-    v = base(); v.page = UI_ENV; TABS(0, "ENV", "ENV DEST"); KNOBS("ATK 5ms 20", "DEC 300ms 40", "SUS 60 60", "REL 200ms 35"); v.prm[SP_ATK] = 20; v.prm[SP_DEC] = 40; v.prm[SP_SUS] = 60; v.prm[SP_REL] = 35; shoot(&v, "env"); v.hot_k = 1; shoot(&v, "env-turned");
+    v = base(); v.page = UI_ENV; TABS(0, "ENV", "DEST"); KNOBS("ATK 5ms 20", "DEC 300ms 40", "SUS 60 60", "REL 200ms 35"); v.prm[SP_ATK] = 20; v.prm[SP_DEC] = 40; v.prm[SP_SUS] = 60; v.prm[SP_REL] = 35; shoot(&v, "env"); v.hot_k = 1; shoot(&v, "env-turned");
     v.trk = 1; v.ev_part[0] = 12; v.ev_part[1] = 40; v.ev_part[2] = 80; for (int i = 0; i < 112; i++) { v.ev[0][i] = (uint8_t)(i < 12 ? i * 15 : i < 80 ? 180 - (i - 12) : 112 - (i - 80) * 3); v.ev[1][i] = (uint8_t)(180 - i); }
     v.ev_on = 1; shoot(&v, "adsr"); v.ev_on = 2; shoot(&v, "adsr-own");
-    v = base(); v.page = UI_LFO; v.trk = 1; TABS(0, "LFO", "LFO 2", "LFO DEST"); KNOBS("RATE 3.7Hz 72", "WAVE SIN 0", "PHASE 0 0", "FADE 0 0"); for (int w = 0; w < 5; w++) { char n[16]; v.prm[SP_LWAVE] = (uint8_t)(w * 25); snprintf(n, sizeof n, "lfo-%d", w); shoot(&v, n); }
-    v.page = UI_FX; TABS(1, "PUNCH", "FX", "DIST", "CHORUS", "DELAY", "REVERB", "TRANCE", "INSERT", "INSERT 2"); KNOBS("DIST 10 10", "CHORUS 40 40", "DELAY 30 30", "REVERB 25 25"); shoot(&v, "sends");
-    v.page = UI_ARP; TABS(0, "ARP", "ARP 2"); KNOBS("MODE UPDN 21", "RATE 1/16 50", "OCT 1 0", "GATE 50 50"); v.arp_n = 16; for (int i = 0; i < 16; i++) v.arp_seq[i] = (uint8_t)(i % 5 == 4 ? 255 : i % 4 * 33); shoot(&v, "arp"); v.arp_soft = 0x5A5A; shoot(&v, "arp-accent"); v.dim = 1; shoot(&v, "arp-off"); v.dim = 0; v.arp_tie = 0x0A0A; TABS(2, "RIFF", "RIFF 2", "RIFF 3", "RIFF 4"); KNOBS("ACCENT 30 30", "SLIDE 25 25", "OCT 0 0", "VARY 0 0"); shoot(&v, "riff"); v.arp_tie = 0;
-    v.page = UI_SLICER; TABS(6, "PUNCH", "FX", "DIST", "CHORUS", "DELAY", "REVERB", "TRANCE", "INSERT", "INSERT 2"); KNOBS("MODE GATE 50", "PAT 3 18", "RATE 1/16 50", "DEPTH 70 70"); v.slc_pat = 0xB6DB; v.slc_depth = 70; v.slc_at = 5; for (int m = 0; m < 3; m++) { char n[16]; v.slc_mode = (uint8_t)m; snprintf(n, sizeof n, "trance-%d", m); shoot(&v, n); }
+    v = base(); v.page = UI_LFO; v.trk = 1; TABS(0, "LFO", "SYNC", "DEST"); KNOBS("RATE 3.7Hz 72", "WAVE SIN 0", "PHASE 0 0", "FADE 0 0"); for (int w = 0; w < 5; w++) { char n[16]; v.prm[SP_LWAVE] = (uint8_t)(w * 25); snprintf(n, sizeof n, "lfo-%d", w); shoot(&v, n); }
+    v.page = UI_FX; TABS(1, "PUNCH", "SENDS.4", "DIST", "INSERT.2", "TRANCE"); KNOBS("DIST 10 10", "CHORUS 40 40", "DELAY 30 30", "REVERB 25 25"); shoot(&v, "sends");
+    v.page = UI_ARP; TABS(0, "ARP", "SWING"); KNOBS("MODE UPDN 21", "RATE 1/16 50", "OCT 1 0", "GATE 50 50"); v.arp_n = 16; for (int i = 0; i < 16; i++) v.arp_seq[i] = (uint8_t)(i % 5 == 4 ? 255 : i % 4 * 33); shoot(&v, "arp"); v.arp_soft = 0x5A5A; shoot(&v, "arp-accent"); v.dim = 1; shoot(&v, "arp-off"); v.dim = 0; v.arp_tie = 0x0A0A; TABS(2, "RIFF", "RIFF 2", "RIFF 3", "RIFF 4"); KNOBS("ACCENT 30 30", "SLIDE 25 25", "OCT 0 0", "VARY 0 0"); shoot(&v, "riff"); v.arp_tie = 0;
+    v.page = UI_SLICER; TABS(4, "PUNCH", "SENDS.4", "DIST", "INSERT.2", "TRANCE"); KNOBS("MODE GATE 50", "PAT 3 18", "RATE 1/16 50", "DEPTH 70 70"); v.slc_pat = 0xB6DB; v.slc_depth = 70; v.slc_at = 5; for (int m = 0; m < 3; m++) { char n[16]; v.slc_mode = (uint8_t)m; snprintf(n, sizeof n, "trance-%d", m); shoot(&v, n); }
     /* DUST's sample, its cuts; the KIT's cells, SEL's chords */
     static uint8_t peak[112]; for (int i = 0; i < 112; i++) peak[i] = (uint8_t)(170 - i % 28 * 6);
     static const uint8_t vol[16] = { 100, 80, 60, 100, 40, 100, 100, 20, 100, 100, 70, 100, 100, 100, 100, 90 }; static char sheet[161]; for (int i = 0; i < 16; i++) snprintf(sheet + 10 * i, 11, "%-10s", i == 5 ? "" : DRUM[i]);
-    v = base(); v.page = UI_GENERIC; TABS(0, "SAMPLE", "TONE", "VOICE", "VOICE 2"); KNOBS("MODE SAMPLE 0", "SAMPLE AMEN 10", "TUNE 0 50", "LOOP ON 100"); v.wave = peak; v.wv_ls = 30; v.wv_le = 90; shoot(&v, "sample");
+    v = base(); v.page = UI_GENERIC; TABS(0, "SAMPLE.2", "VOICE.2"); KNOBS("MODE SAMPLE 0", "SAMPLE AMEN 10", "TUNE 0 50", "LOOP ON 100"); v.wave = peak; v.wv_ls = 30; v.wv_le = 90; shoot(&v, "sample");
     v.wv_ls = 255; v.wcut_n = 8; for (int i = 0; i <= 8; i++) v.wcut[i] = (uint8_t)(i * 14); v.wv_hit = 3; shoot(&v, "slices"); v.wave = 0; v.wcut_n = 0;
     v.chop_n = 16; v.chop_lit = 0x0024; v.kit_sheet = (const uint8_t *)sheet; v.kit_vol = vol; shoot(&v, "kit"); v.chop_s = 3; shoot(&v, "kit-start");
     v.kit_sheet = v.kit_vol = 0; v.chop_s = 0; v.trk = 1; static const char *const CH[16] = { "Gm", "A", "A#", "C", "Dm", "Edim", "F", "Gm", "A", "A#", "C", "Dm", "Edim", "F", "Gm", "A" }; for (int i = 0; i < 16; i++) tile(&v.tile[i], CH[i], 0, 0); shoot(&v, "sel-chords"); v.chop_n = 0;
     /* SEL's scale, SPLIT, OMNI, GLISS */
-    TABS(2, "SEL", "SEL 2", "OMNI", "OMNI 2", "OMNI 3", "GLISS"); KNOBS("GROUP DUB 20", "BANK 12 18", "AUTO HOLD 20", "GLISS SLIDE 10");
+    TABS(2, "SCALE", "PITCH", "OMNI.3", "GLISS", "STRUM.2"); KNOBS("GROUP DUB 20", "BANK 12 18", "AUTO HOLD 20", "GLISS SLIDE 10");
     v.om = 1; v.om_key = 2; v.om_lit = 0x2AB5AB5; shoot(&v, "scale"); v.om = 2; v.om_pt = 11; v.om_lit = 0x100409; snprintf(v.om_name, sizeof v.om_name, "Bbm7"); shoot(&v, "split"); v.om_on = 1; shoot(&v, "split-on");
     static const uint8_t CHD[10] = { 0, 17, 26, 38, 55, 3, 9, 20, 65, 71 }; memcpy(v.om_ch, CHD, 10); v.om = 3; v.om_cur = 2; v.om_next = 3; shoot(&v, "omni"); v.dim = 1; v.om_on = 0; v.om_next = 255; shoot(&v, "omni-off"); v.dim = 0;
-    v.om = 4; TABS(5, "SEL", "SEL 2", "OMNI", "OMNI 2", "OMNI 3", "GLISS SLOW"); KNOBS("MODE LINK 0", "RATE 1/8 40", "NOTCH OFF 0", "SPREAD 0 50");
+    v.om = 4; TABS(3, "SCALE", "PITCH", "OMNI.3", "GLISS SLOW", "STRUM.2"); KNOBS("MODE LINK 0", "RATE 1/8 40", "NOTCH OFF 0", "SPREAD 0 50");
     for (int k = 0; k < 4; k++) { omni_path *p = &v.om_path[k]; p->was = p->from = (uint8_t)(48 + 4 * k); p->n = 2; p->way[0] = (uint8_t)(55 + k); p->way[1] = (uint8_t)((50 + 5 * k) | (k == 2 ? OG_FULL : 0)); p->lead = (uint8_t)k; }
     v.om_span = 7; shoot(&v, "gliss"); v.dim = 1; shoot(&v, "gliss-off");
 }
@@ -217,7 +222,7 @@ static void layer_shots(void)
     shoot(&v, "sounds-few"); v.list = 0;
     static const char *const PW[16] = { "1/4", "1/8", "1/16", "1/32", "STUT", "REV", "STOP", "HALF", "LP", "HP", "PHONE", "CRUSH", "ALIAS", "GATE", "ECHO", "WOBBL" }, *const PB[11] = { "-LOW", "-MID", "-HIGH", "RWND", "OCT+", "FLANG", "PAN", "FREEZ", "8T", "MONO", "FADE" };
     v = base(); v.page = UI_KEYS; title(&v, "PUNCH", "OCT- REV · OCT+ DLY"); snprintf(v.head_r, sizeof v.head_r, "FADE 3"); for (int i = 0; i < 16; i++) tile(&v.tile[i], PW[i], i == 2 ? T_WHITE : T_DIM, 0); for (int i = 0; i < 11; i++) tile(&v.btile[i], PB[i], i == 7 ? T_WHITE : T_DIM, 0);
-    TABS(0, "PUNCH", "FX", "DIST", "CHORUS", "DELAY", "REVERB", "TRANCE", "INSERT", "INSERT 2"); KNOBS("FILTER LP_42 29", 0, 0, 0); shoot(&v, "punch"); v.locked = 1; shoot(&v, "punch-locked");
+    TABS(0, "PUNCH", "SENDS.4", "DIST", "INSERT.2", "TRANCE"); KNOBS("FILTER LP_42 29", 0, 0, 0); shoot(&v, "punch"); v.locked = 1; shoot(&v, "punch-locked");
     v = base(); v.page = UI_KEYS; title(&v, "MUTE", "BLACK 1-4 TRACKS · 5-8 SOLO"); for (int i = 0; i < 16; i++) tile(&v.tile[i], DRUM[i], i == 3 ? T_EMPTY : T_DIM, 0); for (int i = 0; i < 11; i++) { tile(&v.btile[i], i < 8 ? (const char *const[4]){ "DUST", "HALO", "ACID", "PULSE" }[i % 4] : i == 8 ? "FILL" : i == 9 ? "BAR" : "TAP", i == 1 ? T_EMPTY : T_DIM, 0); if (i < 8) v.btile[i].col = COL[i % 4]; } shoot(&v, "mute");
     v = base(); v.page = UI_DRUMS; v.trk = 3; title(&v, "GRID", ""); v.cell = "HAT"; for (int i = 0; i < 16; i++) v.drum_row[i] = (uint16_t)(0x1111u << i % 4 | (i == 4 ? 0x4444 : 0)); v.drum_sel = 4; v.drum_at = 6; v.drum_cur = 2; v.drum_lvl = 0x1B1B1B1B; v.drum_rat = 0x00030201; KNOBS("SOUND HAT 26", "STEP 3 12", "FORCE NORM 57", "PROB 100_% 100"); shoot(&v, "grid"); v.toast = "PATTERN FULL"; v.toast_kind = 1; shoot(&v, "grid-error");
     v = base(); v.page = UI_NOTES; v.trk = 2; title(&v, "NOTES 1-16", ""); KNOBS("STEP 9 56", "NOTE A2 35", "LEN 2 12", "FORCE NORM 75");
@@ -230,8 +235,8 @@ static void layer_shots(void)
     static uint8_t scn[16][7], cln[4 * 16 * 6]; memcpy(scn[1], "DROP\0\0\5", 7); memcpy(scn[3], "BREAK\0\1", 7); memcpy(cln + (16 + 1) * 6, "PAD\0\0", 6); memcpy(cln + (32 + 2) * 6, "BASS 2", 6);
     v = base(); v.page = UI_LAUNCH; v.trk = 2; title(&v, "CLIPS", "SCENE 3 ON THE BAR"); v.ln_scn = (const uint8_t (*)[7])scn; v.ln_cln = cln; for (int i = 0; i < 16; i++) v.tile[i].trks = (uint8_t)(i < 5 ? (i == 1 ? 0xFF : 15 >> i % 3) : 0);
     v.tile[4].flags = TF_BAR; for (int t = 0; t < 4; t++) v.ln_prog[t] = (uint8_t)(t * 30); v.ln_next[2] = 2; shoot(&v, "clips"); v.ln_copy = 2 * 5 + 2; v.ln_top = 1; shoot(&v, "clips-copy"); v.ln_copy = 255; v.ln_top = 12; v.tile[12].style = T_FRAME; v.tile[12].flags = TF_BLINK; shoot(&v, "clips-end");
-    v = base(); v.page = UI_MENU; TABS(5, "CLIPS", "TEMPO", "REC", "MIDI", "MIDI 2", "SYNC", "TEXTURE", "LOAD", "SYSTEM"); KNOBS("IN TRACKS -1", "OUT SEQ -1", 0, 0); knob(&v, 2, "CALIBRATION", "", -1); v.note = "THE PROJECT KEEPS THESE SETTINGS, SAVE TO KEEP THEM"; shoot(&v, "menu"); v.toast = "A LONG LINE SAID OVER THE MENU, ON TWO LINES"; shoot(&v, "menu-said");
-    v = base(); v.page = UI_MENU; TABS(1, "SYNC", "LOAD", "SYSTEM"); v.ld_on = 1; static const uint8_t LD[8] = { 6, 21, 13, 11, 14, 38, 27, 52 }; memcpy(v.ld, LD, 8); shoot(&v, "load"); v.ld[6] = 255; shoot(&v, "load-core2-off");
+    v = base(); v.page = UI_MENU; TABS(4, "PANEL", "AUDIO", "REC", "MIDI.3", "SYSTEM.2"); KNOBS("IN TRACKS -1", "OUT SEQ -1", 0, 0); knob(&v, 2, "CALIBRATION", "", -1); v.note = "THE PROJECT KEEPS THESE SETTINGS, SAVE TO KEEP THEM"; shoot(&v, "menu"); v.toast = "A LONG LINE SAID OVER THE MENU, ON TWO LINES"; shoot(&v, "menu-said");
+    v = base(); v.page = UI_MENU; TABS(14, "PANEL", "AUDIO", "REC", "MIDI.3", "SYSTEM.2"); v.ld_on = 1; static const uint8_t LD[8] = { 6, 21, 13, 11, 14, 38, 27, 52 }; memcpy(v.ld, LD, 8); shoot(&v, "load"); v.ld[6] = 255; shoot(&v, "load-core2-off");
     static uint16_t num[56]; static const uint32_t wrong[2] = { 0x00000110, 0x00000002 }; for (int i = 0; i < 56; i++) num[i] = (uint16_t)(i == 3 ? 0xFFFF : i == 4 ? 0xFFFE : i * i * 37); v.page = UI_NUMS; v.nums = num; v.nums_bad = wrong; shoot(&v, "cpu-test");
     /* what is said, over each kind of page */
     v = base(); v.page = UI_TRACKS; KNOBS("LEVEL 75 75", "PAN -12 38", "LO_CUT OFF 0", "HI_CUT OFF 100"); v.info = "PATTERN 3 ON THE BAR"; shoot(&v, "info"); v.toast = "AGAIN: ERASE THE WHOLE CLIP OF THIS TRACK"; shoot(&v, "toast-two-lines"); v.toast = "CPU OVERLOAD: VOICES CUT"; v.toast_kind = 1; shoot(&v, "error"); v.saving = 1; shoot(&v, "saving"); v.saving = 0; v.toast = 0; v.saved = 1; shoot(&v, "saved"); v.saved = 2; shoot(&v, "save-failed");
