@@ -344,6 +344,20 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   check(kt.nz === 3 && kt.magic === 'KCEL' && kt.c1 === 'CLAP' && kt.c1s.join() === '70,251,40,2' && kt.c2p === 4, 'KIT: sent with its sheet: names, VOLUME PITCH DECAY PLAY (' + JSON.stringify(kt) + ')');
   check(kt.eng === 'SLICE' && kt.src === 6, 'KIT: DUST plays it (' + kt.eng + ', SRC ' + kt.src + ')');
   await shot('samples-kit'); await pg.evaluate(() => { Object.assign(SM, window.__was); drawSamples(); });
+  /* the WORKSHOP: a word sung, an effect, its dose, undone, sent to U10, DUST plays it at its root; in KIT, a cell of its own, changed in the box */
+  const ws = await pg.evaluate(async () => {
+    const was = { mode: SM.mode, slot: SM.slot, name: SM.name, files: SM.files, x: SM.x, a: SM.a, b: SM.b, cuts: SM.cuts, cell: null, kit: SM.kit, root: SM.root }, o = {};
+    SM.mode = 0; SM.slot = 9; SM.name = 'SAMPLE'; SM.x = null; wsFresh(); drawSamples(); o.drop = !!document.querySelector('.wave .drop');
+    await voSing(); o.sung = SM.x.length; o.name = SM.name; o.root = SM.root; VO.voice = 1; await voSing(true); o.again = SM.hist.length;
+    const x = SM.x; await wsFx(17); o.hall = SM.x !== x && SM.last.i === 17; await wsFx(17, 1); o.undo = SM.hist.length; o.dosed = SM.x.length; document.querySelector('.shopbox .tools .btn:nth-child(3)').click(); o.back = SM.x === x;
+    window.confirm = () => true; await uploadSamples(); await sleep(800); await readSlots(); o.nz = SM.slots[9].nz; o.on = SM.slots[9].name;
+    SM.mode = 1; SM.kit = Array(16).fill(null); drawSamples(); await voSing(); await voSing(); VO.tab = 1; await obMake(); OB.set[2] = 0.9; await obMake(true); OB.seed = 2; await obMake(true); o.obj = SM.kit[2].name + SM.kit.filter(c => c).length; VO.tab = 0; wsCell(1); wsTool(TOOLS[0]); o.cells = SM.kit.filter(c => c).length; o.cell = SM.cell; o.kept = SM.kit[1].x === SM.x && SM.kit[0].x !== SM.x;
+    await retryBusy(() => ask(ED.SAMPLE, [4, 9]), 80); stopSample(); Object.assign(SM, was); wsFresh(); drawSamples(); await readSlots(); return o; });
+  console.log('  workshop:', JSON.stringify(ws));
+  check(ws.drop && ws.sung > 20000 && ws.name === 'LOVE' && ws.root === 60 && ws.again === 0, 'WORKSHOP: a word sung in the box, another voice in its place');
+  check(ws.hall && ws.undo === 1 && ws.dosed > ws.sung && ws.back, 'WORKSHOP: an effect, its dose, undone in one go');
+  check(ws.nz === 1 && ws.on === 'LOVE', 'WORKSHOP: sent to the FM-1');
+  check(ws.cells === 3 && ws.obj === 'RISER3' && ws.cell === 1 && ws.kept, 'WORKSHOP: in KIT, a cell each (two words, a RISER), the one in the box changed');
   /* DUST alone plays samples: a break has no other track to go to */
   const bd2 = await pg.evaluate(async () => { SM.mode = 2; drawSamples();
     const o = [...document.querySelectorAll('#tab_samples select')].some(x => [...x.options].some(o => /HALO|ACID|PULSE/.test(o.textContent))); Object.assign(SM, window.__was); drawSamples(); return o; });

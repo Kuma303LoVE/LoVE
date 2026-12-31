@@ -6,7 +6,7 @@ words({
   onFactory: 'No factory sounds: DUST plays only your samples, all in this list.',
   smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 420 KB, each as long as it needs: one may take up to 396 KB, about 33 s at 22 kHz, 46 s at 16 kHz, 67 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent: DUST plays it with SLICE (its SOURCE this slot; slice 1 on the lowest key), the break as its pattern playing, the tempo of the break.\n● RECORD takes the computer\'s audio input.',
   smpChoose: 'Choose audio files…', smpNone: 'Nothing to send yet: choose a file, record, or EDIT one of the FM-1\'s.', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['SAMPLE (an instrument)', 'KIT (a sound a key)', 'SLICE (a break in slices)'], kitHelp: 'KIT: a sound in each of the 16 cells (cell 1 = the lowest white key on DUST). Click an empty cell (or drop a file on it) to fill it; ▶ hears it, ✕ empties it. Each cell keeps its NAME (shown on the FM-1, 6 letters) and how it plays, as on the FM-1\'s KIT pages: PLAY ONE the whole sound, GATE while the key is held, LOOP looped while held, TOGGLE a tap starts the loop, the next stops it; VOLUME; PITCH in semitones; DECAY shortens the sound (OFF: all of it).', kitCols: ['NAME', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ a file', kitOn: 'Once sent, DUST plays it as its KIT', loop: 'loop', loops: ['no loop', 'loop'],
-  quality: 'quality', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● RECORD', smpRecStop: '■ STOP', noMic: 'No audio input: ', rev: 'REVERSE', wav: '⇩ WAV',
+  quality: 'quality', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● RECORD', smpRecStop: '■ STOP', noMic: 'No audio input: ', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'up to', brkGrid: 'GRID', brkSnap: 'SNAP 1/16', brkClear: 'CLEAR', bars: 'bars', slicesN: ' slices', max16: '16 slices at most.',
   after: 'Once sent:', onTrk: 'DUST plays it (SLICE)', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, U{k}): press PLAY.',
   root: 'root note', sname: 'name', norm: 'normalize', smpSure: 'Replace slot U{k} on the FM-1?', smpDone: 'Sample sent: U', tooLong: 'Too long: cut at ', sec: ' s', emptySlot: 'empty',
@@ -23,6 +23,7 @@ function drawSlots() {                                     /* the pool's map, th
   const E = SM.slotsEl; if (!E) return; E.innerHTML = '';
   const pick = k => { SM.slot = k; if (DEF_NM.test(SM.name)) { SM.name = defName(SM.mode, k); if (SM.nmEl) SM.nmEl.value = SM.name; } drawSlots(); showInfo(); };
   E.append(onFm1(), poolMap(SM.slot, pick), slotGrid(SM.slot, pick));
+  if (SM.slotSel) { fill(SM.slotSel, Array.from({ length: POOL.slots.length || POOL_N }, (_, k) => { const s = POOL.slots[k]; return [k, 'U' + (k + 1) + ' ' + (s && s.nz ? s.name : L('emptySlot'))]; })); SM.slotSel.value = SM.slot; SM.slotSel.onchange = () => pick(+SM.slotSel.value); }
 }
 /* the three modes as three tabs (SAMPLE, KIT, SLICE), each listing what of its kind is on the FM-1: edit it (read back into
  * this page), play it on DUST, delete it */
@@ -30,7 +31,7 @@ const DEF_NM = /^(SAMPLE|KIT|BREAK|KIT U\d+)?$/;                 /* a name not c
 const defName = (m, k) => m === 1 ? 'KIT U' + (k + 1) : m === 2 ? 'BREAK' : 'SAMPLE';
 function modeTabs() {
   const t = el('div', 'tools'); t.style.cssText = 'gap:4px;margin:2px 0 8px';
-  [0, 1, 2].forEach(m => t.appendChild(button(L('onTabs')[m], () => { if (SM.mode === m) return; SM.mode = m; if (DEF_NM.test(SM.name)) SM.name = defName(m, SM.slot); if (m === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); } drawSamples(); }, SM.mode === m ? 'on' : '')));
+  [0, 1, 2].forEach(m => t.appendChild(button(L('onTabs')[m], () => { if (SM.mode === m) return; SM.mode = m; SM.cell = null; if (DEF_NM.test(SM.name)) SM.name = defName(m, SM.slot); if (m === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); } drawSamples(); }, SM.mode === m ? 'on' : '')));
   return t;
 }
 function onFm1() {
@@ -48,7 +49,7 @@ function onFm1() {
       button(L('onDel'), async () => { if (!confirm(L('onSureDel').replace('{n}', slotLabel(k)))) return; try { await retryBusy(() => ask(ED.SAMPLE, [4, k]), 80); readSlots(); } catch (e) { fail(e); } }, 'sm red'));
     w.appendChild(r);
   }
-  w.appendChild(button(L('onNew'), () => { SM.slot = firstEmpty(SM.slot); SM.x = null; SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); SM.name = defName(SM.mode, SM.slot); drawSamples(); }, 'sm'));
+  w.appendChild(button(L('onNew'), () => { SM.slot = firstEmpty(SM.slot); SM.x = null; SM.cell = null; wsFresh(); SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); SM.name = defName(SM.mode, SM.slot); drawSamples(); }, 'sm'));
   const f = el('div', 'dim', L('onFactory')); f.style.cssText = 'font-size:15px;margin-top:8px'; w.appendChild(f);
   return w;
 }
@@ -73,14 +74,14 @@ async function openSlot(k) {
       parts.push({ x, ls: Math.round(dv.getUint32(b + 8, true) * 22050 / R), root: dv.getInt16(b + 20, true) >> 4, looped: d[b + 27] });
     }
     if (!parts.length) return;
-    SM.slot = k; SM.files = []; SM.name = slotLabel(k).slice(0, 8);
+    SM.slot = k; SM.files = []; SM.cell = null; wsFresh(); SM.name = slotLabel(k).slice(0, 8);
     if (nz === 1) { SM.mode = 0; const p = parts[0]; SM.x = p.x; SM.a = 0; SM.b = p.x.length; SM.loop = p.looped ? 1 : 0; SM.ls = p.looped ? p.ls : Math.floor(p.x.length * 0.1); SM.root = p.root; SM.cuts = []; }
     else if (slotKind(k) === 1) {
       SM.mode = 1; SM.kit = Array(16).fill(null); const sh = kcel ? d.slice(512 + len - 160, 512 + len) : null;
       parts.forEach((p, i) => { if (i >= 16) return; const q = 10 * i, nm = sh ? String.fromCharCode(...sh.slice(q, q + 6)).replace(/\0.*$/, '').trim() : '';
         if (p.x.length <= 600 && !p.x.some(v => Math.abs(v) > 1e-3)) return;   /* (an empty cell: sent silent) */
         SM.kit[i] = { x: p.x, name: nm || 'SON' + (i + 1), vol: sh ? sh[q + 6] : 100, pit: sh ? (sh[q + 7] << 24 >> 24) : 0, dec: sh ? sh[q + 8] || 127 : 127, ply: sh ? sh[q + 9] || 1 : 1 }; });
-      SM.x = (SM.kit.find(c => c) || parts[0]).x; wholeSound();
+      SM.cell = SM.kit.findIndex(c => c); if (SM.cell < 0) SM.cell = null; SM.x = (SM.kit[SM.cell] || parts[0]).x; wholeSound();
     } else {
       SM.mode = 2; let tot = 0; for (const p of parts) tot += p.x.length; const x = new Float32Array(tot); SM.cuts = []; let o = 0;
       parts.forEach((p, i) => { x.set(p.x, o); o += p.x.length; if (i + 1 < parts.length) SM.cuts.push(o); });
@@ -158,11 +159,11 @@ function showInfo() {
   SM.info.textContent = t; if (SM.bpmEl) SM.bpmEl.textContent = '≈ ' + bpmOf().toFixed(1) + ' BPM';
 }
 function redraw() { drawWave(); drawPads(); showInfo(); }
+const pickFiles = () => { const f = $('files'); f.value = ''; f.onchange = () => loadFiles([...f.files]); f.click(); };
 function drawSamples() {
   const P = $('tab_samples'); P.innerHTML = '';
   const c = card(P, L('smpTitle'), '', L('smpHelp'), 'wide');
   c.appendChild(modeTabs());
-  SM.slotsEl = el('div', ''); c.appendChild(SM.slotsEl); drawSlots();
   const r = el('div', 'tools');
   const lp = select(L('loops').map((t, i) => [i, t]), SM.loop, v => { SM.loop = +v; drawWave(); });
   const nm = el('input', 'txt'); SM.nmEl = nm; nm.maxLength = 8; nm.value = SM.name; nm.style.width = '100px'; nm.oninput = () => SM.name = nm.value;
@@ -170,10 +171,11 @@ function drawSamples() {
     const { a, b, ls, cuts, bars } = SM; await loadFiles(SM.files); if (SM.x && b <= SM.x.length) { Object.assign(SM, { a, b, ls, cuts, bars }); drawSamples(); } }; nl.append(nc, ' ' + L('norm'));
   const q = select(L('quals').map((t, i) => [i, t]), SM.quality, v => { SM.quality = +v; showInfo(); });
   const rb = button(SM.rec ? L('smpRecStop') : L('smpRec'), () => recSample(rb), SM.rec ? 'red on' : 'red');
-  r.append(button(L('smpChoose'), () => { const f = $('files'); f.value = ''; f.onchange = () => loadFiles([...f.files]); f.click(); }, 'pri'), rb);   /* (the mode: the tabs above) */
+  r.append(button(L('smpChoose'), pickFiles, 'pri'), rb);   /* (the mode: the tabs above) */
   if (SM.mode === 0) r.append(lp);
   r.append(el('span', 'dim', L('sname')), nm, nl, el('span', 'dim', L('quality')), q);
-  c.appendChild(r);
+  c.appendChild(r); SM.prog = el('span', 'dim');
+  const shop = el('div', 'shop'); shop.append(wsBox(), voBox()); c.appendChild(shop);   /* the sound, and the voice beside it (workshop.js) */
   if (SM.mode === 0) {                                    /* the root note, plain: a note name, found by ear or by DETECT */
     const rr = el('div', 'tools'); rr.style.marginTop = '6px';
     const ns = select(Array.from({ length: 97 }, (_, i) => [i + 12, noteName(i + 12)]), Math.round(SM.root), v => { SM.root = +v; });
@@ -182,7 +184,6 @@ function drawSamples() {
       log(L('detected').replace('{n}', noteName(Math.round(m))).replace('{c}', Math.round((m - Math.round(m)) * 100)), 'ok'); }, 'sm'));
     c.appendChild(rr);
   }
-  SM.info = el('div', 'dim'); c.appendChild(SM.info);
   if (SM.mode === 2) {                                    /* the break's tools */
     const bt = el('div', 'tools'); bt.style.marginTop = '6px';
     const au = select([8, 12, 16].map(n => [n, L('brkUpTo') + ' ' + n]), SM.auto, v => SM.auto = +v);
@@ -193,11 +194,9 @@ function drawSamples() {
       button(L('brkSnap'), () => { if (SM.x) { snapCuts(); redraw(); } }, 'sm'), button(L('brkClear'), () => { SM.cuts = []; redraw(); }, 'sm'), el('span', 'dim', '·'), ba, SM.bpmEl);
     c.appendChild(bt);
   }
-  const cv = el('canvas', 'roll'); cv.style.height = '150px'; cv.style.marginTop = '8px'; c.appendChild(cv); SM.cv = cv; waveEvents(cv);
   SM.padsEl = el('div', 'row'); SM.padsEl.style.cssText = 'flex-wrap:wrap;gap:4px;margin-top:6px'; c.appendChild(SM.padsEl);
-  const r2 = el('div', 'tools'); SM.prog = el('span', 'dim');
-  r2.append(button(L('hearIt'), hearPart, 'sm'), button(L('stopIt'), stopSample, 'sm'), button(L('rev'), reversePart, 'sm'), button(L('wav'), saveWav, 'sm'),
-    button(L('smpSend'), uploadSamples, 'pri'), button(L('smpErase'), eraseSlot, 'red'), SM.prog);
+  const r2 = el('div', 'tools'); SM.slotSel = select([], SM.slot);
+  r2.append(button(L('smpSend'), uploadSamples, 'pri'), el('span', 'dim', L('slot')), SM.slotSel, button(L('smpErase'), eraseSlot, 'red'), SM.prog);
   c.appendChild(r2);
   if (SM.mode === 1) {                                    /* the KIT: its cells, then DUST plays it */
     const kh = el('div', 'dim', L('kitHelp')); kh.style.marginTop = '6px'; c.insertBefore(kh, SM.padsEl);
@@ -209,16 +208,17 @@ function drawSamples() {
     r3.append(el('span', 'dim', L('after')), ck('doTrack', L('onTrk')), ck('doPat', L('patOn')), ck('doTempo', L('tempoOn')));
     c.appendChild(r3);
   }
+  SM.slotsEl = el('div', 'onslots'); c.appendChild(SM.slotsEl); drawSlots();
   if (info) readSlots(!SM.slots); redraw();
 }
 function wholeSound() { SM.a = 0; SM.b = SM.x.length; SM.ls = Math.floor(SM.b * 0.1); SM.cuts = []; }   /* (START and END around all of it) */
 async function kitFill(k, f) {                            /* a cell of the KIT: its file, its sound, its name */
-  try { const x = await decodeTo(f, 22050, SM.norm); const o = SM.kit[k]; if (!SM.x) { SM.x = x; wholeSound(); } SM.kit[k] = { x, name: kitNm((f.name || '').replace(/\.[^.]*$/, '')), vol: o ? o.vol : 100, pit: o ? o.pit : 0, dec: o ? o.dec : 127, ply: o ? o.ply : 1 }; SM.files = [f]; }
+  try { const x = await decodeTo(f, 22050, SM.norm); const o = SM.kit[k]; SM.kit[k] = { x, name: kitNm((f.name || '').replace(/\.[^.]*$/, '')), vol: o ? o.vol : 100, pit: o ? o.pit : 0, dec: o ? o.dec : 127, ply: o ? o.ply : 1 }; SM.files = [f]; SM.cell = k; SM.x = x; wholeSound(); wsFresh(); }
   catch (e) { log(L('noAudio') + (f.name || ''), 'bad'); }
 }
 async function loadFiles(files) {
   if (SM.mode === 1) { let k = 0; for (const f of files) { while (k < 16 && SM.kit[k]) k++; if (k >= 16) break; await kitFill(k++, f); } drawSamples(); return; }
-  SM.files = files; SM.x = null; SM.cuts = []; if (!files.length) return;
+  if (SM.x) wsPush(wsSnap()); SM.last = null; SM.files = files; SM.x = null; SM.cuts = []; if (!files.length) return;
   try { SM.x = await decodeTo(files[0], 22050, SM.norm); wholeSound();
     if (DEF_NM.test(SM.name) || SM.name === SM.fileNm) SM.name = SM.fileNm = (files[0].name || '').replace(/\.[^.]*$/, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8).trim() || defName(SM.mode, SM.slot);   /* (a name not typed: the file's) */
     SM.bars = barsFor(partDur()); if (SM.mode === 2) autoCuts(SM.auto);
@@ -231,12 +231,13 @@ function drawWave() {
   const T = tints(THEX[0]); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); const x = SM.x; if (!x) return;
   const n = x.length, px = i => i / n * W;
   if (SM.mode === 2) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { g.fillStyle = k === SM.playing ? T.lit : k & 1 ? '#000' : T.line; g.fillRect(px(bd[k]), 0, px(bd[k + 1]) - px(bd[k]), H); } }
-  else if (!SM.mode) { g.fillStyle = T.tile; g.fillRect(px(SM.a), 0, px(SM.b) - px(SM.a), H); }
+  else { g.fillStyle = T.tile; g.fillRect(px(SM.a), 0, px(SM.b) - px(SM.a), H); }
   g.strokeStyle = T.acc; g.beginPath();
   for (let i = 0; i < W; i++) { let mn = 1, mx = -1; const s0 = Math.floor(i / W * n), s1 = Math.max(s0 + 1, Math.floor((i + 1) / W * n)); for (let j = s0; j < s1; j++) { if (x[j] < mn) mn = x[j]; if (x[j] > mx) mx = x[j]; } g.moveTo(i + 0.5, H / 2 - mx * H / 2); g.lineTo(i + 0.5, H / 2 - mn * H / 2); }
   g.stroke();
   const mark = (i, c, t) => { g.fillStyle = c; g.fillRect(px(i) - 1, 0, 2, H); g.font = "600 15px 'Barlow Condensed'"; g.fillText(t, px(i) + 4, 12); };
-  if (SM.mode !== 1) { mark(SM.a, T.ink, L('start')); mark(SM.b, REDC, L('end')); }
+  const plate = (i, t, right) => { g.font = "600 15px 'Barlow Condensed'"; const w = g.measureText(t).width + 8; g.fillStyle = '#000'; g.fillRect(right ? px(i) - w - 2 : px(i), 0, w + 2, 18); };   /* (the words read over the wave) */
+  plate(SM.a, L('start')); mark(SM.a, T.ink, L('start')); plate(SM.b, L('end'), true); g.textAlign = 'right'; g.fillStyle = REDT; g.fillRect(px(SM.b) - 2, 0, 2, H); g.fillText(L('end'), px(SM.b) - 6, 13); g.textAlign = 'left';
   if (!SM.mode && SM.loop) mark(SM.ls, T.value, L('lstart'));
   if (SM.mode === 2) { SM.cuts.forEach(c => { g.fillStyle = T.value; g.fillRect(px(c) - 1, 0, 2, H); }); g.font = "700 15px 'Barlow Condensed'"; g.fillStyle = T.value;
     const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) g.fillText(String(k + 1), px(bd[k]) + 4, H - 6); }
@@ -245,7 +246,7 @@ function sliceAt(i) { const bd = bounds(); for (let k = 0; k + 1 < bd.length; k+
 function waveEvents(cv) {
   let which = null;
   const at = ev => { const rc = cv.getBoundingClientRect(); return { i: clamp(Math.round((ev.clientX - rc.left) / rc.width * SM.x.length), 0, SM.x.length), pxOf: v => v / SM.x.length * rc.width, x: ev.clientX - rc.left }; };
-  cv.addEventListener('pointerdown', ev => { if (!SM.x || SM.mode === 1) return; const p = at(ev);
+  cv.addEventListener('pointerdown', ev => { if (!SM.x) return; const p = at(ev);
     const hs = [['a', SM.a], ['b', SM.b]]; if (!SM.mode && SM.loop) hs.push(['ls', SM.ls]); if (SM.mode === 2) SM.cuts.forEach((c, k) => hs.push([k, c]));
     const d = hs.map(([k, v]) => [k, Math.abs(p.pxOf(v) - p.x)]).sort((u, w) => u[1] - w[1]);
     if (SM.mode === 2 && d[0][1] > 8) { const k = sliceAt(p.i); if (k >= 0) playSlice(k); return; }   /* (between the marks: hear that slice) */
@@ -270,8 +271,8 @@ function hearCell(c) {                                    /* a cell as the FM-1 
 }
 const PLY = ['ONE', 'GATE', 'LOOP', 'TOGGLE'];
 function drawKit(E) {                                     /* the 16 cells, a line each: the sound, its name, how it plays */
-  E.style.cssText = 'display:grid;grid-template-columns:auto minmax(90px,1fr) auto auto minmax(80px,1fr) minmax(80px,1fr) minmax(80px,1fr) auto;gap:4px 8px;align-items:center;margin-top:6px;max-width:900px';
-  const H = L('kitCols'); E.append(...['', H[0], '', H[1], H[2], H[3], H[4], ''].map(t => el('span', 'dim', t)));
+  E.style.cssText = 'display:grid;grid-template-columns:auto minmax(90px,1fr) auto auto minmax(80px,1fr) minmax(80px,1fr) minmax(80px,1fr) auto auto;gap:4px 8px;align-items:center;margin-top:6px;max-width:900px';
+  const H = L('kitCols'); E.append(...['', H[0], '', H[1], H[2], H[3], H[4], '', ''].map(t => el('span', 'dim', t)));
   const pick = k => { const f = $('files'); f.value = ''; f.onchange = async () => { if (f.files[0]) { await kitFill(k, f.files[0]); drawSamples(); } }; f.click(); };
   const drop = (n, k) => { n.ondragover = ev => ev.preventDefault(); n.ondrop = async ev => { ev.preventDefault(); const f = ev.dataTransfer.files[0]; if (f) { await kitFill(k, f); drawSamples(); } }; };
   const knob = (c, key, lo, hi, show) => { const w = el('span', ''), r = el('input'), v = el('span', 'dim'); w.style.cssText = 'display:flex;gap:6px;align-items:center';
@@ -279,12 +280,12 @@ function drawKit(E) {                                     /* the 16 cells, a lin
     r.oninput = () => { c[key] = +r.value; v.textContent = show(c[key]); }; w.append(r, v); return w; };
   for (let k = 0; k < 16; k++) {
     const c = SM.kit[k], n = el('b', '', String(k + 1)); n.style.cssText = 'text-align:right;min-width:18px'; drop(n, k); E.appendChild(n);
-    if (!c) { const b = button(L('kitAdd'), () => pick(k), 'sm'); b.style.gridColumn = 'span 7'; b.style.justifySelf = 'start'; drop(b, k); E.appendChild(b); continue; }
+    if (!c) { const b = button(L('kitAdd'), () => pick(k), 'sm'); b.style.gridColumn = 'span 8'; b.style.justifySelf = 'start'; drop(b, k); E.appendChild(b); continue; }
     const nm = el('input', 'txt'); nm.value = c.name; nm.maxLength = 6; nm.style.cssText = 'width:100%;box-sizing:border-box;text-transform:uppercase;font-weight:bold';
     nm.oninput = () => { const t = kitNm(nm.value); if (t !== nm.value.toUpperCase().trim()) nm.value = t; c.name = t; }; nm.onblur = () => { c.name = kitNm(nm.value) || String(k + 1); nm.value = c.name; }; drop(nm, k);
     const sel = select(PLY.map((t, i) => [i + 1, t]), c.ply, v => c.ply = +v);
     E.append(nm, button('▶', () => hearCell(c), 'sm'), sel, knob(c, 'vol', 0, 100, x => String(x)), knob(c, 'pit', -24, 24, x => (x > 0 ? '+' : '') + x), knob(c, 'dec', 1, 127, x => x >= 127 ? 'OFF' : String(x)),
-      button('✕', () => { SM.kit[k] = null; drawSamples(); }, 'sm'));
+      button(L('wsEdit'), () => wsCell(k), 'sm' + (SM.cell === k ? ' on' : '')), button('✕', () => { SM.kit[k] = null; if (SM.cell === k) { SM.cell = null; wsFresh(); } drawSamples(); }, 'sm'));
   }
 }
 function drawPads() {
@@ -298,17 +299,12 @@ function playBuf(part, loop, ls) {
 }
 function stopSample() { if (SM.src) try { SM.src.stop(); } catch (e) {} SM.src = null; }
 function playSlice(k) { const bd = bounds(); if (k < 0 || k + 1 >= bd.length) return; SM.playing = k; const s = playBuf(SM.x.slice(bd[k], bd[k + 1])); s.onended = () => { if (SM.playing === k) { SM.playing = -1; drawWave(); drawPads(); } }; drawWave(); drawPads(); }
-function hearPart() {
-  if (!SM.x) return;
-  if (SM.mode === 1) { playBuf(SM.x); return; }
-  playBuf(SM.x.slice(SM.a, SM.b), !SM.mode && SM.loop, SM.ls - SM.a);
-}
-function reversePart() {
-  if (!SM.x) return; const a = SM.mode === 1 ? 0 : SM.a, b = SM.mode === 1 ? SM.x.length : SM.b; SM.x.subarray(a, b).reverse();
-  SM.cuts = SM.cuts.map(c => a + b - c); normCuts(); redraw();
+function hearPart(on) {                                  /* the part kept; on: and what follows it (an echo) */
+  if (!SM.x) return; const b = on ? SM.x.length : SM.b, lp = !SM.mode && SM.loop && !on;
+  wsHead(playBuf(SM.x.slice(SM.a, b), lp, SM.ls - SM.a), SM.a, b - SM.a);
 }
 function saveWav() {
-  if (!SM.x) return; const p = SM.mode === 1 ? SM.x : SM.x.slice(SM.a, SM.b), n = p.length, f = new Uint8Array(44 + 2 * n), dv = new DataView(f.buffer);
+  if (!SM.x) return; const p = SM.x.slice(SM.a, SM.b), n = p.length, f = new Uint8Array(44 + 2 * n), dv = new DataView(f.buffer);
   const s = (o, t) => { for (let i = 0; i < t.length; i++) f[o + i] = t.charCodeAt(i); };
   s(0, 'RIFF'); dv.setUint32(4, 36 + 2 * n, true); s(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
   dv.setUint32(24, 22050, true); dv.setUint32(28, 44100, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); s(36, 'data'); dv.setUint32(40, 2 * n, true);
