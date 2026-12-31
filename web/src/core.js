@@ -60,7 +60,7 @@ const TCOL = ['var(--t1)', 'var(--t2)', 'var(--t3)', 'var(--t4)'];
 /* the page's neutrals are pastels of the track it shows, of 32: the surfaces by the steps of the FM-1's screen (app/ui.c
  * ui_tint), over black; the texts lighter than there, small as they are on a page: label and second over black, value and ink over white; soft = what is
  * filled. tools/chartecheck.py measures them (WCAG: 7 to 1, the faintest 4.5). White itself: the knob being turned */
-const THEX = ['#33A0FF', '#9152FF', '#F05CFF', '#FFA24A'], ROSE = '#FF4FB0', REDC = '#FF2A3D';
+const THEX = ['#33A0FF', '#9152FF', '#F05CFF', '#FFA24A'], ROSE = '#FF4FB0', REDC = '#FF2A3D', REDT = '#FF7A86';
 const STEP = { soft: 22, tile: 3, key: 7, lit: 15, line: 4, label: 25, second: 31, value: 13, ink: 9 };
 const mixc = (a, b, k) => '#' + [1, 3, 5].map(i => { const x = parseInt(a.substr(i, 2), 16), y = parseInt(b.substr(i, 2), 16); return Math.round(x + (y - x) * k / 32).toString(16).padStart(2, '0'); }).join('');
 const tintOf = {};
@@ -72,6 +72,10 @@ function tints(c) {
   return tintOf[c] = o;
 }
 function wear(e, c) { const o = tints(c); for (const k in o) e.style.setProperty('--' + k, o[k]); return e; }   /* an element, and what is in it, in a track's colours */
+/* the colours tell whose a thing is: what serves the four tracks (the bar, the tabs, the tools, the mix, the settings) keeps one, COMMON,
+ * whatever the track; what is a track's own (its notes, its sound, its clips, a page of it alone) has that track's */
+const COMMON = THEX[1];
+function wearTrk(e, t) { wear(e, THEX[t]).style.color = 'var(--value)'; return e; }   /* a part of a page, its plain text too (it takes the page's otherwise) */
 const trkName = t => t === DRUM_T ? L('drums') : L('tnames')[t];
 const ENGINES = ['FM6', 'DRUM', 'SAMPLE', 'SLICE', 'ACID'];   /* (engine.h ENG_*, in order) */
 const trkOfEng = e => [1, 3, 0, 0, 2][e] ?? 0;               /* the track that plays it (fw/main.c trk_takes) */

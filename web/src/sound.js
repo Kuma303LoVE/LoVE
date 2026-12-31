@@ -45,12 +45,12 @@ async function sendAll(v) { const s = SND.s; for (let k = 0; k < 48; k++) if (s.
 function drawSound() {
   const P = $('tab_sound'); P.innerHTML = '';
   const tr = el('div', 'row'); tr.style.marginBottom = '10px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); wearPage(); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); wear(b, THEX[t]); tr.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { SND.t = t; act(9, t); drawSound(); soundLoad(); }, t === SND.t ? 'on' : ''); wear(b, THEX[t]); tr.appendChild(b); }
   P.appendChild(tr);
   const cards = el('div', 'cards'); cards.style.gridTemplateColumns = 'minmax(0,2fr) minmax(280px,1fr)'; P.appendChild(cards);
   const left = el('div'), right = el('div'); left.style.cssText = right.style.cssText = 'display:flex;flex-direction:column;gap:12px;min-width:0'; cards.append(left, right);
   /* the values */
-  const c = card(left, L('snd'), '', L('sndHelp')); SND.head = el('h2'); c.insertBefore(SND.head, c.children[1]);
+  const c = card(left, L('snd'), '', L('sndHelp')); SND.head = wear(el('h2'), THEX[SND.t]); c.insertBefore(SND.head, c.children[1]);
   const tools = el('div', 'tools');
   const bA = button('A', () => abSwitch(0), 'sm'), bB = button('B', () => abSwitch(1), 'sm'); SND.abBtns = [bA, bB];
   const rs = el('input'); rs.type = 'range'; rs.min = 5; rs.max = 100; rs.value = SND.rnd; rs.style.width = '90px'; rs.oninput = () => SND.rnd = +rs.value;
@@ -59,13 +59,13 @@ function drawSound() {
     button(L('random'), randomize, 'sm'), el('span', 'dim', L('amount')), rs);
   L('g').forEach((n, i) => { const lb = el('label', 'dim'); lb.style.fontSize = '15px'; const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!SND.rg[i]; cb.onchange = () => SND.rg[i] = cb.checked ? 1 : 0; lb.append(cb, n); tools.appendChild(lb); SND.rgEl[i] = lb; });
   c.appendChild(tools);
-  SND.box = el('div'); SND.box.style.cssText = 'display:grid;gap:8px'; c.appendChild(SND.box);
+  SND.box = el('div'); SND.box.style.cssText = 'display:grid;gap:8px'; wearTrk(SND.box, SND.t); c.appendChild(SND.box);
   const kn = k => SND.t !== DRUM_T ? KEYS[k].note : KEYS[k].white ? KEYS[k].wi : KEYS[k - 1].wi;   /* (PULSE: a sound a white key, a black one its neighbour below, as the FM-1's keys) */
-  const kc = card(left, L('hear'), ''); kc.appendChild(mkKeys(k => noteOut(SND.t, kn(k), 100, 1), k => noteOut(SND.t, kn(k), 0, 0)));
+  const kc = wearTrk(card(left, L('hear'), ''), SND.t); kc.appendChild(mkKeys(k => noteOut(SND.t, kn(k), 100, 1), k => noteOut(SND.t, kn(k), 0, 0)));
   /* the browser */
   const bc = card(right, L('browse'), '', L('browseHelp'));
   const br = el('div', 'row'); const q = el('input', 'txt'); q.placeholder = L('search'); q.value = SND.filter; q.style.flex = '1'; q.oninput = () => { SND.filter = q.value; drawBrowser(); };
-  SND.cats = select([], '', v => { SND.cat = v; drawBrowser(); }); br.append(q, SND.cats); SND.list = el('div', 'list'); SND.list.style.marginTop = '8px'; bc.append(br, SND.list);
+  SND.cats = select([], '', v => { SND.cat = v; drawBrowser(); }); br.append(q, SND.cats); SND.list = wearTrk(el('div', 'list'), SND.t); SND.list.style.marginTop = '8px'; bc.append(br, SND.list);
   /* keep among yours: a synth's sound (PULSE's is its kit, kept with the project) */
   if (SND.t === DRUM_T) { SND.keepName = null; card(right, L('keep'), L('drumNo')); }
   else {

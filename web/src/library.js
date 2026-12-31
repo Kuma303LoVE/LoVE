@@ -35,6 +35,7 @@ function usBytes() {
   return f;
 }
 const recName = r => r[0] === 0xA5 ? str(r, 4, 12) : '';
+const favTrk = v => v >= 1000 && v < 1000 + US_N ? trkOfEng(LIB.recs[v - 1000][1]) : SHOWN.findIndex(t => SNDS[t].some(x => x.v === v));   /* the track whose sound it is; -1: not known yet */
 const favName = v => (v >= 1000 && v < 1000 + US_N && recName(LIB.recs[v - 1000])) || sndName(v);
 async function libRead() {
   try { const f = await usFile(); if (!usParse(f)) throw new Error(L('notUs')); LIB.crc = crc32(f); await libLists(); drawLibrary(); } catch (e) { fail(e); }
@@ -61,7 +62,7 @@ function drawLibrary() {
   if (LIB.f) {
     const tb = el('table', 'tb');
     LIB.recs.forEach((rec, k) => {
-      const tr = el('tr'), used = rec[0] === 0xA5; tr.appendChild(el('td', 'dim', String(k + 1)));
+      const tr = el('tr'), used = rec[0] === 0xA5; if (used) wearTrk(tr, trkOfEng(rec[1])); tr.appendChild(el('td', 'dim', String(k + 1)));
       const nm = el('input', 'txt'); nm.maxLength = 12; nm.value = recName(rec); nm.placeholder = L('empty'); nm.disabled = !used; nm.style.width = '130px';
       nm.oninput = () => { const s = nm.value.toUpperCase().slice(0, 12); for (let i = 0; i < 12; i++) rec[4 + i] = i < s.length ? s.charCodeAt(i) & 127 : 0; };
       const kd = select(NAMES.kinds.filter(x => x.name !== 'KIT').map(x => [x.i, x.name]), rec[2], v => rec[2] = +v); kd.disabled = !used;
@@ -80,7 +81,7 @@ function drawLibrary() {
   /* the favourites */
   const fc = card(right, L('favs'), '', L('favHelp'));
   const fl = el('div', 'list'); fc.appendChild(fl);
-  LIB.fav.forEach((v, i) => { const d = el('div'); const n = el('span', '', (i + 1) + '. ' + favName(v)); n.style.flex = '1';
+  LIB.fav.forEach((v, i) => { const d = el('div'), ft = favTrk(v); if (ft >= 0) wearTrk(d, ft); const n = el('span', '', (i + 1) + '. ' + favName(v)); n.style.flex = '1';
     d.append(n, button('↑', () => { if (i) { [LIB.fav[i - 1], LIB.fav[i]] = [LIB.fav[i], LIB.fav[i - 1]]; drawLibrary(); } }, 'sm'), button('×', () => { LIB.fav.splice(i, 1); drawLibrary(); }, 'sm')); fl.appendChild(d); });
   if (!LIB.f) fl.appendChild(el('div', 'dim', L('read') + '…'));
   /* the FM-1's lists */
@@ -93,7 +94,7 @@ function drawLibrary() {
       const l = SNDS[t].filter(x => x.cat === c && (!f || x.name.includes(f) || c.includes(f)));
       if (l.length) { const h = el('div', 'hd', trkName(t) + ' · ' + c); h.style.color = tints(THEX[t]).soft; ll.appendChild(h); }
       for (const x of l) {
-        const d = el('div'); const n = el('span', '', x.name); n.style.flex = '1'; d.append(n, button('▶', () => sndLoad(t, x.v).catch(fail), 'sm'));
+        const d = wearTrk(el('div'), t); const n = el('span', '', x.name); n.style.flex = '1'; d.append(n, button('▶', () => sndLoad(t, x.v).catch(fail), 'sm'));
         if (t !== DRUM_T) d.append(button('★', () => addFav(x.v), 'sm')); ll.appendChild(d);
       }
     }
