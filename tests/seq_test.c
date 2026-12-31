@@ -606,7 +606,7 @@ static void cells_test(void)
         p->nlock = (uint8_t)(RN() % (SEQ_LOCKS + 1u));
         for (int l = 0; l < p->nlock; l++) { p->lk[l].step = (uint8_t)(RN() % p->steps); p->lk[l].param = 0; p->lk[l].value = 0; }
         for (int first = 0; first < SEQ_MAXSTEPS; first += 16) for (int note = -1; note < 16; note += 5) {
-            seq_cells c; seq_cells_get(&S, 0, first, note, &c);
+            seq_cells c; seq_cells_get(&S, 0, first, note, 0, &c);
             for (int i = 0; i < 16; i++) {
                 int st = first + i, b = (1 << i), cd, rt, nl = seq_step_info(&S, 0, st, &cd, &rt), vv = 0, rr = 1;
                 int has = seq_step_has(&S, 0, st, -1);
@@ -614,6 +614,10 @@ static void cells_test(void)
                 if (has && (!!(c.cond & b) != (cd != SEQ_ALWAYS) || !!(c.rat & b) != (rt > 1))) bad++;
                 if (!!(c.lock & b) != (nl > 0)) bad++;
                 for (int d = 0; d < 16; d++) if (!!(c.row[d] & b) != seq_step_has(&S, 0, st, d)) bad++;
+                for (int kit = 1; note < 0 && kit <= 64; kit = kit * 2 + 1) for (int r = 0; r < kit && r < 16; r += 3) {   /* a kit's note, found one by one */
+                    int nn = 60 + r; while (nn < 128 && !seq_step_has(&S, 0, st, nn)) nn += kit;
+                    if (seq_kit_note(&S, 0, st, r, kit) != (nn < 128 ? nn : 60 + r)) bad++;
+                }
                 int h = note < 0 ? has : seq_hit_get(&S, 0, st, note, &vv, &rr);
                 if (!!(c.hit & b) != h) bad++;
                 if (h && note >= 0 && (c.vel[i] != vv || c.ratn[i] != rr)) bad++;

@@ -8,7 +8,7 @@ import html
 
 # a page: (name on screen, [KNOB 1..4 labels], what it is, where it shows). Where: None everywhere, else its tracks: "HALO" all the
 # time, "HALO OMNI" "HALO SPLIT" while that keyboard is on, "HALO OFF" while neither is; "DUST SAMPLE" "DUST SLICE" "DUST KIT" in that MODE.
-# "+" at its end: a page of the same family as the one before it (PRESETS goes to it); the others begin one (SELECT), a tab at the foot of the screen
+# "+" at its end: a page of the same family as the one before it (PRESETS goes to every page, one by one); the others begin one (SELECT jumps to it), a tab at the foot of the screen
 # a button: its pages in order
 SYNTH = ("DUST", "HALO", "ACID")
 TRACKS = SYNTH + ("PULSE",)
@@ -38,14 +38,14 @@ BUTTONS = [
         ("TRIM", ["TRIM", "DETUNE", "START", ""], "DUST in SLICE and KIT modes: the sound's level and detune, the slice or cell on the first key", ("DUST SLICE", "DUST KIT"), "+"),
         ("TRIM", ["TRIM", "NOTE", "", ""], "ACID: the sound's level, which held note plays", ("ACID",)),
         ("SOUND", ["SOUND", "TUNE", "LOFI", "LEVEL"], "", ("PULSE",)),
-        ("MIX", ["PAN", "VELO", "CHOKE", "FM"], "", ("PULSE",), "+"),
         ("SOURCE", ["MODEL", "PITCH", "WAVE", "FM RAT"], "", ("PULSE",)),
-        ("HIT", ["PUNCH", "SWEEP", "SNAP", "CLICK"], "", ("PULSE",), "+")],
+        ("HIT", ["PUNCH", "SWEEP", "SNAP", "CLICK"], "", ("PULSE",), "+"),
+        ("MIX", ["PAN", "VELO", "CHOKE", "FM"], "", ("PULSE",))],
          engine=("different on each track: on DUST, SAMPLE and TONE, SLICE and PLAY, or KIT and PLAY; on HALO, PAD; on ACID, 303 and FILTER, then WAVE and SUB",),
-         drums=("SOUND · MIX → SOURCE · HIT", "the chosen sound: its settings and mix, then its source and attack"),
+         drums=("SOUND → SOURCE · HIT → MIX", "the chosen sound: its settings, its source and attack, then its mix"),
          hold=("ERASE", "+ a key: erases its notes; the knobs shift, lengthen or transpose the pattern; OCT− undoes, OCT+ redoes. On PULSE, + a black key: mute sounds")),
     dict(key="SEQ", pages=[
-        ("GRID", ["SOUND", "STEP", "FORCE", "PROB"], "PULSE: the drum grid", ("PULSE",)),
+        ("GRID", ["SOUND", "STEP", "FORCE", "PROB"], "PULSE, and DUST in KIT mode: the grid, a row a sound", ("PULSE", "DUST KIT")),
         ("NOTES", ["STEP", "NOTE", "LEN", "FORCE"], "DUST, HALO, ACID: the piano roll; hold OCT+ to nudge, move, copy or delete the note", SYNTH),
         ("DECAY", ["STEP", "DECAY", "RATCH", "PROB"], "DUST, HALO, ACID: the same piano roll; the step's own decay, its repeats (below x1: a slide), its chance", SYNTH),
         ("PATTERN", ["LEN", "DIV", "SWING", "GATE"], "length, speed, swing, length of the notes", None),
@@ -54,13 +54,13 @@ BUTTONS = [
     dict(key="FX", pages=[
         ("PUNCH", ["FILTER", "", "", ""], "the 27 punch-ins on the keys; KNOB 1: the track's filter; OCT− REV THROW, OCT+ ECHO THROW", None),
         ("SENDS", ["DIST", "CHORUS", "DELAY", "REVERB"], "the amount of distortion and the track's sends to the three shared effects", None),
+        ("DIST", ["TYPE", "DIST", "TONE", "MIX"], "the track's distortion: TAPE, TUBE, AMP or FUZZ, its amount, tone and balance", None, "+"),
         ("CHORUS", ["TYPE", "RATE", "DEPTH", "TONE"], "the chorus the tracks share: WARM, WIDE, STRING or DETUNE (DETUNE has no rate)", None, "+"),
         ("DELAY", ["TIME", "FDBK", "TONE", "MIX"], "the delay the tracks share; past the longest time: ping-pong", None, "+"),
         ("REVERB", ["SIZE", "DAMP", "", ""], "the reverb the tracks share", None, "+"),
-        ("DIST", ["TYPE", "DIST", "TONE", "MIX"], "the track's distortion: TAPE, TUBE, AMP or FUZZ, its amount, tone and balance", None),
+        ("TRANCE", ["MODE", "PAT", "RATE", "DEPTH"], "the trance gate: chops the track in rhythm", None),
         ("INSERT", ["TYPE", "DRIVE", "TONE", "LEVEL"], "the track's insert effect; KNOB 2 to 4 change with the effect", None),
-        ("MIX", ["MIX", "", "", ""], "the insert's balance", None, "+"),
-        ("TRANCE", ["MODE", "PAT", "RATE", "DEPTH"], "the trance gate: chops the track in rhythm", None)],
+        ("MIX", ["MIX", "", "", ""], "the insert's balance", None, "+")],
          hold=("PUNCH", "+ a key: a punch-in, from any page")),
     dict(key="ENV", pages=[
         ("ENV", ["ATK", "DEC", "SUS", "REL"], "DUST: the sound's envelope", ("DUST",)),
@@ -82,13 +82,13 @@ BUTTONS = [
     dict(key="SEL", pages=[
         ("SCALE", ["ROOT", "SCALE", "KEYS", "CHORD"], "key, scale, the keyboard in the scale, a chord per key", SYNTH),
         ("PITCH", ["PITCH", "STRUM", "SMOOTH", ""], "transpose, strummed chords, how chords lead into each other", SYNTH),
-        ("OMNI", ["GROUP", "BANK", "AUTO", "GLISS"], "HALO: chord progressions on the black keys, what they do once let go (AUTO: HOLD, or the next chord every 1/2, 1, 2, 4 bars), how they slide (turn on: SEL held + OCT+)", ("HALO OFF", "HALO OMNI")),
+        ("OMNI", ["GROUP", "BANK", "AUTO", "GLISS"], "HALO: chord progressions on the black keys, what they do once let go (AUTO: HOLD, or the next chord every 1/2, 1, 2, 4 bars), how they slide (turn on: KNOB 1, or SEL held + OCT+)", ("HALO",)),
         ("SUS", ["SUS", "STRING", "LEVEL", "ACID"], "OMNI on: how long the white keys' notes last, what they do on a new chord, the chord's volume, ACID following", ("HALO OMNI",), "+"),
         ("USER", ["ROOT", "TYPE", "LOOP", "COPY"], "OMNI on: make your USER bank, choose the length AUTO plays", ("HALO OMNI",), "+"),
         ("GLISS", ["MODE", "RATE", "NOTCH", "SPREAD"], "OMNI on: the settings of the slide chosen on the OMNI page: one chord into the next (LINK), each struck (STRIKE), or linked only if the last black key is still down (LEGATO), its rate on the tempo's grid, its notches, its voices one after the other", ("HALO OMNI",)),
         ("STRUM", ["MODE", "TIME", "CURVE", "STRINGS"], "OMNI on: the black keys' chord strummed: the order of the strings (UP, DOWN, ALT, OUT, IN, BASS, RAND), the time from the first to the last (in ms or on the tempo), faster and faster or slower and slower, how many strings (4 to 8)", ("HALO OMNI",)),
         ("RHYTHM", ["RHYTHM", "RATE", "VELO", "HUMAN"], "OMNI on: the held chord strummed again in a rhythm, that rhythm's rate, the force rising or falling from string to string, how uneven it is", ("HALO OMNI",), "+"),
-        ("SPLIT", ["SPLIT", "HOLD", "POINT", "FOLLOW"], "HALO: bass on the left, melody on the right (turn on: SEL held + OCT−)", ("HALO OFF", "HALO SPLIT")),
+        ("SPLIT", ["SPLIT", "HOLD", "POINT", "FOLLOW"], "HALO: bass on the left, melody on the right (turn on: KNOB 1, or SEL held + OCT−)", ("HALO",)),
         ("BASS", ["DROP", "EPIC", "LEVEL", "ACID"], "SPLIT on: the bass's octave, the added fifth and octave, its volume, ACID following", ("HALO SPLIT",), "+"),
         ("KIT", ["KIT", "LEVEL", "REVERB", "PAN"], "", ("PULSE",)),
         ("TUNE", ["TUNE", "DECAY", "", ""], "", ("PULSE",))],
@@ -123,9 +123,9 @@ BUTTONS = [
         ("CLIPS", ["", "", "", ""], "launch, copy and edit the clips (chapter Clips and the song); PRESETS: the other scenes", None),
         ("SONG", ["LINE", "PAT", "BARS", "LINES"], "the song, line by line: the line, its pattern, its length in bars, how many lines", None),
         ("PROJECT", ["SAVE", "NEW", "LOAD", ""], "save, create or reload the project", None),
-        ("TOOLS", ["CLEAR", "INIT", "", ""], "empty the clip, reset the sound", None, "+"),
         ("USER", ["SLOT", "LOAD", "ERASE", "SAVE"], "DUST, HALO, ACID: your 32 sounds: slot, load, erase, save", SYNTH),
-        ("SCENES", ["SCENE", "LOAD", "ERASE", "SAVE"], "a whole scene (the four tracks): choose it, reload it, erase it, save what plays into it", None, "+")],
+        ("SCENES", ["SCENE", "LOAD", "ERASE", "SAVE"], "a whole scene (the four tracks): choose it, reload it, erase it, save what plays into it", None, "+"),
+        ("TOOLS", ["CLEAR", "INIT", "", ""], "empty the clip, reset the sound", None)],
          hold=("PROJECT", "1 s: saves the project")),
 ]
 
@@ -134,10 +134,10 @@ ALSO = {("SOURCE", "FM RAT"): ("COLOUR", "SPREAD", "BODY"), ("HIT", "PUNCH"): ("
         ("MIX", "FM"): ("NOISE", "RING", "WASH", "ROOM"), ("OMNI", "GROUP"): ("OMNI",)}
 
 OTHERS = [("ALGORITHM", "turned: chooses the track"),
-          ("PRESETS", "turned: next or previous page of the family open; on the TRACKS screen: the sound, in the SOUNDS list; on NOTES: the zoom; on MIX: the row; on the CLIPS screen: the scenes"),
-          ("SELECT", "turned: next or previous family of pages; on the TRACKS screen: the tempo"),
+          ("PRESETS", "turned: the button's next or previous page; on the TRACKS screen: the sound, in the SOUNDS list; on NOTES: the zoom; on MIX: the row; on the CLIPS screen: the scenes"),
+          ("SELECT", "turned: jumps to the next or previous name at the foot of the screen; on the TRACKS screen: the tempo"),
           ("KNOB 1–4", "the four values shown"),
-          ("PLAY", "play and stop"), ("REC", "record; held 2 s: erases the track's clip; held + KNOB 1 and 2: what a take writes (WRITE), over the clip or in its place (PASS)", "+"),
+          ("PLAY", "play and stop"), ("REC", "record; held 2 s: erases the track's clip; held + KNOB 1 and 2: what a take writes (WRITE), over the clip or in its place (PASS)"),
           ("OCT− OCT+", "the keyboard's octave; on PULSE, held: soft or hard hits")]
 
 T = dict(tap="TAPPED", hold="HELD", drums="ON PULSE", go="GET THERE", tapped="tapped", until="to", other="ENCODERS AND OTHER BUTTONS", at=": ")

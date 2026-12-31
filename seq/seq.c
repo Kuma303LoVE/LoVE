@@ -348,6 +348,15 @@ SEQ_COLD int seq_hit_find(const seq_t *s, int trk, int step, int note)
     for (int i = 0; i < p->n; i++) if (step_of(p, p->ev[i].tick) == step && p->ev[i].note == note) return i;
     return -1;
 }
+SEQ_COLD int seq_kit_note(const seq_t *s, int trk, int step, int row, int kit)
+{
+    const seq_pat *p = &s->t[trk].pat[s->t[trk].cur]; int n = 128;
+    for (int i = 0; i < p->n; i++) {
+        int m = p->ev[i].note;
+        if (m < n && m >= 60 && (m - 60) % kit == row && step_of(p, p->ev[i].tick) == step) n = m;
+    }
+    return n < 128 ? n : 60 + row;
+}
 SEQ_COLD int seq_hit_get(const seq_t *s, int trk, int step, int note, int *vel, int *rat)
 {
     int i = seq_hit_find(s, trk, step, note);
@@ -500,7 +509,7 @@ void seq_step_reset(seq_t *s, int trk, int step)
     if (seq_step_has(s, trk, step, -1)) step_set(s, trk, step, SEQ_ALWAYS, 1); else edit(s, trk, s->t[trk].cur);   /* (undoable: its locks alone too) */
     locks_drop(cur(s, trk), step);
 }
-SEQ_COLD void seq_cells_get(const seq_t *s, int trk, int first, int note, seq_cells *c)
+SEQ_COLD void seq_cells_get(const seq_t *s, int trk, int first, int note, int kit, seq_cells *c)
 {
     const seq_pat *p = &s->t[trk].pat[s->t[trk].cur];
     memset(c, 0, sizeof *c);
@@ -512,8 +521,9 @@ SEQ_COLD void seq_cells_get(const seq_t *s, int trk, int first, int note, seq_ce
         uint32_t b = 1u << st;
         c->any |= (uint16_t)b;
         if (!(seen & b)) { seen |= b; if (e->cond != SEQ_ALWAYS) c->cond |= (uint16_t)b; if (SEQ_RAT(e->ratchet) > 1) c->rat |= (uint16_t)b; }
-        if (e->note < 16) c->row[e->note] |= (uint16_t)b;
-        if ((note < 0 || e->note == note) && !(c->hit & b)) { c->hit |= (uint16_t)b; c->vel[st] = e->vel; c->ratn[st] = (uint8_t)SEQ_RAT(e->ratchet); }
+        int n = !kit ? e->note : e->note < 60 ? 255 : (e->note - 60) % kit;
+        if (n < 16) c->row[n] |= (uint16_t)b;
+        if ((note < 0 || n == note) && !(c->hit & b)) { c->hit |= (uint16_t)b; c->vel[st] = e->vel; c->ratn[st] = (uint8_t)SEQ_RAT(e->ratchet); }
     }
     for (int i = 0; i < p->nlock; i++) { int st = (int)p->lk[i].step - first; if (st >= 0 && st < 16) c->lock |= (uint16_t)(1u << st); }
 }

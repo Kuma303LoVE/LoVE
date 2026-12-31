@@ -174,6 +174,7 @@ int seq_move_put(seq_t *s, int trk, int step, int param, int was, int value, int
 void seq_step_cond(seq_t *s, int trk, int step, int cond);
 void seq_step_ratchet(seq_t *s, int trk, int step, int n);
 int seq_hit_find(const seq_t *s, int trk, int step, int note);         /* a sound of a step: its event, -1 */
+int seq_kit_note(const seq_t *s, int trk, int step, int row, int kit);   /* the lowest note of the step that a kit of `kit` sounds, from note 60, plays as its sound `row`; 60 + row if none. One pass */
 int seq_hit_get(const seq_t *s, int trk, int step, int note, int *vel, int *rat);   /* 0: not there */
 void seq_hit_set(seq_t *s, int trk, int step, int note, int vel, int rat);         /* -1: unchanged (undoable) */
 int seq_step_flags(const seq_t *s, int trk, int step);                 /* SEQ_SLIDE | SEQ_ACCENT of the step */
@@ -194,7 +195,7 @@ int seq_step_info(const seq_t *s, int trk, int step, int *cond, int *ratchet);  
  * 0-15), `note`'s hits (note < 0: any) and their velocity and ratchet. (Was a pass a step and a sound: 256 passes
  * of a full pattern for the drums' grid, some milliseconds on the FM-1: the sound's crackle) */
 typedef struct { uint16_t any, cond, rat, lock, hit, row[16]; uint8_t vel[16], ratn[16]; } seq_cells;
-void seq_cells_get(const seq_t *s, int trk, int first, int note, seq_cells *c);
+void seq_cells_get(const seq_t *s, int trk, int first, int note, int kit, seq_cells *c);   /* kit > 0: the rows are its sounds, note 60 the first, round (note: the row) */
 int seq_step_get(const seq_t *s, int trk, int step, int *note, int *vel, int *nudge);   /* 0: an empty step */
 void seq_step_note(seq_t *s, int trk, int step, int delta);   /* every note of the step, semitones */
 void seq_step_vel(seq_t *s, int trk, int step, int vel);

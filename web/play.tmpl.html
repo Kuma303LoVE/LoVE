@@ -64,7 +64,7 @@ text{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-weight:700;te
 <main class="scene"><svg id="dev" viewBox="-14 -14 1868 1126" role="group" aria-label="The FM-1's panel"></svg>
 <div class="big"><canvas id="lcd" width="240" height="240" role="img" aria-label="The FM-1's screen"></canvas><div id="go"><button id="try">Try it in __MOVES__ moves</button><button id="free">Just play</button></div></div></main>
 <section class="how">
-<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound on HOME. A button opens its pages: SELECT turns from family to family, PRESETS from page to page. What each knob does on the page open is written over it; point at a control and the bar at the top tells more.</p></div>
+<div><h2>First minute</h2><p>PLAY starts a small groove. ALGORITHM changes track, PRESETS its sound on HOME. A button opens its pages: PRESETS turns to the next page, SELECT jumps from name to name at the foot of the screen. What each knob does on the page open is written over it; point at a control and the bar at the top tells more.</p></div>
 <div><h2>Knobs and buttons</h2><p>Drag a knob up or down, or use the wheel over it. To keep a button held, <kbd>Shift</kbd> + click it (or right-click); click again to let go.</p></div>
 <div><h2>Computer keyboard</h2><p id="keys"></p></div>
 </section>
@@ -153,6 +153,7 @@ function turn(e, d) { const k = knobs[e]; k.g.classList.add('on'); clearTimeout(
   if (e === 7) { pot = Math.max(0, Math.min(1023, pot + d * 26)); bar(7, pot / 10.23); send({ k: 'pot', v: Math.round(pot) }); try { localStorage.setItem('love.pot', pot); } catch {} return; }
   k.ang += d * 16; if (k.bar < 0) bar(e, -1); send({ k: 'turn', e, d }); }
 // ---- fingers and mouse
+const pages = e => e === 0 || e === 1 || e === 6;   // SELECT, ALGORITHM, PRESETS: a page at a time, none gone past: one notch of the wheel = one step, a longer way under the finger
 const fingers = new Map(), at = (x, y) => document.elementFromPoint(x, y)?.closest?.('[data-id],[data-e]');
 dev.addEventListener('contextmenu', v => v.preventDefault());
 dev.addEventListener('pointerdown', v => { const g = v.target.closest('[data-id],[data-e]'); if (!g) return; v.preventDefault(); start(false); g.dataset.e && g.focus({ preventScroll: true });
@@ -160,10 +161,12 @@ dev.addEventListener('pointerdown', v => { const g = v.target.closest('[data-id]
   const id = +g.dataset.id; if (id < 14 && (v.shiftKey || v.button === 2 || holds[id].has('kept'))) return keep(id);
   if (v.button) return; dev.setPointerCapture(v.pointerId); fingers.set(v.pointerId, { id }); set(id, v.pointerId, true); });
 dev.addEventListener('pointermove', v => { const f = fingers.get(v.pointerId); if (!f) return;
-  if ('e' in f) { f.r += (f.y - v.clientY) + (v.clientX - f.x); f.y = v.clientY; f.x = v.clientX; const n = Math.trunc(f.r / 6); if (n) { f.r -= n * 6; turn(f.e, n); } return; }
+  if ('e' in f) { f.r += (f.y - v.clientY) + (v.clientX - f.x); f.y = v.clientY; f.x = v.clientX; const w = pages(f.e) ? 24 : 6, n = Math.trunc(f.r / w); if (n) { f.r -= n * w; turn(f.e, n); } return; }
   if (f.id < 14) return; const g = at(v.clientX, v.clientY), id = g?.dataset.id; if (id === undefined || +id < 14 || +id === f.id) return; set(f.id, v.pointerId, false); f.id = +id; set(f.id, v.pointerId, true); });   // (a finger slid along the keys)
 for (const n of ['pointerup', 'pointercancel']) dev.addEventListener(n, v => { const f = fingers.get(v.pointerId); fingers.delete(v.pointerId); if (f && 'id' in f) set(f.id, v.pointerId, false); });
-let wh = 0, whE = -1; dev.addEventListener('wheel', v => { const g = v.target.closest('[data-e]'); if (!g) return; v.preventDefault(); if (whE !== +g.dataset.e) { whE = +g.dataset.e; wh = 0; } wh -= v.deltaMode ? v.deltaY * 34 : v.deltaY; const n = Math.trunc(wh / 34); if (n) { wh -= n * 34; turn(whE, Math.max(-4, Math.min(4, n))); } }, { passive: false });
+let wh = 0, whE = -1; dev.addEventListener('wheel', v => { const g = v.target.closest('[data-e]'); if (!g) return; v.preventDefault(); if (whE !== +g.dataset.e) { whE = +g.dataset.e; wh = 0; } wh -= v.deltaMode ? v.deltaY * 34 : v.deltaY;
+  if (pages(whE)) { if (Math.abs(wh) >= 80) { turn(whE, Math.sign(wh)); wh = 0; } return; }
+  const n = Math.trunc(wh / 34); if (n) { wh -= n * 34; turn(whE, Math.max(-4, Math.min(4, n))); } }, { passive: false });
 // ---- the computer's keyboard, by the keys' places (the letters differ by country)
 const KEYS = {}; 'KeyA KeyW KeyS KeyE KeyD KeyR KeyF KeyG KeyY KeyH KeyU KeyJ KeyK KeyO KeyL KeyP Semicolon BracketLeft Quote'.split(' ').forEach((c, i) => KEYS[c] = 14 + i);
 'KeyZ KeyX Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Space Enter'.split(' ').forEach((c, i) => KEYS[c] = i);
@@ -186,8 +189,8 @@ let one = 'keys'; const said = {};
 const name = (t, s, max) => { t.textContent = s; t.style.fontSize = Math.min(max, 440 / Math.max(1, s.length)) + 'px'; };
 function tell() {
   const [pg, t, m, b, , , , , before, after, row, sec, turns, prev, next] = info, near = (a, z, one) => a && z ? `${a} or ${z}.` : a ? `Back to ${a}.` : z ? `On to ${z}.` : one,
-    ctl = (id, k) => { let v = tip('c', k); if (k === 'PRESETS' && turns && !/^(ROW|SCENES|GRID ZOOM) /.test(v)) v = prev || next ? 'PAGE | ' + near(prev, next) : ' | This family has one page.'; if (v === '-') v = ' | '; let [n, x] = v.split(' | '); n = n.trim();
-    if (n === 'FAMILY') x = near(before, after, 'This button has one family of pages.'); said[id] = [n, x, k]; };
+    ctl = (id, k) => { let v = tip('c', k); if (k === 'PRESETS' && turns && !/^(ROW|SCENES|GRID ZOOM) /.test(v)) v = prev || next ? 'PAGE | ' + near(prev, next) : ' | This button has one page.'; if (v === '-') v = ' | '; let [n, x] = v.split(' | '); n = n.trim();
+    if (n === 'FAMILY') x = near(before, after, 'This button has one name at the foot.'); said[id] = [n, x, k]; };
   $('where').textContent = t + ' · ' + (pg[0] === '+' ? pg.slice(1) + ' held' : pg === 'MENU' ? 'MENU · ' + sec : pg === 'SHEET' ? 'SEQ · OCT+ sheet' : (b !== '' && !/^(STEP|CLIP HELD|REC READY|TAKE)$/.test(pg) ? NAMES[b] + ' · ' : '') + pg.replace(/^(ENV|LFO|FX|ARP|SEL) /, ''));
   ctl(6, 'PRESETS'); ctl(1, 'ALGORITHM'); ctl(0, 'SELECT'); ctl(7, 'MASTER'); ctl('oct', 'OCT'); ctl('keys', 'KEYS');
   for (const e of [6, 1, 0, 7]) name(knobs[e].fn, said[e][0], 33);

@@ -68,6 +68,7 @@ run dustslot dustslot -                  # a slot of yours in each MODE; its nam
 run dustslot-reboot reboot $O/dustslot/flash.bin
 same dustslot dustslot-reboot
 run kitsheet kitsheet -                  # a KIT of yours and its cells' sheet
+run dustgrid dustgrid -                  # SEQ on DUST's KIT: the grid, a sound a row by its name
 run sample sample -
 run sample-reboot reboot $O/sample/flash.bin
 run starter starter -                    # the sounds DUST comes with: there at the first start, heard, erased for good
