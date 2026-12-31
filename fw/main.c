@@ -161,7 +161,7 @@ static const uint8_t PAD_MODEL[16] = { 0, 0, 1, 2, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3,
     P(TRACKS, "TRACKS") P(SND, "SOUNDS")                        /* HOME; PRESETS */ \
     P(OSC, "") P(FILTER, "") P(AFLT, "FILTER") P(VOICE, "VOICE") P(VOICE2, "TRIM")   /* EDIT: the synths (AFLT: ACID) */ \
     P(DSOUND, "SOUND") P(DSHAPE, "SOURCE") P(DMOTION, "HIT") P(DMIX, "MIX")             /* EDIT: PULSE, the sound chosen */ \
-    P(NOTES, "NOTES") P(NOTES2, "DECAY") P(PAT, "PATTERN") P(GRID, "GRID") P(GROOVE, "SWING")              /* SEQ (GRID, SWING: PULSE) */ \
+    P(NOTES, "NOTES") P(NOTES2, "DECAY") P(PAT, "PATTERN") P(GRID, "GRID") P(GROOVE, "SWING")              /* SEQ (GRID: PULSE, DUST's KIT; SWING: PULSE) */ \
     P(HADSR, "ADSR") P(ENV, "ENV") P(ENVDEST, "DEST") P(DAMP, "AMP")                /* ENV (ADSR: HALO; AMP: PULSE) */ \
     P(LFO, "LFO") P(LFO2, "SYNC") P(LFODEST, "DEST") P(DFILT, "FILTER")            /* LFO (FILTER: PULSE) */ \
     P(SEL, "SCALE") P(SEL2, "PITCH") P(KIT, "KIT")                                        /* SEL (KIT: PULSE), then HALO's two split keyboards */ \
@@ -180,7 +180,7 @@ static const char *const PG_NAME[PG_NPG] = { PAGES(P_NAME) };
  * ends). A family is called as its first page. One button = one domain, no page reached two ways. A track shows those it has: pg_on */
 static const uint8_t GRP_EDIT[4] = { PG_OSC, PG_FILTER,  PG_VOICE, PG_VOICE2 }, GRP_AEDIT[5] = { PG_OSC, PG_AFLT,  PG_FILTER, PG_VOICE,  PG_VOICE2 },
                      GRP_DEDIT[4] = { PG_DSOUND,  PG_DSHAPE, PG_DMOTION,  PG_DMIX },
-                     GRP_SEQ[3] = { PG_NOTES,  PG_NOTES2,  PG_PAT }, GRP_DGRID[3] = { PG_GRID,  PG_PAT,  PG_GROOVE },
+                     GRP_SEQ[4] = { PG_GRID,  PG_NOTES,  PG_NOTES2,  PG_PAT }, GRP_DGRID[3] = { PG_GRID,  PG_PAT,  PG_GROOVE },
                      GRP_ENV[3] = { PG_HADSR,  PG_ENV,  PG_ENVDEST }, GRP_DENV[1] = { PG_DAMP },
                      GRP_LFO[3] = { PG_LFO,  PG_LFO2,  PG_LFODEST }, GRP_DLFO[1] = { PG_DFILT },
                      GRP_SEL[10] = { PG_SEL,  PG_SEL2,  PG_OMNI, PG_OMNI2, PG_OMNI3,  PG_GLISS,  PG_STRUM, PG_STRUM2,  PG_SPLIT, PG_SPLIT2 }, GRP_DSEL[2] = { PG_KIT,  PG_ENV },
@@ -191,7 +191,7 @@ static const uint8_t GRP_EDIT[4] = { PG_OSC, PG_FILTER,  PG_VOICE, PG_VOICE2 }, 
 /* the one table: a button, the tracks (1 DUST HALO, 2 PULSE, 4 ACID), its pages, those that begin a family (bit 0: the first page) */
 #define G_(b, m, l, f) { b, m, sizeof l, f, l }
 static const struct { uint8_t btn, trks, n; uint16_t fam; const uint8_t *l; } GRPS[] = {
-    G_(BTN_EDIT, 1, GRP_EDIT, 0x5), G_(BTN_EDIT, 4, GRP_AEDIT, 0x15), G_(BTN_EDIT, 2, GRP_DEDIT, 0xB), G_(BTN_SEQ, 5, GRP_SEQ, 0x7), G_(BTN_SEQ, 2, GRP_DGRID, 0x7),
+    G_(BTN_EDIT, 1, GRP_EDIT, 0x5), G_(BTN_EDIT, 4, GRP_AEDIT, 0x15), G_(BTN_EDIT, 2, GRP_DEDIT, 0xB), G_(BTN_SEQ, 5, GRP_SEQ, 0xF), G_(BTN_SEQ, 2, GRP_DGRID, 0x7),
     G_(BTN_ENV, 5, GRP_ENV, 0x7), G_(BTN_ENV, 2, GRP_DENV, 1), G_(BTN_LFO, 5, GRP_LFO, 0x7), G_(BTN_LFO, 2, GRP_DLFO, 1), G_(BTN_SEL, 5, GRP_SEL, 0x167),
     G_(BTN_SEL, 2, GRP_DSEL, 0x3), G_(BTN_ARP, 5, GRP_ARP, 0x355), G_(BTN_ARP, 2, GRP_DARP, 1), G_(BTN_FX, 7, GRP_FX, 0xC3), G_(BTN_GLO, 7, GRP_GLO, 0x8F),
     G_(BTN_SAVE, 7, GRP_SAVE, 0x2F) };
@@ -720,14 +720,18 @@ static void out_note(gb_owner o, int t, int n, int vel, int on)
     midi_out((uint8_t)((on ? 0x90 : 0x80) | midi_ch_of_track(t)), (uint8_t)n, (uint8_t)(on ? vel : 64), 3);
 }
 /* DUST on KIT: the sound note n plays (its cell, 0..15; -1 none): slice (n - 60 + START) mod their count */
+static int kit_count(const gb_patch *q)               /* (how many sounds, or slices, before they come round) */
+{
+    int src = gb_ev(q, 0), div = gb_ev(q, 1);
+    if (slice_zone(src) < 0 || !slc_tabs[src].len) src = 0;
+    const slc_tab *k = &slc_tabs[src];
+    return k->brk ? k->brk : div < 4 ? 4 << div : k->non ? k->non : 1;
+}
 static int kit_cell(int t, int n)
 {
     const gb_patch *q = &S.trk[t].patch;
     if (t || q->engine != ENG_SLICE || n < 60) return -1;
-    int src = gb_ev(q, 0), div = gb_ev(q, 1);
-    if (slice_zone(src) < 0 || !slc_tabs[src].len) src = 0;
-    const slc_tab *k = &slc_tabs[src];
-    int c = k->brk ? k->brk : div < 4 ? 4 << div : k->non ? k->non : 1, j = (n - 60 + gb_ev(q, 2)) % c;
+    int j = (n - 60 + gb_ev(q, 2)) % kit_count(q);
     return j < 16 ? j : -1;
 }
 /* a sound drawn: 112 peaks 0..180 of n samples from zone zi's start, on through the zones after it (a break: one a slice; at most 128 K decoded), kept
@@ -767,6 +771,8 @@ __attribute__((noinline)) COLD static void kit_sheet_sent(int src)   /* a slot j
     wv_key = 0xFFFFFFFFu;
     if (dust_kit(&S.trk[0].patch) && gb_ev(&S.trk[0].patch, 0) == src) kit_sheet_load(src);
 }
+static int kit_on(int t) { return !t && dust_kit(&S.trk[0].patch); }   /* DUST on KIT */
+static int has_grid(int t) { return is_drum(t) || kit_on(t); }         /* the tracks with a GRID: a sound a row */
 static int dust_slice(const gb_patch *q) { return q->engine == ENG_SLICE && !dust_kit(q); }
 /* what ACID plays goes through OMNI's chord here, the clip, the keys, MIDI, RIFF alike (SUS's ACID: om_sh), and out by MIDI so */
 static void ac_end(gb_owner o, int m)                       /* (another of the same player's that sounds the same: it goes on) */
@@ -1215,6 +1221,8 @@ COLD static const char *pad_name(int i)
 COLD static void note_name(char *p, int t, int n)
 {
     if (is_drum(t)) { put_s(p, pad_name(n))[0] = 0; return; }
+    int c = kit_on(t) ? kit_cell(t, n) : -1; const uint8_t *s = c < 0 ? 0 : kit_sheet(gb_ev(&S.trk[t].patch, 0));
+    if (s && s[10 * c] > ' ') { int i = 0; for (s += 10 * c; i < 6 && s[i] >= ' ' && s[i] < 127; i++) *p++ = (char)s[i]; *p = 0; return; }   /* (KIT: the sound's name, given in the editor) */
     if (is_slice(t) && n >= 60) { p = put_s(p, "PAD "); p = put_u(p, (uint32_t)(n - 59)); *p = 0; return; }   /* (a slice, its pad) */
     p = put_s(p, harm_note_name[n % 12]);
     if (n < 12) *p++ = '-'; else p = put_u(p, (uint32_t)(n / 12 - 1));
@@ -1316,6 +1324,7 @@ COLD static int pg_on(int pg, int t)
     if (pg == PG_SPLIT2) return t == 1 && m == OM_SPLIT;
     if ((pg > PG_OMNI && pg <= PG_STRUM2) || (pg >= PG_HARP && pg <= PG_HARP4)) return t == 1 && m == OM_OMNI;
     if (pg >= PG_RIFF && pg <= PG_ARP2) return t == 2 ? pg <= PG_RIFF4 : pg > PG_RIFF4;   /* (ACID's arpeggiator is RIFF) */
+    if (pg == PG_GRID) return has_grid(t);
     if (pg == PG_USER) return !is_drum(t);                     /* (PULSE's: its KITs) */
     if (pg == PG_HADSR) return en == ENG_FM6;
     if (pg == PG_FILTER) return en != ENG_FM6;                 /* (its values on HALO's first page; ACID's ENV DEST on ENV) */
@@ -1533,9 +1542,11 @@ COLD static void knob_i(ui_view *v, int i, const char *label, int val, int bar) 
 COLD static void knob_p(ui_view *v, int i, const char *label, int val) { knob_n(v, i, label, val, val); }                                     /* (0..100) */
 COLD static void knob_on(ui_view *v, int i, const char *label, int on) { knob(v, i, label, on ? "ON" : "OFF", on ? 100 : 0, 0); }
 COLD static void knobs_dim(ui_view *v, int from) { for (int i = from; i < 4; i++) v->knob[i].col = gfx_mix(0, v->col[v->trk], 14u); }           /* (what they set is off: kept, dim) */
-COLD static void knob_note(ui_view *v, int i, int n)     /* a note, or a PULSE sound */
+COLD static void knob_note(ui_view *v, int i, int n)     /* a note, or a sound (PULSE; the GRID of DUST's KIT) */
 {
-    char b[12]; note_name(b, trk, n); if (is_drum(trk)) knob(v, i, "SOUND", b, (n & 15) * 100 / 15, 0); else knob(v, i, "NOTE", b, n * 100 / 127, 0);
+    char b[12]; note_name(b, trk, n); if (is_drum(trk)) knob(v, i, "SOUND", b, (n & 15) * 100 / 15, 0);
+    else if (sticky == PG_GRID && kit_on(trk) && n >= 60) { int c = kit_count(&S.trk[trk].patch); knob(v, i, "SOUND", b, (n - 60) % c * 100 / (c > 1 ? c - 1 : 1), 0); }
+    else knob(v, i, "NOTE", b, n * 100 / 127, 0);
 }
 COLD static void knob_dj(ui_view *v, int i, float x) { char b[12]; bip_text(b, x); knob(v, i, "FILTER", b, (int)(50.0f + 50.0f * x), 0); }   /* (a one-knob filter) */
 COLD static void knob_pan(ui_view *v, int i) { char b[8]; int x = pc(S.trk[trk].pan.tgt); pan_text(b, x - 50); knob(v, i, "PAN", b, x, 0); }
@@ -1730,28 +1741,53 @@ COLD static void ne_sheet_do(void)                              /* OCT+ tapped i
     } else if (ne_row == 3) { seq_ev_del(&Q, trk, sel); dec_go(ne_step, -1); if (ne_sub > 0) ne_sub--; ne_sheet = 0; say("NOTE DELETED"); }
 }
 COLD static int notes_on(void) { return IS_NOTES(sticky) && !is_drum(trk) && hold_step < 0 && !Q.recording && !recording_armed && !ft_on && !countin; }
-/* GRID: SEQ tapped on the drums: the white keys are the 16 steps of the page for the sound
+/* GRID: SEQ tapped on the drums, on DUST's KIT: the white keys are the 16 steps of the page for the sound
  * picked (a black key, KNOB 1): set, or cleared, silently; KNOB 2 the step, 3 its hit (right set, left cleared), 4 its
  * level; OCT- / OCT+ tapped the page; OCT+ held the hit's sheet (RATCHET, NUDGE, MOVE, COPY, DELETE). Recording
  * or armed, the keys play (and record) as on the other pages */
 static int dg_cur, dg_sheet, dg_row = 0;
 static const char *const DG_ROW[5] = { "RATCH", "NUDGE", "MOVE", "COPY", "DELETE" };
-COLD static int grid_on(void) { return sticky == PG_GRID && is_drum(trk) && !lay() && hold_step < 0 && !Q.recording && !recording_armed && !ft_on && !countin; }
+COLD static int grid_on(void) { return sticky == PG_GRID && has_grid(trk) && !lay() && hold_step < 0 && !Q.recording && !recording_armed && !ft_on && !countin; }
+/* the grid's sounds, a row each: PULSE's 16; DUST's KIT, those of its white keys (note 60 the first), as many as the kit has. A KIT's notes
+ * played an octave up come round to the same sounds: gd_note is the one the step has, the row's own when it has none */
+COLD static int gd_kit(void) { return kit_on(trk) ? kit_count(&S.trk[trk].patch) : 0; }                    /* (0: PULSE) */
+COLD static int gd_rows(void) { int c = gd_kit(); return c && c < 16 ? c : 16; }
+COLD static int gd_row(void) { int c = gd_kit(), n = last_note; return !c ? n & 15 : n < 60 ? 0 : (n - 60) % c & 15; }
+COLD static int gd_note(int st)
+{
+    int c = gd_kit(), r = gd_row();
+    if (c) for (int n = 60 + r; n < 128; n += c) if (seq_step_has(&Q, trk, st, n)) return n;
+    return c ? 60 + r : r;
+}
+COLD static int gd_has(int st) { return seq_step_has(&Q, trk, st, gd_note(st)); }
+/* a black key picks a sound: PULSE's by its map; a KIT's in their order, the first ones' keys again: the 12th and on */
+COLD static int gd_black(int k)
+{
+    int c = gd_kit(), i = black_of(k), r = gd_row();
+    if (!c) return drum_black(k, r);
+    return i < 0 || i >= gd_rows() ? -1 : 60 + (r == i && i + 11 < gd_rows() ? i + 11 : i);
+}
+COLD static int gd_black_key(void) { return gd_kit() ? DB_KEY[gd_row() % 11] : drum_black_key(gd_row()); }   /* lit */
 COLD static int dg_steps(void) { return Q.t[trk].pat[Q.t[trk].cur].steps; }
 COLD static void dg_fix(void) { int n = dg_steps(); if (dg_cur >= n) dg_cur = n - 1; if (dg_cur < 0) dg_cur = 0; page = dg_cur / 16; }
 static const uint8_t DG_LV[7] = { 40, 55, 70, 85, 100, 114, 127 };   /* (7 notches) GHOST .. HARD; NORM the 5th */
 #define DG_NORM 4
 COLD static int vel7(int v) { int i = 0; while (i < 6 && v * 2 > DG_LV[i] + DG_LV[i + 1]) i++; return i; }   /* a velocity's notch */
 COLD static int dg_lvl(int v) { return v < 50 ? 0 : v < 85 ? 1 : v < 115 ? 2 : 3; }
+COLD static void one_undo(void);
+/* a KIT's step whose sound went to another (to -1: erased): its DECAY with it, as on NOTES */
+COLD static void gd_dec(int from, int to) { if (gd_kit()) dec_go(from, to); }
+COLD static void gd_toggle(int st, int vel) { Q.batch = 0; one_undo(); seq_step_toggle(&Q, trk, st, gd_note(st), vel); gd_dec(st, -1); Q.batch = 0; }
 COLD static void dg_sheet_do(void)                              /* OCT+ tapped in the sheet: COPY, DELETE */
 {
-    int n = last_note & 15, i = seq_hit_find(&Q, trk, dg_cur, n);
+    int i = seq_hit_find(&Q, trk, dg_cur, gd_note(dg_cur)), was = dg_cur;
     if (i < 0) { say_bad("NO HIT HERE"); return; }
     Q.batch = 0;
     if (dg_row == 3) {
-        if (dg_cur + 1 >= dg_steps() || seq_step_has(&Q, trk, dg_cur + 1, n) || seq_ev_move(&Q, trk, i, 0, 1) < 0) { say_bad("NO ROOM AFTER IT"); return; }
-        dg_cur++; dg_fix(); dg_row = 2; say("COPIED · KNOB 2 MOVES IT");
-    } else if (dg_row == 4) { seq_step_toggle(&Q, trk, dg_cur, n, 100); dg_sheet = 0; say("HIT DELETED"); }
+        one_undo();
+        if (dg_cur + 1 >= dg_steps() || gd_has(dg_cur + 1) || seq_ev_move(&Q, trk, i, 0, 1) < 0) { say_bad("NO ROOM AFTER IT"); Q.batch = 0; return; }
+        gd_dec(was, was + 1); Q.batch = 0; dg_cur++; dg_fix(); dg_row = 2; say("COPIED · KNOB 2 MOVES IT");
+    } else if (dg_row == 4) { gd_toggle(dg_cur, 100); dg_sheet = 0; say("HIT DELETED"); }
 }
 COLD static int force_of(int vel, int acc) { return acc ? 7 : vel7(vel); }
 /* how much of a note is filled on the piano roll, in NR_PROB's sevenths: a chance, 1 OF n; 7: a fill's (hollow); 0 always (whole) */
@@ -2025,7 +2061,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
         v->kind[t] = TRK_NAME[t];                         /* (each track its name; its engine on EDIT) */
         v->mute[t] = q->mute; v->solo[t] = solo[t]; v->rec[t] = (uint8_t)(Q.recording && Q.rec_trk == t);
         v->level[t] = (uint8_t)level_of(t);
-        seq_cells sc; seq_cells_get(&Q, t, first, -1, &sc);   /* (one pass over the events, not two a step) */
+        seq_cells sc; seq_cells_get(&Q, t, first, -1, 0, &sc);   /* (one pass over the events, not two a step) */
         for (int i = 0; i < 16; i++) {
             int st = first + i; uint8_t f = 0; uint32_t b = 1u << i;
             if (st >= steps) f = UC_OUT;
@@ -2149,22 +2185,23 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
             else if (drum) knob(v, 1, "FORCE", FORCE[vel7(vel)], vel * 100 / 127, 0); else knob_n(v, 1, "FORCE", vel, vel * 100 / 127);
             if (!has) knob(v, 2, "RATCH", "--", -1, 0); else if (fl & SEQ_SLIDE) knob(v, 2, "RATCH", "SLIDE", 0, 1); else knob_rat(v, 2, r);
             knob_nudge(v, 3, nud);
-        } else if (layer == BTN_SEQ && !(L & (1u << BTN_SEQ)) && is_drum(trk)) {   /* DRUMS: the kit's grid */
-            v->page = UI_DRUMS; v->drum_sel = (uint8_t)(last_note & 15); v->cell = v->pad_names[last_note & 15];
+        } else if (layer == BTN_SEQ && !(L & (1u << BTN_SEQ)) && has_grid(trk)) {   /* DRUMS: the kit's grid */
+            static char nm[12];
+            v->page = UI_DRUMS; v->drum_sel = (uint8_t)gd_row(); v->drum_n = (uint8_t)gd_rows(); note_name(nm, trk, gd_kit() ? 60 + gd_row() : gd_row()); v->cell = nm;
             put_s(v->title, TRK_NAME[trk])[0] = 0;
             int steps = k->pat[k->cur].steps, at = Q.playing ? (int)seq_step_of(&Q, trk) - page * 16 : -1;
             v->drum_at = (int8_t)(at >= 0 && at < 16 ? at : -1);
             /* the 16 sounds' rows and the sound picked's hits in one pass over the events (256 passes before:
              * some milliseconds with a full pattern, the sound's crackle) */
-            int n = last_note & 15, vv = 0, has;
-            seq_cells sc; seq_cells_get(&Q, trk, page * 16, n, &sc);
+            int vv = 0, has;
+            seq_cells sc; seq_cells_get(&Q, trk, page * 16, gd_row(), gd_kit(), &sc);
             for (int r = 0; r < 16; r++) v->drum_row[r] = sc.row[r];
             /* the step picked framed, the sound picked's levels as shades and its ratchets as notches */
             if (grid_on()) dg_fix();
             v->drum_cur = (int8_t)(grid_on() && dg_cur / 16 == page ? dg_cur % 16 : -1);
             v->drum_lvl = 0; v->drum_rat = 0;
             for (int i = 0; i < 16; i++) if (sc.hit & (1u << i)) { v->drum_lvl |= (uint32_t)dg_lvl(sc.vel[i]) << (2 * i); v->drum_rat |= (uint32_t)(sc.ratn[i] - 1) << (2 * i); }
-            has = seq_hit_get(&Q, trk, dg_cur, n, &vv, 0);
+            int n = gd_note(dg_cur); has = seq_hit_get(&Q, trk, dg_cur, n, &vv, 0);
             if (!grid_on()) steps_knobs(v);
             else if (dg_sheet) sheet_view(v, DG_ROW, 5, dg_row, dg_cur, steps, has);
             else {
@@ -2290,6 +2327,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
             while (hi - lo < 11) { if (lo > 0) lo--; if (hi - lo < 11 && hi < 127) hi++; }   /* (12 rows at least: 10 px each) */
             v->nr_lo = (uint8_t)lo; v->nr_hi = (uint8_t)hi; v->nr_cur = (uint8_t)(ne_step - first); v->nr_cols = (uint8_t)nv; v->nr_bar = (uint8_t)seq_steps_per_bar(&Q, trk);
             int at = Q.playing ? (int)seq_step_of(&Q, trk) : -1;
+            v->nr_kit = (uint8_t)kit_on(trk);
             v->nr_play = (uint8_t)(at >= first && at < last ? (at - first) * 64 / nv : 255);
             if (ne_sheet) sheet_view(v, NE_ROW, 4, ne_row, ne_step, pp->steps, sel >= 0);
             else {
@@ -4836,9 +4874,9 @@ COLD static void surf_note(int src, int n, int vel)
 }
 /* the track chosen (ALGORITHM, the editor). Recording, by MENU > REC's TRACK: REC stops (the default), or the take goes on, on the new track */
 /* another track: the page you opened stays what it was about, the envelope (HALO's ADSR, PULSE's AMP, the others' ENV), the
- * notes (PULSE's GRID, the others' NOTES), the same page, or what its button opens there; back on its track, it is back */
+ * notes (the GRID of PULSE, of DUST's KIT, the others' NOTES), the same page, or what its button opens there; back on its track, it is back */
 COLD static int env_page(int t) { return S.trk[t].patch.engine == ENG_FM6 ? PG_HADSR : is_drum(t) ? PG_DAMP : PG_ENV; }
-COLD static int note_page(int t) { return is_drum(t) ? PG_GRID : PG_NOTES; }
+COLD static int note_page(int t) { return has_grid(t) ? PG_GRID : PG_NOTES; }
 COLD static void select_track(int t)
 {
     static int8_t mine = -1, on, put = -1;               /* the page you opened, its track; what shows for it since */
@@ -5642,10 +5680,11 @@ COLD static void leds(void)
     for (int k = 0; k < 27; k++) panel_led(14 + k, 0);
     if ((L & (1u << BTN_SEQ)) || (!L && sticky == PG_GRID)) {   /* the 16 steps shown, the playhead */
         int at = Q.playing ? (int)seq_step_of(&Q, trk) - page * 16 : -1;
-        seq_cells sc; seq_cells_get(&Q, trk, page * 16, dr ? last_note : -1, &sc);   /* (one pass, not 16) */
+        int gd = dr || (!L && kit_on(trk));             /* (SEQ held on a KIT: its steps, whatever plays there) */
+        seq_cells sc; seq_cells_get(&Q, trk, page * 16, gd ? gd_row() : -1, gd ? gd_kit() : 0, &sc);   /* (one pass, not 16) */
         for (int w = 0; w < 16; w++) panel_led(14 + white_key[w], (int)((sc.hit >> w) & 1u) != (w == at));
         glow4();
-        if (dr) panel_led(14 + drum_black_key(last_note & 15), 1);   /* the black key of the sound picked */
+        if (gd) panel_led(14 + gd_black_key(), 1);   /* the black key of the sound picked */
     } else if (L & (1u << BTN_GLO)) {                    /* MUTE: what plays, lit; the solos, FILL, BAR */
         uint16_t dm = *dmute_p();
         for (int k = 0; k < 27; k++) {
@@ -6047,10 +6086,10 @@ COLD static void key_down(int k, uint32_t L)
         }
         return;
     }
-    if (!L && sticky == PG_GRID && w < 0 && dr) { int s = drum_black(k, last_note & 15); if (s >= 0) { shown_note(s); return; } }
-    if (!L && w >= 0 && grid_on()) {                     /* PULSE's grid: the step of the sound picked, set or cleared */
+    if (!L && sticky == PG_GRID && w < 0 && has_grid(trk)) { int s = gd_black(k); if (s >= 0) { shown_note(s); return; } }
+    if (!L && w >= 0 && grid_on()) {                     /* the grid: the step of the sound picked, set or cleared */
         int st = page * 16 + w;
-        if (st < dg_steps()) { dg_cur = st; Q.batch = 0; seq_step_toggle(&Q, trk, st, last_note & 15, DG_LV[DG_NORM]); }
+        if (st < dg_steps()) { dg_cur = st; gd_toggle(st, DG_LV[DG_NORM]); }
         return;
     }
     if (!nn) return;                                     /* (a black key: CHORD+, or silent with KEYS WHITE) */
@@ -6138,6 +6177,7 @@ COLD static void buttons(void)
         else if ((uint32_t)(time_ticks() - t_octup) > 400000u * lsb) { t_octup = 0; if (g) dg_sheet = 1; else ne_sheet = 1; say("KNOB 1: THE LINE · OCT+: DO IT"); }
     }
     if (ne_sheet && !notes_on()) ne_sheet = 0;
+    if (sticky == PG_GRID && !has_grid(trk)) { if (armed_page == sticky) armed_page = PG_NOTES; sticky = PG_NOTES; }   /* (DUST left KIT, by its MODE, a clip, a project: NOTES) */
     if (dg_sheet && !grid_on()) dg_sheet = 0;
     if (!lay_on(BTN_SEQ) && hold_step >= 0) step_free();             /* SEQ let go before the step's key */
     if (!lay_on(BTN_EDIT) && hold_step < 0 && ln_hold < 0 && !IS_NOTES(sticky)) Q.batch = 0;   /* (an ERASE hold: one undo; NOTES: a note) */
@@ -6605,11 +6645,19 @@ COLD static void dj_add(gb_smooth *m, int da)
     float was = m->tgt, x = was + 0.02f * (float)da; x = x < -1.0f ? -1.0f : x > 1.0f ? 1.0f : x;
     sm_set(m, (was < 0.0f && x > 0.0f) || (was > 0.0f && x < 0.0f) || gb_absf(x) < 0.01f ? 0.0f : x);
 }
-COLD static void hear(int n, float vel) { play_on(GB_OWNER(OWN_PREVIEW, 0), trk, n, vel); play_off(GB_OWNER(OWN_PREVIEW, 0), trk, n); }
-COLD static void drum_hear(void) { if (hs[HS_DPREV]) hear(last_note & 15, 0.8f); }   /* (MENU > REC > DRUM PREVIEW: PULSE's sound picked or turned) */
+COLD static void hear(int n, float vel)
+{
+    int c = kit_on(trk) ? kit_cell(trk, n) : -1, p = c < 0 ? 0 : kply[c];
+    if (c >= 0) kply[c] = 1;                              /* (KIT: once through, whatever its PLAY: a LOOP or a TOGGLE would never end) */
+    play_on(GB_OWNER(OWN_PREVIEW, 0), trk, n, vel); play_off(GB_OWNER(OWN_PREVIEW, 0), trk, n);
+    if (c >= 0) kply[c] = (uint8_t)p;
+}
+COLD static void drum_hear(void) { if (hs[HS_DPREV]) hear(is_drum(trk) ? last_note & 15 : last_note, 0.8f); }   /* (MENU > REC > DRUM PREVIEW: PULSE's sound picked or turned) */
 COLD static void pick_note(int d)                         /* KNOB 1 where it picks: PULSE's sound (round), a synth's note */
 {
-    if (is_drum(trk)) { shown_note((last_note + d) & 15); drum_hear(); } else shown_note(clampi(last_note + d, 0, 127));
+    if (is_drum(trk)) { shown_note((last_note + d) & 15); drum_hear(); }
+    else if (sticky == PG_GRID && kit_on(trk)) { int c = gd_rows(); shown_note(60 + ((gd_row() + d) % c + c) % c); drum_hear(); }
+    else shown_note(clampi(last_note + d, 0, 127));
 }
 COLD static void step_nudge(int st, int d)                /* step st earlier or later, in 64ths of a step */
 {
@@ -6706,9 +6754,9 @@ COLD static void keys_turn(int kn, int d, int held)
     if (kn == 2) add8(&h->keys, d, 0, KEYS_N - 1);
     if (kn == 3) add8(&h->chord, d, 0, CH_N - 1);
 }
-COLD static void grid_turn(int kn, int d)                 /* PULSE's grid: SOUND, STEP, FORCE, PROB; its sheet */
+COLD static void grid_turn(int kn, int d)                 /* the grid: SOUND, STEP, FORCE, PROB; its sheet */
 {
-    int n = last_note & 15, v = 0, r = 1, has = seq_hit_get(&Q, trk, dg_cur, n, &v, &r);
+    int n = gd_note(dg_cur), v = 0, r = 1, has = seq_hit_get(&Q, trk, dg_cur, n, &v, &r);
     if (dg_sheet) {
         if (kn == 1 && !has) { say_bad("NO HIT HERE"); return; }
         if (kn == 0) dg_row = clampi(dg_row + d, 0, 4);
@@ -6717,8 +6765,9 @@ COLD static void grid_turn(int kn, int d)                 /* PULSE's grid: SOUND
         if (dg_row == 0) seq_hit_set(&Q, trk, dg_cur, n, -1, r + d);
         if (dg_row == 2) {                                /* MOVE: a step a detent, not onto the same sound */
             int by = d > 0 ? 1 : -1, to = dg_cur + by;
-            Q.batch = 0;
-            if (to < 0 || to >= dg_steps() || seq_step_has(&Q, trk, to, n) || seq_ev_move(&Q, trk, seq_hit_find(&Q, trk, dg_cur, n), by, 0) < 0) { say_bad("NO ROOM"); return; }
+            Q.batch = 0; one_undo();
+            if (to < 0 || to >= dg_steps() || gd_has(to) || seq_ev_move(&Q, trk, seq_hit_find(&Q, trk, dg_cur, n), by, 0) < 0) { Q.batch = 0; say_bad("NO ROOM"); return; }
+            gd_dec(dg_cur, to); Q.batch = 0;
             dg_cur = to; dg_fix();
         }
         return;
@@ -6728,7 +6777,7 @@ COLD static void grid_turn(int kn, int d)                 /* PULSE's grid: SOUND
     if (kn == 2) {                                        /* FORCE: OFF (no hit) then GHOST .. HARD (7), one knob */
         int i = clampi((has ? vel7(v) + 1 : 0) + (d > 0 ? 1 : -1), 0, 7);
         Q.batch = 0;
-        if (!i) { if (has) seq_step_toggle(&Q, trk, dg_cur, n, 0); }
+        if (!i) { if (has) gd_toggle(dg_cur, 0); }
         else if (!has) seq_step_toggle(&Q, trk, dg_cur, n, DG_LV[i - 1]);
         else seq_hit_set(&Q, trk, dg_cur, n, DG_LV[i - 1], -1);
     }
