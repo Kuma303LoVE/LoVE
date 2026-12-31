@@ -4,11 +4,13 @@ const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '�
 let tab = 'live', worn = '';
 /* the page left (the logo goes to LoVE's site) with something of yours in it that is not on the FM-1, or on its way there: the browser asks first */
 window.addEventListener('beforeunload', e => { if (liveBusy || F.dirty || smDirty() || KD.pads.some(x => x)) { e.preventDefault(); e.returnValue = ''; } });
-/* the page wears the colours of the track it shows; the pages of no track, those of the track chosen on the FM-1; LoVE's rose before it answers */
+/* the page wears COMMON, LoVE's rose before the FM-1 answers; the pages of one track alone, and their tabs, that track's */
+const TAB_T = { samples: 0, mkkit: 0, kits: DRUM_T, fm6: 1 };
+function wearTabs() { if (worn === COMMON) for (const k in TAB_T) { wearTrk($('tab_' + k), TAB_T[k]); for (const b of $('tabs').children) if (b.dataset.t === k) wear(b, THEX[TAB_T[k]]); } }
 function wearPage() {
-  const t = { sound: SND.t, seq: R.t, samples: 0, mkkit: 0, kits: DRUM_T, fm6: 1 }[tab] ?? (LV ? LV.trk : -1), c = THEX[t] || ROSE;
+  const c = LV ? COMMON : ROSE;
   if (c === worn) return;
-  worn = c; wear(document.documentElement, c); if (tab === 'gen') drawGenRolls();
+  worn = c; wear(document.documentElement, c); wearTabs();
 }
 try { tab = localStorage.getItem('love.tab') || 'live'; } catch (e) {}
 function showTab(t) {
@@ -27,6 +29,7 @@ function draw(t) {
 function drawTabs() {
   const n = $('tabs'); n.innerHTML = '';
   for (const [k, ic] of TABS) { const b = el('button'); b.dataset.t = k; b.append(el('i', '', ic), el('span', '', L('tab_' + k))); b.onclick = () => showTab(k); if (k === tab) b.classList.add('on'); n.appendChild(b); }
+  wearTabs();
 }
 function nextLang() { const l = Object.keys(T); return l[(l.indexOf(lang) + 1) % l.length]; }
 function words2() {

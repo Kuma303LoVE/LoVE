@@ -620,6 +620,13 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
       showTab('sound'); for (let t = 0; t < 4; t++) { reg = []; SND.t = t; drawSound(); await soundLoad(); look('sound', 'sound of track ' + (t + 1)); }
       learnReg = was; SND.t = 0; return [Object.keys(learnable).length, twice.join()]; });
     check(r[0] > 200 && !r[1], 'MIDI LEARN: ' + r[0] + ' controls, each with a name of its own (' + r[1] + ')'); }
+  { /* the colours: what serves the four tracks keeps one, what is a track's own has that track's */
+    const r = await pg.evaluate(async () => {
+      const acc = e => THEX.indexOf(getComputedStyle(e).getPropertyValue('--acc').trim()), top = [], insp = [], snd = [], keys = [], was = LV.trk;
+      for (let t = 0; t < 4; t++) { R.t = t; SND.t = t; showTab('seq'); top.push(acc($('top')), acc(R.toolsEl)); insp.push(acc(R.insp)); showTab('sound'); snd.push(acc(SND.box)); top.push(acc($('main'))); }
+      showTab('live'); for (let t = 0; t < 4; t++) { await act(9, t); await live(0); keys.push(acc(LIVE.kb)); } await act(9, was); R.t = SND.t = 0;
+      return { top: [...new Set(top)].join(), insp: insp.join(), snd: snd.join(), keys: keys.join(), pages: ['samples', 'mkkit', 'kits', 'fm6'].map(k => acc($('tab_' + k)) + '' + acc(document.querySelector('#tabs [data-t="' + k + '"]'))).join() }; });
+    check(r.top === '1' && [r.insp, r.snd, r.keys].every(x => x === '0,1,2,3') && r.pages === '00,00,33,11', 'the colours: one for what serves every track, a track\'s own for what is its own (' + JSON.stringify(r) + ')'); }
   /* the views */
   check(await pg.$eval('#b_lang', e => e.hidden), 'one language: no button for it');
   await pg.click('#b_view'); await tab('live'); await shot('live-simple');

@@ -76,7 +76,7 @@ function rollFlush() {                                  /* now; done when all of
 function drawSeq() {
   const P = $('tab_seq'); P.innerHTML = '';
   const top = el('div', 'row'); top.style.marginBottom = '8px';
-  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; wearPage(); R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); wear(b, THEX[t]); top.appendChild(b); }
+  for (const t of SHOWN) { const b = button(trkName(t), () => { R.t = t; R.hist = []; R.fut = []; drawSeq(); rollLoad(); }, t === R.t ? 'on' : ''); wear(b, THEX[t]); top.appendChild(b); }
   top.appendChild(el('span', 'grow'));
   const ps = select([[255, L('playing')], ...[...Array(CLIP_N)].map((_, i) => [i, L('pat') + (i + 1)])], R.pt, v => { R.pt = +v; rollLoad(); });
   const fl = el('label', 'dim'); const fc = el('input'); fc.type = 'checkbox'; fc.checked = R.follow; fc.onchange = () => R.follow = fc.checked; fl.append(fc, ' ' + L('follow'));
@@ -89,10 +89,10 @@ function drawSeq() {
   const c = card(P, L('tab_seq'), '', L('seqHelp'), 'wide');
   R.toolsEl = el('div'); c.appendChild(R.toolsEl);
   const wrap = el('div'); wrap.style.position = 'relative'; const cv = el('canvas', 'roll'); wrap.appendChild(cv); c.appendChild(wrap); R.cv = cv;
-  R.insp = el('div', 'tools'); R.inspKey = null; c.appendChild(R.insp);
+  R.insp = wearTrk(el('div', 'tools'), R.t); R.inspKey = null; c.appendChild(R.insp);
   rollEvents(cv);
   const cards = el('div', 'cards'); cards.style.marginTop = '12px'; P.appendChild(cards);
-  const tc = card(cards, L('trkSet'), '', L('trkHelp')); R.trkEl = el('div', 'knobs'); tc.appendChild(R.trkEl);
+  const tc = wearTrk(card(cards, L('trkSet'), '', L('trkHelp')), R.t); R.trkEl = el('div', 'knobs'); tc.appendChild(R.trkEl);
   drawSeqTools(); drawRoll(); drawTrackSet();
 }
 /* the pattern's scale: found from its notes (major or minor, the best fit, weighted by length) or chosen */
@@ -517,7 +517,7 @@ function drawSongTable() {
   SONG.e.forEach((e, i) => {
     const tr = el('tr'); tr.appendChild(el('td', 'dim', String(i + 1)));
     const bi = el('input', 'cell'); bi.type = 'number'; bi.min = 0; bi.value = e.bar + 1; bi.onchange = () => e.bar = clamp((+bi.value | 0) - 1, 0, 65535); const td0 = el('td'); td0.appendChild(bi); tr.appendChild(td0);
-    for (const t of SHOWN) { const td = el('td'); const s = select([...Array(CLIP_N)].map((_, p) => [p, String(p + 1)]), e.pat[t], v => e.pat[t] = +v); s.style.width = '52px';
+    for (const t of SHOWN) { const td = wearTrk(el('td'), t); const s = select([...Array(CLIP_N)].map((_, p) => [p, String(p + 1)]), e.pat[t], v => e.pat[t] = +v); s.style.width = '52px';
       const m = button('M', () => { e.mute ^= 1 << t; m.classList.toggle('on', !!(e.mute >> t & 1)); }, 'sm red' + (e.mute >> t & 1 ? ' on' : '')); td.append(s, m); tr.appendChild(td); }
     const td = el('td'); td.append(button('↑', () => { if (i) { [SONG.e[i - 1], SONG.e[i]] = [SONG.e[i], SONG.e[i - 1]]; drawSongTable(); } }, 'sm'), button('×', () => { SONG.e.splice(i, 1); drawSongTable(); }, 'sm')); tr.appendChild(td);
     tb.appendChild(tr);

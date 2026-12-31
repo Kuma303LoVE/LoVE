@@ -254,6 +254,7 @@ function drawLive() {
         d.classList.toggle('has', has); d.classList.toggle('cur', cur); d.classList.toggle('next', nx); d.classList.toggle('run', cur && st.playing);
         d.firstChild.textContent = cur && st.playing ? '▶' : nx ? '▷' : has ? '▶' : ''; d.lastChild.style.width = cur ? pr + '%' : '0'; });
       mutes[t].classList.toggle('on', !!tk.mute); heads[SHOWN.indexOf(t)].style.textDecoration = st.trk === t ? 'underline' : 'none'; }
+    if (kb.trk !== st.trk) wear(kb, THEX[kb.trk = st.trk]);   /* (the keys play the track chosen) */
     bStop.style.opacity = st.playing ? 1 : 0.5;
     { const key = SHOWN.map(t => st.t[t].preset + ':' + st.t[t].cur).join(','); if (key !== LIVE.sndKey) { LIVE.sndKey = key; soon('clipsnd', clipSnds, 300); } }
     fpads.forEach((d, k) => d && d.classList.toggle('lit', st.punch === k));
@@ -405,7 +406,7 @@ async function clnSet(t, p, nm) {
 }
 function clipNameEdit(x, y) {
   const c = LIVE.csel; if (!c) return; let m = $('clipmenu'); if (m) m.remove();
-  m = el('div', 'menu'); m.id = 'clipmenu'; m.style.cssText = 'position:fixed;left:' + Math.min(x, innerWidth - 240) + 'px;top:' + Math.min(y, innerHeight - 110) + 'px;z-index:50;padding:10px';
+  m = el('div', 'menu'); m.id = 'clipmenu'; m.style.cssText = 'position:fixed;left:' + Math.min(x, innerWidth - 240) + 'px;top:' + Math.min(y, innerHeight - 110) + 'px;z-index:50;padding:10px'; wearTrk(m, c.t);
   m.appendChild(el('div', 'dim', L('cNameT')));
   const inp = document.createElement('input'); inp.maxLength = 6; inp.value = (CLN[c.t] && CLN[c.t][c.p]) || ''; inp.style.cssText = 'width:100%;margin:6px 0;text-transform:uppercase;font-weight:700';
   inp.oninput = () => { inp.value = inp.value.toUpperCase().replace(/[^ -_]/g, ''); };
@@ -437,7 +438,7 @@ function scnEdit(p, x, y) {
 }
 function clipSndPick(x, y) {
   const c = LIVE.csel; if (!c) return; let m = $('clipmenu'); if (m) m.remove();
-  m = el('div', 'menu snds'); m.id = 'clipmenu'; m.style.cssText = 'position:fixed;left:' + x + 'px;top:' + Math.max(8, Math.min(y, innerHeight - 380)) + 'px;z-index:50;max-height:360px;overflow:auto';
+  m = el('div', 'menu snds'); m.id = 'clipmenu'; m.style.cssText = 'position:fixed;left:' + x + 'px;top:' + Math.max(8, Math.min(y, innerHeight - 380)) + 'px;z-index:50;max-height:360px;overflow:auto'; wearTrk(m, c.t);
   const cur = CS[c.t] && CS[c.t][c.p] ? CS[c.t][c.p].k : -1;
   m.appendChild(el('div', 'dim', L('cSndT')));
   sndsRead(c.t).then(l => { let cat = '';
@@ -468,6 +469,7 @@ function clipMenu(x, y) {
   let m = $('clipmenu'); if (m) m.remove();
   m = el('div', 'menu'); m.id = 'clipmenu'; m.style.cssText = 'position:fixed;left:' + x + 'px;top:' + y + 'px;z-index:50';
   const c = LIVE.csel;
+  wearTrk(m, c.t);
   for (const [k, f, key] of [['cLaunch', () => act(6, c.t, c.p), '↵'], ['cCopy', clipCopy, 'Ctrl+C'], ['cPaste', clipPaste, 'Ctrl+V'], ['cDup', clipDup, 'Ctrl+D'], ['cDel', () => clipDel(), 'Suppr'], ['cSnd', () => clipSndPick(x, y), ''], ['cName', () => clipNameEdit(x, y), ''], ['cEdit', clipEdit, '']]) {
     const b = el('div', 'mi'); b.append(el('span', '', L(k)), el('span', 'dim', key)); b.onclick = () => { m.remove(); f(); }; m.appendChild(b);
   }

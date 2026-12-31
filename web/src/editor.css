@@ -1,7 +1,7 @@
 /* The web editor as the FM-1's screen: pure black, square corners, flat tiles, Barlow Condensed Bold, one accent. The
  * colours are app/charte.h's (tools/chartecheck.py): the four tracks', ROSE (LoVE's mark, what waits), REC (records,
- * erases). The rest (--acc and its pastels --soft --tile --key --lit --line --label --second --value --ink) is the track's shown,
- * put by wear() in core.js: every text a light pastel, what is filled --soft with black letters, the full colour for lines and
+ * erases). The rest (--acc and its pastels --soft --tile --key --lit --line --label --second --value --ink) is one for what serves
+ * the four tracks, and a track's own for what is that track's (its notes, its sound, its clips), put by wear() in core.js: every text a light pastel, what is filled --soft with black letters, the full colour for lines and
  * curves only; no grey, and white for the knob being turned only */
 /*FONTS*/
 :root{--bg:#000000;--rose:#FF4FB0;--bad:#FF2A3D;--badt:#FF7A86;--on:#0A0A0C;--t1:#33A0FF;--t2:#9152FF;--t3:#F05CFF;--t4:#FFA24A;

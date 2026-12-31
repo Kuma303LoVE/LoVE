@@ -763,7 +763,7 @@ function drawGen() {
   for (const t of SHOWN) {
     const on = GEN.which.includes(t), b = button(trkName(t), () => { GEN.which = on ? GEN.which.filter(x => x !== t) : [...GEN.which, t].sort(); genKeep(); drawGen(); }, on ? 'on' : '');
     wear(b, THEX[t]);
-    tr.append(b, button('⚂', () => { GEN.tseed[t] = (GEN.tseed[t] || 0) + 1; genKeep(); }, 'sm', L('genNew') + ' · ' + trkName(t)));
+    tr.append(b, wear(button('⚂', () => { GEN.tseed[t] = (GEN.tseed[t] || 0) + 1; genKeep(); }, 'sm', L('genNew') + ' · ' + trkName(t)), THEX[t]));
   }
   c.appendChild(tr);
   const sr = el('div', 'tools'); sr.append(el('span', 'dim', L('genSec')));

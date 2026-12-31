@@ -72,6 +72,10 @@ function tints(c) {
   return tintOf[c] = o;
 }
 function wear(e, c) { const o = tints(c); for (const k in o) e.style.setProperty('--' + k, o[k]); return e; }   /* an element, and what is in it, in a track's colours */
+/* the colours tell whose a thing is: what serves the four tracks (the bar, the tabs, the tools, the mix, the settings) keeps one, COMMON,
+ * whatever the track; what is a track's own (its notes, its sound, its clips, a page of it alone) has that track's */
+const COMMON = THEX[1];
+function wearTrk(e, t) { wear(e, THEX[t]).style.color = 'var(--value)'; return e; }   /* a part of a page, its plain text too (it takes the page's otherwise) */
 const trkName = t => t === DRUM_T ? L('drums') : L('tnames')[t];
 const ENGINES = ['FM6', 'DRUM', 'SAMPLE', 'SLICE', 'ACID'];   /* (engine.h ENG_*, in order) */
 const trkOfEng = e => [1, 3, 0, 0, 2][e] ?? 0;               /* the track that plays it (fw/main.c trk_takes) */
