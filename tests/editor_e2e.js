@@ -595,8 +595,8 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     /* the backup holds your DX7 banks: that part alone given back after the bank was changed */
     const bb = await pg.evaluate(async () => { let got = null; const keep = window.save; window.save = x => { got = x; }; await backupAll(); window.save = keep; window.confirm = () => true;
       let o = 8, part = null; for (let i = 0; got && i < got[5]; i++) { const n = 6 + u32(got, o + 2); if (got[o] === 3 && got[o + 1] === 0) part = got.slice(o, o + n); o += n; } if (!part) return 'no bank in it';
-      const was = await bankRead(0), other = was.slice(); other.set([88, 88, 88], 16 + 128 * 4 + 118); await bankWrite(0, other); const changed = (await bankRead(0))[16 + 128 * 4 + 118] === 88;
-      await restoreAll(Uint8Array.from([0x53, 0x33, 0x42, 0x4B, 1, 1, 0, 0, ...part])); const now = await bankRead(0); return JSON.stringify([part.length - 6, was.length, changed && now.every((x, i) => x === was[i])]); });
+      const was = await retryBusy(() => bankRead(0), 80), other = was.slice(); other.set([88, 88, 88], 16 + 128 * 4 + 118); await retryBusy(() => bankWrite(0, other), 80); const changed = (await retryBusy(() => bankRead(0), 80))[16 + 128 * 4 + 118] === 88;
+      await restoreAll(Uint8Array.from([0x53, 0x33, 0x42, 0x4B, 1, 1, 0, 0, ...part])); const now = await retryBusy(() => bankRead(0), 80); return JSON.stringify([part.length - 6, was.length, changed && now.every((x, i) => x === was[i])]); });
     check(/^\[(\d+),\1,true\]$/.test(bb), 'PROJECTS: the backup holds the DX7 bank, given back the same (' + bb + ')');
     await tab('live'); await pg.evaluate(() => sndLoad(1, 2004)); await pg.waitForTimeout(1500);
     { const r = await pg.evaluate(() => [LV.t[1].preset & 0x7FFF, soundName(1, LV.t[1]), document.querySelectorAll('#tab_live .strip .nm')[1].textContent, sndCats(1).join()]);
