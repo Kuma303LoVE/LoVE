@@ -128,7 +128,7 @@ function voiceMake(o) {
     const r = upFrom((c.c % 12 + o.key) % 12, 36), h = toPeak(HITS[o.hit].f(r, chordNotes(c.c, o.key, 0)), o.hitLevel * 0.9), a = c.at, nx = ch[ch.indexOf(c) + 1], m = nx ? Math.min(h.length, nx.at - a) : h.length;
     if (y.length < a + m) y = longer(y, a + m); for (let i = 0; i < m; i++) y[a + i] += h[i] * (nx ? Math.min(1, (m - i) / 300) : 1);   /* (the next one cuts it) */
   }
-  y = toPeak(dirty(y, o.dirt || 0), 0.97);
+  y = dirty(toPeak(y, 0.97), o.dirt || 0);
   return { x: cutTail(y, Math.min(y.length, pre + dry.length)), root: upFrom((list[0] % 12 + o.key) % 12, 54) + 12 * o.oct };
 }
 /* the words' places once the voice is held to n samples */

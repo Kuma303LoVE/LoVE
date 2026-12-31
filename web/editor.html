@@ -3018,8 +3018,13 @@ function osc(B, ph = 0) {                                 /* -> a function: a sa
     return u >= 1 ? rd(hi) : rd(lo) * (1 - u) + rd(hi) * u;
   };
 }
+/* y brought down to the loudness of x, as the ear weighs it (less bass, more top): neither its whole nor its loudest tenth of a second above */
+function sameLoud(y, x) {
+  const e = z => { const w = filt(z, 'hp', 60), h = filt(w, 'hp', 1500), n = Math.round(SR / 40), b = [0, 0, 0, 0]; let all = 0, top = 0; for (let i = 0; i < z.length; i += n) { let s = 0; for (let j = i; j < Math.min(z.length, i + n); j++) s += (w[j] + 0.6 * h[j]) ** 2; all += s; b.shift(); b.push(s); top = Math.max(top, b[0] + b[1] + b[2] + b[3]); } return [all, top]; };
+  const a = e(y), b = e(x), g = Math.sqrt(Math.min(1, b[0] / (a[0] || 1), b[1] / (a[1] || 1))); return shape(y, v => v * g);
+}
 /* DIRT 0..1: 0 = left as it is; then into a soft wall, harder and harder, at twice the rate (what would fold back stays out) */
-function dirty(x, d) { if (d < 0.01) return x; const p = peakOf(x) || 1, k = 0.6 * 20 ** d / p, w = Math.min(1, d * 5), up = speed(x, 0.5, 6), y = speed(shape(up, v => Math.tanh(v * k)), 2, 6); toPeak(y, p); return shape(x, (v, i) => v * (1 - w) + (y[i] || 0) * w); }
+function dirty(x, d) { if (d < 0.01) return x; const p = peakOf(x) || 1, k = 0.6 * 20 ** d / p, w = Math.min(1, d * 5), up = speed(x, 0.5, 6), y = speed(shape(up, v => Math.tanh(v * k)), 2, 6); toPeak(y, p); return sameLoud(shape(x, (v, i) => v * (1 - w) + (y[i] || 0) * w), x); }
 /* louder without saturation: the gain goes down before a peak and back after it, slowly enough not to bend a bass */
 function limit(x, top) {
   const B = 64, n = Math.ceil(x.length / B) + 1, g = new Float32Array(n).fill(1), m = new Float32Array(n), s = new Float32Array(n + 1);
@@ -3106,7 +3111,7 @@ const FXROWS = [['fxGrain', 0], ['fxTime', 8], ['fxSpace', 16]];
 /* the part a..b of x through an effect -> { x, b }: the sound whole, where the part ends now. No click at its two ends */
 function fxOn(x, a, b, fx, dose, bpm) {
   const part = x.slice(a, b), p = peakOf(part); let y = fx.f(part, dose, bpm); if (!(p > 1e-6)) return { x: fx.cut ? joined(x, a, b, y) : x.slice(), b: fx.cut ? a + y.length : b };
-  y = toPeak(filt(y, 'hp', 12), p);
+  y = toPeak(filt(y, 'hp', 12), p); if (FXS.indexOf(fx) < 8) y = sameLoud(y, part);   /* (GRAIN: more grain, no more volume) */
   if (fx.cut) return { x: joined(x, a, b, y), b: a + y.length };
   const z = longer(x, Math.max(x.length, a + y.length)), J = Math.min(64, part.length >> 2);
   for (let i = 0; i < y.length; i++) { const k = a + i, o = i < part.length ? part[i] : 0, inn = a && i < J ? i / J : 1;
@@ -3257,7 +3262,7 @@ function voiceMake(o) {
     const r = upFrom((c.c % 12 + o.key) % 12, 36), h = toPeak(HITS[o.hit].f(r, chordNotes(c.c, o.key, 0)), o.hitLevel * 0.9), a = c.at, nx = ch[ch.indexOf(c) + 1], m = nx ? Math.min(h.length, nx.at - a) : h.length;
     if (y.length < a + m) y = longer(y, a + m); for (let i = 0; i < m; i++) y[a + i] += h[i] * (nx ? Math.min(1, (m - i) / 300) : 1);   /* (the next one cuts it) */
   }
-  y = toPeak(dirty(y, o.dirt || 0), 0.97);
+  y = dirty(toPeak(y, 0.97), o.dirt || 0);
   return { x: cutTail(y, Math.min(y.length, pre + dry.length)), root: upFrom((list[0] % 12 + o.key) % 12, 54) + 12 * o.oct };
 }
 /* the words' places once the voice is held to n samples */
@@ -3303,7 +3308,7 @@ function objectMake(o) {
   const T = OBJECTS[o.type], n = Math.max(1024, Math.round(o.len || beatN(o.bpm, T.beats))), root = upFrom((o.chord % 12 + o.key) % 12, 36) + 12 * o.oct;
   let y = T.f({ ...o, root, notes: chordNotes(o.chord, o.key, o.oct) }, n); if (y.length !== n) y = longer(y, n);
   y = toPeak(filt(y, 'hp', 25), 0.95); if (o.space > 0.02) y = inRoom(y, roomOf(0.5 + 3 * o.space, 200, 6000), 0.15 + 0.6 * o.space);
-  return { x: toPeak(dirty(y, o.dirt || 0), 0.95), root: root + 24 };
+  return { x: dirty(toPeak(y, 0.95), o.dirt || 0), root: root + 24 };
 }
 
 /* Samples: audio files into the pool's 24 slots (pool.js; a slot: engine/sample.h, its sounds by curves.js, at 22.05 kHz),
@@ -3786,7 +3791,7 @@ function wsTools() {
 }
 function wsDraw() { wsTools(); redraw(); }
 /* ---------------------------------------------------------------- BOUNCE: a sound made ready for the FM-1. Its ends' silence out (not of a loop), as loud as it
- * can be, at the lowest rate that keeps its top, in DUST's own bytes; given back as DUST will play it */
+ * was, at the lowest rate that keeps its top, in DUST's own bytes; given back as DUST will play it */
 const kbOf = b => (b / 1024).toFixed(b < 10240 ? 1 : 0);
 /* the lowest of the three rates that loses less than a 20 000th of the sound, its top counted as the ear does */
 function rateNeeded(x) {
@@ -3796,7 +3801,7 @@ function rateNeeded(x) {
 }
 async function bounceOf(x, o = {}) {
   let i = 0, j = x.length; const p = peakOf(x); if (!o.whole && p > 1e-4) { while (i < j && Math.abs(x[i]) < p * 0.002) i++; while (j > i && Math.abs(x[j - 1]) < p * 0.002) j--; i = Math.max(0, i - 8); j = Math.min(x.length, Math.max(j + 64, i + 64)); }
-  let y = x.slice(i, j); if (o.loud && p > 1e-4) toPeak(y, 0.97); if (!o.whole) fadeEnds(y, 0, j < x.length ? 60 : 24);
+  let y = x.slice(i, j); if (!o.whole) fadeEnds(y, 0, j < x.length ? 60 : 24);
   const rate = o.rate || rateNeeded(y); let z = await resample(y, rate); if (peakOf(z) > 0.99) z = toPeak(z.slice(), 0.98);
   const data = toCurves(z), d = ofCurves(data, z.length), back = rate === SR ? d : speed(d, rate / SR).slice(0, y.length);
   return { x: back, cut: i, enc: { x: back, data, n: z.length, rate } };
@@ -3804,7 +3809,7 @@ async function bounceOf(x, o = {}) {
 async function wsBounce() {
   if (!SM.x || SM.busyB) return; SM.busyB = true; const s = wsSnap(), was = curveBytes(SM.b - SM.a), loop = !SM.mode && SM.loop; SM.prog.textContent = L('wsWait'); await sleep(0);
   try {
-    const r = await bounceOf(SM.x.slice(SM.a, SM.b), { whole: loop || SM.mode === 2, loud: SM.norm, rate: SM.mode === 2 ? SR : 0 }); if (SM.x !== s.x || SM.cell !== s.cell) return;
+    const r = await bounceOf(SM.x.slice(SM.a, SM.b), { whole: loop || SM.mode === 2, rate: SM.mode === 2 ? SR : 0 }); if (SM.x !== s.x || SM.cell !== s.cell) return;
     SM.hist = [s]; SM.redo = []; SM.last = null; SM.x = r.x; SM.a = 0; SM.b = r.x.length; SM.ls = clamp(s.ls - s.a - r.cut, 0, Math.max(0, SM.b - 32)); SM.cuts = s.cuts.map(c => c - s.a);
     if (SM.mode === 1) { const c = SM.kit[SM.cell]; c.x = r.x; c.enc = r.enc; } else SM.enc = r.enc;
     log(L('wsBounced').replace('{n}', SM.mode === 1 ? SM.kit[SM.cell].name : SM.name).replace('{a}', kbOf(was)).replace('{b}', kbOf(r.enc.data.length)).replace('{r}', r.enc.rate / 1000), 'ok');
@@ -3814,7 +3819,7 @@ async function wsBounce() {
 async function wsBounceAll() {                            /* every cell not ready yet, whole */
   if (SM.busyB) return; SM.busyB = true; let a = 0, b = 0; const kit = SM.kit;
   try { for (let k = 0; k < 16; k++) { const c = kit[k]; if (!c) continue; a += encOf(c.enc, c.x) ? c.enc.data.length : curveBytes(c.x.length);
-      if (!encOf(c.enc, c.x)) { SM.prog.textContent = (k + 1) + ' / 16'; await sleep(0); const x = c.x, r = await bounceOf(x, { loud: SM.norm }); if (c.x !== x) continue; if (kit === SM.kit && k === SM.cell) { SM.hist = [wsSnap()]; SM.redo = []; SM.last = null; } c.x = r.x; c.enc = r.enc; } b += c.enc.data.length; }
+      if (!encOf(c.enc, c.x)) { SM.prog.textContent = (k + 1) + ' / 16'; await sleep(0); const x = c.x, r = await bounceOf(x); if (c.x !== x) continue; if (kit === SM.kit && k === SM.cell) { SM.hist = [wsSnap()]; SM.redo = []; SM.last = null; } c.x = r.x; c.enc = r.enc; } b += c.enc.data.length; }
     if (kit === SM.kit && SM.mode === 1 && SM.kit[SM.cell]) { SM.x = SM.kit[SM.cell].x; wholeSound(); }
     if (a) log(L('wsAllReady').replace('{a}', kbOf(a)).replace('{b}', kbOf(b)), 'ok'); drawSamples();
   } catch (e) { fail(e); } finally { SM.busyB = false; SM.prog.textContent = ''; }

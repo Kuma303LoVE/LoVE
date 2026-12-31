@@ -42,8 +42,13 @@ function osc(B, ph = 0) {                                 /* -> a function: a sa
     return u >= 1 ? rd(hi) : rd(lo) * (1 - u) + rd(hi) * u;
   };
 }
+/* y brought down to the loudness of x, as the ear weighs it (less bass, more top): neither its whole nor its loudest tenth of a second above */
+function sameLoud(y, x) {
+  const e = z => { const w = filt(z, 'hp', 60), h = filt(w, 'hp', 1500), n = Math.round(SR / 40), b = [0, 0, 0, 0]; let all = 0, top = 0; for (let i = 0; i < z.length; i += n) { let s = 0; for (let j = i; j < Math.min(z.length, i + n); j++) s += (w[j] + 0.6 * h[j]) ** 2; all += s; b.shift(); b.push(s); top = Math.max(top, b[0] + b[1] + b[2] + b[3]); } return [all, top]; };
+  const a = e(y), b = e(x), g = Math.sqrt(Math.min(1, b[0] / (a[0] || 1), b[1] / (a[1] || 1))); return shape(y, v => v * g);
+}
 /* DIRT 0..1: 0 = left as it is; then into a soft wall, harder and harder, at twice the rate (what would fold back stays out) */
-function dirty(x, d) { if (d < 0.01) return x; const p = peakOf(x) || 1, k = 0.6 * 20 ** d / p, w = Math.min(1, d * 5), up = speed(x, 0.5, 6), y = speed(shape(up, v => Math.tanh(v * k)), 2, 6); toPeak(y, p); return shape(x, (v, i) => v * (1 - w) + (y[i] || 0) * w); }
+function dirty(x, d) { if (d < 0.01) return x; const p = peakOf(x) || 1, k = 0.6 * 20 ** d / p, w = Math.min(1, d * 5), up = speed(x, 0.5, 6), y = speed(shape(up, v => Math.tanh(v * k)), 2, 6); toPeak(y, p); return sameLoud(shape(x, (v, i) => v * (1 - w) + (y[i] || 0) * w), x); }
 /* louder without saturation: the gain goes down before a peak and back after it, slowly enough not to bend a bass */
 function limit(x, top) {
   const B = 64, n = Math.ceil(x.length / B) + 1, g = new Float32Array(n).fill(1), m = new Float32Array(n), s = new Float32Array(n + 1);
@@ -130,7 +135,7 @@ const FXROWS = [['fxGrain', 0], ['fxTime', 8], ['fxSpace', 16]];
 /* the part a..b of x through an effect -> { x, b }: the sound whole, where the part ends now. No click at its two ends */
 function fxOn(x, a, b, fx, dose, bpm) {
   const part = x.slice(a, b), p = peakOf(part); let y = fx.f(part, dose, bpm); if (!(p > 1e-6)) return { x: fx.cut ? joined(x, a, b, y) : x.slice(), b: fx.cut ? a + y.length : b };
-  y = toPeak(filt(y, 'hp', 12), p);
+  y = toPeak(filt(y, 'hp', 12), p); if (FXS.indexOf(fx) < 8) y = sameLoud(y, part);   /* (GRAIN: more grain, no more volume) */
   if (fx.cut) return { x: joined(x, a, b, y), b: a + y.length };
   const z = longer(x, Math.max(x.length, a + y.length)), J = Math.min(64, part.length >> 2);
   for (let i = 0; i < y.length; i++) { const k = a + i, o = i < part.length ? part[i] : 0, inn = a && i < J ? i / J : 1;

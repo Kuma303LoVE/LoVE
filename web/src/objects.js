@@ -35,5 +35,5 @@ function objectMake(o) {
   const T = OBJECTS[o.type], n = Math.max(1024, Math.round(o.len || beatN(o.bpm, T.beats))), root = upFrom((o.chord % 12 + o.key) % 12, 36) + 12 * o.oct;
   let y = T.f({ ...o, root, notes: chordNotes(o.chord, o.key, o.oct) }, n); if (y.length !== n) y = longer(y, n);
   y = toPeak(filt(y, 'hp', 25), 0.95); if (o.space > 0.02) y = inRoom(y, roomOf(0.5 + 3 * o.space, 200, 6000), 0.15 + 0.6 * o.space);
-  return { x: toPeak(dirty(y, o.dirt || 0), 0.95), root: root + 24 };
+  return { x: dirty(toPeak(y, 0.95), o.dirt || 0), root: root + 24 };
 }

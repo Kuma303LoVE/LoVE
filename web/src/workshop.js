@@ -79,7 +79,7 @@ function wsTools() {
 }
 function wsDraw() { wsTools(); redraw(); }
 /* ---------------------------------------------------------------- BOUNCE: a sound made ready for the FM-1. Its ends' silence out (not of a loop), as loud as it
- * can be, at the lowest rate that keeps its top, in DUST's own bytes; given back as DUST will play it */
+ * was, at the lowest rate that keeps its top, in DUST's own bytes; given back as DUST will play it */
 const kbOf = b => (b / 1024).toFixed(b < 10240 ? 1 : 0);
 /* the lowest of the three rates that loses less than a 20 000th of the sound, its top counted as the ear does */
 function rateNeeded(x) {
@@ -89,7 +89,7 @@ function rateNeeded(x) {
 }
 async function bounceOf(x, o = {}) {
   let i = 0, j = x.length; const p = peakOf(x); if (!o.whole && p > 1e-4) { while (i < j && Math.abs(x[i]) < p * 0.002) i++; while (j > i && Math.abs(x[j - 1]) < p * 0.002) j--; i = Math.max(0, i - 8); j = Math.min(x.length, Math.max(j + 64, i + 64)); }
-  let y = x.slice(i, j); if (o.loud && p > 1e-4) toPeak(y, 0.97); if (!o.whole) fadeEnds(y, 0, j < x.length ? 60 : 24);
+  let y = x.slice(i, j); if (!o.whole) fadeEnds(y, 0, j < x.length ? 60 : 24);
   const rate = o.rate || rateNeeded(y); let z = await resample(y, rate); if (peakOf(z) > 0.99) z = toPeak(z.slice(), 0.98);
   const data = toCurves(z), d = ofCurves(data, z.length), back = rate === SR ? d : speed(d, rate / SR).slice(0, y.length);
   return { x: back, cut: i, enc: { x: back, data, n: z.length, rate } };
@@ -97,7 +97,7 @@ async function bounceOf(x, o = {}) {
 async function wsBounce() {
   if (!SM.x || SM.busyB) return; SM.busyB = true; const s = wsSnap(), was = curveBytes(SM.b - SM.a), loop = !SM.mode && SM.loop; SM.prog.textContent = L('wsWait'); await sleep(0);
   try {
-    const r = await bounceOf(SM.x.slice(SM.a, SM.b), { whole: loop || SM.mode === 2, loud: SM.norm, rate: SM.mode === 2 ? SR : 0 }); if (SM.x !== s.x || SM.cell !== s.cell) return;
+    const r = await bounceOf(SM.x.slice(SM.a, SM.b), { whole: loop || SM.mode === 2, rate: SM.mode === 2 ? SR : 0 }); if (SM.x !== s.x || SM.cell !== s.cell) return;
     SM.hist = [s]; SM.redo = []; SM.last = null; SM.x = r.x; SM.a = 0; SM.b = r.x.length; SM.ls = clamp(s.ls - s.a - r.cut, 0, Math.max(0, SM.b - 32)); SM.cuts = s.cuts.map(c => c - s.a);
     if (SM.mode === 1) { const c = SM.kit[SM.cell]; c.x = r.x; c.enc = r.enc; } else SM.enc = r.enc;
     log(L('wsBounced').replace('{n}', SM.mode === 1 ? SM.kit[SM.cell].name : SM.name).replace('{a}', kbOf(was)).replace('{b}', kbOf(r.enc.data.length)).replace('{r}', r.enc.rate / 1000), 'ok');
@@ -107,7 +107,7 @@ async function wsBounce() {
 async function wsBounceAll() {                            /* every cell not ready yet, whole */
   if (SM.busyB) return; SM.busyB = true; let a = 0, b = 0; const kit = SM.kit;
   try { for (let k = 0; k < 16; k++) { const c = kit[k]; if (!c) continue; a += encOf(c.enc, c.x) ? c.enc.data.length : curveBytes(c.x.length);
-      if (!encOf(c.enc, c.x)) { SM.prog.textContent = (k + 1) + ' / 16'; await sleep(0); const x = c.x, r = await bounceOf(x, { loud: SM.norm }); if (c.x !== x) continue; if (kit === SM.kit && k === SM.cell) { SM.hist = [wsSnap()]; SM.redo = []; SM.last = null; } c.x = r.x; c.enc = r.enc; } b += c.enc.data.length; }
+      if (!encOf(c.enc, c.x)) { SM.prog.textContent = (k + 1) + ' / 16'; await sleep(0); const x = c.x, r = await bounceOf(x); if (c.x !== x) continue; if (kit === SM.kit && k === SM.cell) { SM.hist = [wsSnap()]; SM.redo = []; SM.last = null; } c.x = r.x; c.enc = r.enc; } b += c.enc.data.length; }
     if (kit === SM.kit && SM.mode === 1 && SM.kit[SM.cell]) { SM.x = SM.kit[SM.cell].x; wholeSound(); }
     if (a) log(L('wsAllReady').replace('{a}', kbOf(a)).replace('{b}', kbOf(b)), 'ok'); drawSamples();
   } catch (e) { fail(e); } finally { SM.busyB = false; SM.prog.textContent = ''; }
