@@ -843,9 +843,8 @@ static void sc_seqblocks(void)
     }
 }
 /* a KIT of yours sent by the editor with its cells' sheet: their names on the screen, their settings taken */
-static void sc_kitsheet(void)
+static void kit_sent(void)
 {
-    boot_wait();
     uint32_t len = make_slot(); smp_zone z; memcpy(&z, tw_slot + 32, 28);
     uint32_t g = z.n / 256u / 16u, n = g * 256u; EXPECT(g > 0, "the sound sent is too short for 16 cells (%u)", z.n);
     for (int c = 0; c < 16; c++) { smp_zone a = z; a.n = n; a.off = (uint32_t)c * g * SMP_GRP; a.ls = a.le = n - 1u; a.looped = 0; a.lo = a.hi = (uint8_t)(36 + c); memcpy(tw_slot + 32 + 28 * c, &a, 28); }
@@ -855,6 +854,10 @@ static void sc_kitsheet(void)
     for (int c = 0; c < 16; c++) { uint8_t *q = sh + 10 * c; if (c < 6 && NM[c]) memcpy(q, NM[c], strlen(NM[c])); q[6] = (uint8_t)(100 - c); q[7] = (uint8_t)(int8_t)(c - 8); q[8] = (uint8_t)(127 - c); q[9] = (uint8_t)(1 + c % 4); }
     len += 160; tw_slot[16] = (uint8_t)len; tw_slot[17] = (uint8_t)(len >> 8); tw_slot[18] = (uint8_t)(len >> 16);
     smp_user_scan(0, tw_slot, 512u + len); wait_ms(300);
+}
+static void sc_kitsheet(void)
+{
+    boot_wait(); kit_sent();
     tap(B_EDIT); wait_ms(300); turn(ENC_KNOB1, 2); wait_ms(300);
     EXPECT(dust_kit(&S.trk[0].patch), "DUST not on KIT");
     /* MODE to KIT lands on the kit of yours, its sheet taken, not NONE */
@@ -873,6 +876,55 @@ static void sc_kitsheet(void)
     shot("kitsheet-sounds");
     { float g = S.trk[0].patch.gain; save_project(0); wait_saved(5000); load_project(); wait_ms(300);
       EXPECT(preset_of[0] == SM_BASE && dust_kit(&S.trk[0].patch) && S.trk[0].patch.gain == g, "the KIT after the project opened: sound %d, level %.3f (%.3f)", preset_of[0], (double)S.trk[0].patch.gain, (double)g); }
+}
+/* SEQ on DUST's KIT: PULSE's GRID, a sound a row by its name; NOTES after it; gone with the KIT */
+static void sc_dustgrid(void)
+{
+    boot_wait(); new_project(0); wait_ms(200); kit_sent(); trk = 0;
+    tap(B_SEQ); wait_ms(200); EXPECT(sticky == PG_NOTES, "SEQ on SAMPLE: page %d, not NOTES", sticky);
+    tap(B_EDIT); wait_ms(300); turn(ENC_KNOB1, 2); wait_ms(300); EXPECT(kit_on(0) && gb_ev(&S.trk[0].patch, 0) == 1, "not the kit sent");
+    grp_last[grp_of(BTN_SEQ, 0)] = 0; tap(B_SEQ); wait_ms(300);
+    EXPECT(sticky == PG_GRID && V.page == UI_DRUMS && V.drum_n == 16 && !strcmp(V.knob[0].label, "SOUND") && !strcmp(V.knob[3].label, "PROB"), "SEQ on KIT: page %d, %d rows, %s", sticky, V.drum_n, V.knob[0].label);
+    tapkey(DB_KEY[4]); wait_ms(60);
+    tapkey(DB_KEY[0]); wait_ms(100); EXPECT(last_notes[0] == 60 && !strcmp(V.cell, "KICK") && !strcmp(V.knob[0].value, "KICK"), "1st black key: %d %s", last_notes[0], V.cell);
+    for (int i = 0; i < 16; i += 4) { tapkey(white_key[i]); wait_ms(60); }
+    tapkey(DB_KEY[1]); wait_ms(100); EXPECT(!strcmp(V.cell, "SNARE"), "2nd black key: %s", V.cell);
+    tapkey(white_key[4]); wait_ms(60); tapkey(white_key[12]); wait_ms(60);
+    tapkey(DB_KEY[2]); wait_ms(60); for (int i = 2; i < 16; i += 4) { tapkey(white_key[i]); wait_ms(60); }
+    EXPECT(seq_count(&Q, 0) == 10 && seq_step_has(&Q, 0, 4, 60) && seq_step_has(&Q, 0, 4, 61) && seq_step_has(&Q, 0, 2, 62), "the white keys: %d notes, not 10", seq_count(&Q, 0));
+    EXPECT(V.drum_row[0] == 0x1111 && V.drum_row[1] == 0x1010 && V.drum_row[2] == 0x4444, "rows %x %x %x", V.drum_row[0], V.drum_row[1], V.drum_row[2]);
+    tapkey(DB_KEY[1]); wait_ms(1700); shot("dustgrid");
+    tapkey(DB_KEY[0]); wait_ms(60); tapkey(DB_KEY[0]); wait_ms(60); EXPECT(last_notes[0] == 71, "the 1st black key again: %d, not the 12th sound", last_notes[0]);
+    tapkey(DB_KEY[8]); tapkey(DB_KEY[8]); wait_ms(60); EXPECT(last_notes[0] == 68, "the 9th black key twice: %d", last_notes[0]);
+    tapkey(DB_KEY[1]); wait_ms(60); turn(ENC_KNOB1, -2); wait_ms(100); EXPECT(last_notes[0] == 75, "KNOB 1 goes round: %d", last_notes[0]);
+    /* a TOGGLE sound picked with KNOB 1: once through, not left on */
+    tapkey(DB_KEY[2]); wait_ms(60); turn(ENC_KNOB1, 1); wait_ms(100); EXPECT(last_notes[0] == 63 && kply[3] == 4 && !ktog, "KNOB 1 on a TOGGLE: %d, on %x", last_notes[0], ktog);
+    /* a note an octave of pads up is the same sound: seen on its row, taken off there */
+    seq_add(&Q, 0, 7 * SEQ_TPS, SEQ_TPS, 76, 100); tapkey(DB_KEY[0]); wait_ms(100); EXPECT(V.drum_row[0] == 0x1191, "note 76: row 1 %x", V.drum_row[0]);
+    tapkey(white_key[7]); wait_ms(100); EXPECT(!seq_step_has(&Q, 0, 7, -1) && V.drum_row[0] == 0x1111, "note 76 not taken off");
+    tapkey(white_key[8]); wait_ms(60); EXPECT(!seq_step_has(&Q, 0, 8, 60), "step 9 not cleared");
+    /* FORCE, PROB, the sheet; a step's DECAY goes with its only sound */
+    tapkey(white_key[7]); wait_ms(60); turn(ENC_KNOB3, -4); wait_ms(100); { int v = 0; seq_hit_get(&Q, 0, 7, 60, &v, 0); EXPECT(v == DG_LV[0], "FORCE: %d", v); }
+    dec_put(7, 40); int dk = DEC_K[0][ENG_SLICE];
+    press(B_OCTU); wait_ms(600); release(B_OCTU); wait_ms(100); EXPECT(dg_sheet, "OCT+ held: no sheet");
+    turn(ENC_KNOB1, 2); turn(ENC_KNOB2, 2); wait_ms(100); EXPECT(dg_cur == 9 && seq_step_has(&Q, 0, 9, 60) && seq_lock_get(&Q, 0, 9, dk) == 40 && seq_lock_get(&Q, 0, 7, dk) < 0, "MOVE: step %d, DECAY %d %d", dg_cur + 1, seq_lock_get(&Q, 0, 9, dk), seq_lock_get(&Q, 0, 7, dk));
+    turn(ENC_KNOB1, 1); tap(B_OCTU); wait_ms(100); EXPECT(dg_cur == 10 && seq_step_has(&Q, 0, 9, 60) && seq_step_has(&Q, 0, 10, 60), "COPY: step %d", dg_cur + 1);
+    turn(ENC_KNOB1, 2); tap(B_OCTU); wait_ms(100); EXPECT(!dg_sheet && !seq_step_has(&Q, 0, 10, 60) && seq_step_has(&Q, 0, 10, 62), "DELETE");
+    tapkey(white_key[9]); wait_ms(100); EXPECT(seq_lock_get(&Q, 0, 9, dk) < 0, "the hit taken off left its DECAY");
+    EXPECT(seq_count(&Q, 0) == 9, "%d notes, not 9", seq_count(&Q, 0));
+    /* PRESETS: NOTES, by the sounds' names; DECAY, PATTERN, and back */
+    turn(ENC_PRESETS, 1); wait_ms(200); EXPECT(sticky == PG_NOTES, "PRESETS after GRID: %d", sticky);
+    ne_step = 4; ne_sub = 1; wait_ms(1700); EXPECT(V.nr_kit && !strcmp(V.knob[1].value, "SNARE"), "NOTES: %s", V.knob[1].value); shot("dustgrid-notes");
+    turn(ENC_SELECT, 1); wait_ms(100); EXPECT(sticky == PG_NOTES2, "SELECT after NOTES: %d", sticky); turn(ENC_SELECT, 1); wait_ms(100); EXPECT(sticky == PG_PAT, "then %d", sticky);
+    turn(ENC_SELECT, -3); wait_ms(100); EXPECT(sticky == PG_GRID, "back: %d", sticky);
+    /* the other tracks: the notes' page of each, and back */
+    turn(ENC_ALGORITHM, 1); wait_ms(100); EXPECT(trk == 1 && sticky == PG_NOTES, "HALO: %d", sticky); turn(ENC_ALGORITHM, 2); wait_ms(100); EXPECT(trk == 3 && sticky == PG_GRID, "PULSE: %d", sticky);
+    turn(ENC_ALGORITHM, -3); wait_ms(100); EXPECT(!trk && sticky == PG_GRID, "DUST again: %d", sticky);
+    /* recording: the keys play and are written, seen on the grid */
+    tapkey(DB_KEY[0]); wait_ms(60); tap(B_REC); wait_ms(60); EXPECT(!grid_on(), "REC armed: the keys still write"); tap(B_REC); wait_ms(60);
+    tap(B_PLAY); wait_ms(700); shot("dustgrid-play"); tap(B_PLAY); wait_ms(100);
+    /* the first white keys only in a kit of fewer sounds; the MODE turned away: NOTES */
+    dust_mode(-1); wait_ms(200); EXPECT(!kit_on(0) && sticky == PG_NOTES && V.page == UI_NOTES && !V.nr_kit, "off KIT: page %d", sticky);
 }
 /* DUST's MODE kept: a break of yours (2 zones, as the editor sends
  * one) on SLICE stays SLICE; SOURCE turned on SLICE and KIT stays in its MODE; MODE keeps the slot; the MODE saved with the sound */
@@ -4908,7 +4960,7 @@ static void sc_midimap(void)
     }
 }
 static const struct { const char *name; void (*fn)(void); } SC[] = {
-    { "midimap", sc_midimap }, { "halosound", sc_halosound }, { "kitclip", sc_kitclip }, { "dustslot", sc_dustslot }, { "levels", sc_levels }, { "pagetrk", sc_pagetrk }, { "omnistrum", sc_omnistrum }, { "strumhear", sc_strumhear }, { "pagekeys", sc_pagekeys }, { "pagesafe", sc_pagesafe }, { "asks", sc_asks }, { "values", sc_values },
+    { "midimap", sc_midimap }, { "halosound", sc_halosound }, { "kitclip", sc_kitclip }, { "dustgrid", sc_dustgrid }, { "dustslot", sc_dustslot }, { "levels", sc_levels }, { "pagetrk", sc_pagetrk }, { "omnistrum", sc_omnistrum }, { "strumhear", sc_strumhear }, { "pagekeys", sc_pagekeys }, { "pagesafe", sc_pagesafe }, { "asks", sc_asks }, { "values", sc_values },
     { "omni", sc_omni }, { "omnisplit", sc_omnisplit }, { "omniauto", sc_omniauto }, { "omnibass", sc_omnibass }, { "omniharp", sc_omniharp }, { "harphear", sc_harphear }, { "filtshut", sc_filtshut }, { "halomute", sc_halomute }, { "haloadsr", sc_haloadsr }, { "omnihear", sc_omnihear }, { "omnigliss", sc_omnigliss }, { "recmodes", sc_recmodes }, { "omniglissa", sc_omniglissa }, { "omniglissb", sc_omniglissb },
     { "surf", sc_surf }, { "surfsafe", sc_surfsafe }, { "surfhear", sc_surfhear }, { "keptproj", sc_keptproj }, { "allend", sc_allend }, { "ownthings", sc_ownthings }, { "dlytime", sc_dlytime },
     { "freetake", sc_freetake }, { "drums285", sc_drums285 }, { "shape", sc_shape }, { "dmixer", sc_dmixer }, { "savestutter", sc_savestutter }, { "savepat", sc_savepat }, { "oversave", sc_oversave }, { "recsave", sc_recsave }, { "sections", sc_sections }, { "clipknobs", sc_clipknobs }, { "patswitch", sc_patswitch }, { "duck", sc_duck }, { "glue", sc_glue }, { "colour", sc_colour }, { "acidflt", sc_acidflt }, { "acidriff", sc_acidriff }, { "riffhear", sc_riffhear },

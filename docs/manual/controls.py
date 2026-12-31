@@ -45,7 +45,7 @@ BUTTONS = [
          drums=("SOUND → SOURCE · HIT → MIX", "the chosen sound: its settings and mix, then its source and attack"),
          hold=("ERASE", "+ a key: erases its notes; the knobs shift, lengthen or transpose the pattern; OCT− undoes, OCT+ redoes. On PULSE, + a black key: mute sounds")),
     dict(key="SEQ", pages=[
-        ("GRID", ["SOUND", "STEP", "FORCE", "PROB"], "PULSE: the drum grid", ("PULSE",)),
+        ("GRID", ["SOUND", "STEP", "FORCE", "PROB"], "PULSE, and DUST in KIT mode: the grid, a row a sound", ("PULSE", "DUST KIT")),
         ("NOTES", ["STEP", "NOTE", "LEN", "FORCE"], "DUST, HALO, ACID: the piano roll; hold OCT+ to nudge, move, copy or delete the note", SYNTH),
         ("DECAY", ["STEP", "DECAY", "RATCH", "PROB"], "DUST, HALO, ACID: the same piano roll; the step's own decay, its repeats (below x1: a slide), its chance", SYNTH),
         ("PATTERN", ["LEN", "DIV", "SWING", "GATE"], "length, speed, swing, length of the notes", None),

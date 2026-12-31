@@ -606,7 +606,7 @@ static void cells_test(void)
         p->nlock = (uint8_t)(RN() % (SEQ_LOCKS + 1u));
         for (int l = 0; l < p->nlock; l++) { p->lk[l].step = (uint8_t)(RN() % p->steps); p->lk[l].param = 0; p->lk[l].value = 0; }
         for (int first = 0; first < SEQ_MAXSTEPS; first += 16) for (int note = -1; note < 16; note += 5) {
-            seq_cells c; seq_cells_get(&S, 0, first, note, &c);
+            seq_cells c; seq_cells_get(&S, 0, first, note, 0, &c);
             for (int i = 0; i < 16; i++) {
                 int st = first + i, b = (1 << i), cd, rt, nl = seq_step_info(&S, 0, st, &cd, &rt), vv = 0, rr = 1;
                 int has = seq_step_has(&S, 0, st, -1);
