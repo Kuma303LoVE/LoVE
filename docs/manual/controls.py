@@ -38,11 +38,11 @@ BUTTONS = [
         ("TRIM", ["TRIM", "DETUNE", "START", ""], "DUST in SLICE and KIT modes: the sound's level and detune, the slice or cell on the first key", ("DUST SLICE", "DUST KIT"), "+"),
         ("TRIM", ["TRIM", "NOTE", "", ""], "ACID: the sound's level, which held note plays", ("ACID",)),
         ("SOUND", ["SOUND", "TUNE", "LOFI", "LEVEL"], "", ("PULSE",)),
-        ("MIX", ["PAN", "VELO", "CHOKE", "FM"], "", ("PULSE",), "+"),
         ("SOURCE", ["MODEL", "PITCH", "WAVE", "FM RAT"], "", ("PULSE",)),
-        ("HIT", ["PUNCH", "SWEEP", "SNAP", "CLICK"], "", ("PULSE",), "+")],
+        ("HIT", ["PUNCH", "SWEEP", "SNAP", "CLICK"], "", ("PULSE",), "+"),
+        ("MIX", ["PAN", "VELO", "CHOKE", "FM"], "", ("PULSE",))],
          engine=("different on each track: on DUST, SAMPLE and TONE, SLICE and PLAY, or KIT and PLAY; on HALO, PAD; on ACID, 303 and FILTER, then WAVE and SUB",),
-         drums=("SOUND · MIX → SOURCE · HIT", "the chosen sound: its settings and mix, then its source and attack"),
+         drums=("SOUND → SOURCE · HIT → MIX", "the chosen sound: its settings and mix, then its source and attack"),
          hold=("ERASE", "+ a key: erases its notes; the knobs shift, lengthen or transpose the pattern; OCT− undoes, OCT+ redoes. On PULSE, + a black key: mute sounds")),
     dict(key="SEQ", pages=[
         ("GRID", ["SOUND", "STEP", "FORCE", "PROB"], "PULSE: the drum grid", ("PULSE",)),
@@ -54,13 +54,13 @@ BUTTONS = [
     dict(key="FX", pages=[
         ("PUNCH", ["FILTER", "", "", ""], "the 27 punch-ins on the keys; KNOB 1: the track's filter; OCT− REV THROW, OCT+ ECHO THROW", None),
         ("SENDS", ["DIST", "CHORUS", "DELAY", "REVERB"], "the amount of distortion and the track's sends to the three shared effects", None),
+        ("DIST", ["TYPE", "DIST", "TONE", "MIX"], "the track's distortion: TAPE, TUBE, AMP or FUZZ, its amount, tone and balance", None, "+"),
         ("CHORUS", ["TYPE", "RATE", "DEPTH", "TONE"], "the chorus the tracks share: WARM, WIDE, STRING or DETUNE (DETUNE has no rate)", None, "+"),
         ("DELAY", ["TIME", "FDBK", "TONE", "MIX"], "the delay the tracks share; past the longest time: ping-pong", None, "+"),
         ("REVERB", ["SIZE", "DAMP", "", ""], "the reverb the tracks share", None, "+"),
-        ("DIST", ["TYPE", "DIST", "TONE", "MIX"], "the track's distortion: TAPE, TUBE, AMP or FUZZ, its amount, tone and balance", None),
+        ("TRANCE", ["MODE", "PAT", "RATE", "DEPTH"], "the trance gate: chops the track in rhythm", None),
         ("INSERT", ["TYPE", "DRIVE", "TONE", "LEVEL"], "the track's insert effect; KNOB 2 to 4 change with the effect", None),
-        ("MIX", ["MIX", "", "", ""], "the insert's balance", None, "+"),
-        ("TRANCE", ["MODE", "PAT", "RATE", "DEPTH"], "the trance gate: chops the track in rhythm", None)],
+        ("MIX", ["MIX", "", "", ""], "the insert's balance", None, "+")],
          hold=("PUNCH", "+ a key: a punch-in, from any page")),
     dict(key="ENV", pages=[
         ("ENV", ["ATK", "DEC", "SUS", "REL"], "DUST: the sound's envelope", ("DUST",)),
@@ -123,9 +123,9 @@ BUTTONS = [
         ("CLIPS", ["", "", "", ""], "launch, copy and edit the clips (chapter Clips and the song); PRESETS: the other scenes", None),
         ("SONG", ["LINE", "PAT", "BARS", "LINES"], "the song, line by line: the line, its pattern, its length in bars, how many lines", None),
         ("PROJECT", ["SAVE", "NEW", "LOAD", ""], "save, create or reload the project", None),
-        ("TOOLS", ["CLEAR", "INIT", "", ""], "empty the clip, reset the sound", None, "+"),
         ("USER", ["SLOT", "LOAD", "ERASE", "SAVE"], "DUST, HALO, ACID: your 32 sounds: slot, load, erase, save", SYNTH),
-        ("SCENES", ["SCENE", "LOAD", "ERASE", "SAVE"], "a whole scene (the four tracks): choose it, reload it, erase it, save what plays into it", None, "+")],
+        ("SCENES", ["SCENE", "LOAD", "ERASE", "SAVE"], "a whole scene (the four tracks): choose it, reload it, erase it, save what plays into it", None, "+"),
+        ("TOOLS", ["CLEAR", "INIT", "", ""], "empty the clip, reset the sound", None)],
          hold=("PROJECT", "1 s: saves the project")),
 ]
 

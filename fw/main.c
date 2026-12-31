@@ -51,7 +51,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B6.7"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B6.8"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 #ifndef BUILD
 #define BUILD "TEST"                           /* (fw/build.sh: four letters worked out from the sources: other sources, another build; the same, the same) */
 #endif
@@ -179,22 +179,22 @@ static const char *const PG_NAME[PG_NPG] = { PAGES(P_NAME) };
 /* each button's pages, in families: PRESETS goes from one page to the next, SELECT from one family to the next, on its first page (both stop at the
  * ends). A family is called as its first page. One button = one domain, no page reached two ways. A track shows those it has: pg_on */
 static const uint8_t GRP_EDIT[4] = { PG_OSC, PG_FILTER,  PG_VOICE, PG_VOICE2 }, GRP_AEDIT[5] = { PG_OSC, PG_AFLT,  PG_FILTER, PG_VOICE,  PG_VOICE2 },
-                     GRP_DEDIT[4] = { PG_DSOUND, PG_DMIX,  PG_DSHAPE, PG_DMOTION },
+                     GRP_DEDIT[4] = { PG_DSOUND,  PG_DSHAPE, PG_DMOTION,  PG_DMIX },
                      GRP_SEQ[3] = { PG_NOTES,  PG_NOTES2,  PG_PAT }, GRP_DGRID[3] = { PG_GRID,  PG_PAT,  PG_GROOVE },
                      GRP_ENV[3] = { PG_HADSR,  PG_ENV,  PG_ENVDEST }, GRP_DENV[1] = { PG_DAMP },
                      GRP_LFO[3] = { PG_LFO,  PG_LFO2,  PG_LFODEST }, GRP_DLFO[1] = { PG_DFILT },
                      GRP_SEL[10] = { PG_SEL,  PG_SEL2,  PG_OMNI, PG_OMNI2, PG_OMNI3,  PG_GLISS,  PG_STRUM, PG_STRUM2,  PG_SPLIT, PG_SPLIT2 }, GRP_DSEL[2] = { PG_KIT,  PG_ENV },
                      GRP_ARP[10] = { PG_HARP, PG_HARP3,  PG_HARP2, PG_HARP4,  PG_RIFF, PG_RIFF2,  PG_RIFF3, PG_RIFF4,  PG_ARP,  PG_ARP2 }, GRP_DARP[1] = { PG_ROLL },
-                     GRP_FX[9] = { PG_PUNCH,  PG_FX, PG_CHO, PG_DLY, PG_REV,  PG_DIST,  PG_INS, PG_INSMIX,  PG_SLC },   /* (the sends, then each one's effect in their order) */
+                     GRP_FX[9] = { PG_PUNCH,  PG_FX, PG_DIST, PG_CHO, PG_DLY, PG_REV,  PG_SLC,  PG_INS, PG_INSMIX },   /* (the sends, then each one's effect in their order) */
                      GRP_GLO[9] = { PG_MIX,  PG_MUTE,  PG_TEMPO,  PG_MASTER, PG_DUCK, PG_GLUE, PG_COLOR,  PG_TEX1, PG_TEX2 },
-                     GRP_SAVE[6] = { PG_CLIPS,  PG_SONG,  PG_PROJ, PG_TOOLS,  PG_USER, PG_SCENES };
+                     GRP_SAVE[6] = { PG_CLIPS,  PG_SONG,  PG_PROJ,  PG_USER, PG_SCENES,  PG_TOOLS };
 /* the one table: a button, the tracks (1 DUST HALO, 2 PULSE, 4 ACID), its pages, those that begin a family (bit 0: the first page) */
 #define G_(b, m, l, f) { b, m, sizeof l, f, l }
 static const struct { uint8_t btn, trks, n; uint16_t fam; const uint8_t *l; } GRPS[] = {
-    G_(BTN_EDIT, 1, GRP_EDIT, 0x5), G_(BTN_EDIT, 4, GRP_AEDIT, 0x15), G_(BTN_EDIT, 2, GRP_DEDIT, 0x5), G_(BTN_SEQ, 5, GRP_SEQ, 0x7), G_(BTN_SEQ, 2, GRP_DGRID, 0x7),
+    G_(BTN_EDIT, 1, GRP_EDIT, 0x5), G_(BTN_EDIT, 4, GRP_AEDIT, 0x15), G_(BTN_EDIT, 2, GRP_DEDIT, 0xB), G_(BTN_SEQ, 5, GRP_SEQ, 0x7), G_(BTN_SEQ, 2, GRP_DGRID, 0x7),
     G_(BTN_ENV, 5, GRP_ENV, 0x7), G_(BTN_ENV, 2, GRP_DENV, 1), G_(BTN_LFO, 5, GRP_LFO, 0x7), G_(BTN_LFO, 2, GRP_DLFO, 1), G_(BTN_SEL, 5, GRP_SEL, 0x167),
-    G_(BTN_SEL, 2, GRP_DSEL, 0x3), G_(BTN_ARP, 5, GRP_ARP, 0x355), G_(BTN_ARP, 2, GRP_DARP, 1), G_(BTN_FX, 7, GRP_FX, 0x163), G_(BTN_GLO, 7, GRP_GLO, 0x8F),
-    G_(BTN_SAVE, 7, GRP_SAVE, 0x17) };
+    G_(BTN_SEL, 2, GRP_DSEL, 0x3), G_(BTN_ARP, 5, GRP_ARP, 0x355), G_(BTN_ARP, 2, GRP_DARP, 1), G_(BTN_FX, 7, GRP_FX, 0xC3), G_(BTN_GLO, 7, GRP_GLO, 0x8F),
+    G_(BTN_SAVE, 7, GRP_SAVE, 0x2F) };
 /* a PULSE sound's pages: SOURCE FILTER HIT AMP MIX, the knob used most first (engine.h GB_DK_*; DECAY on SOUND) */
 static const uint8_t DKP[5][4] = { { GB_DK_MODEL, GB_DK_PITCH, GB_DK_WAVE, GB_DK_RATIO }, { GB_DK_TONE, GB_DK_RESO, GB_DK_TYPE, GB_DK_DRIVE },
     { GB_DK_PUNCH, GB_DK_SWEEP, GB_DK_SNAP, GB_DK_CLICK }, { GB_DK_ATTACK, GB_DK_DECAY, GB_DK_CURVE, GB_DK_BEND }, { GB_DK_PAN, GB_DK_VELO, GB_DK_CHOKE, GB_DK_GRIT } };
@@ -4106,6 +4106,13 @@ COLD static void om_toggle(int m)                             /* the mode m, or 
     else if (trk == 1 && om_page(sticky) && back >= 0) sticky = back;
     say(!om[OMV_MODE] ? m == OM_OMNI ? "OMNI OFF" : "SPLIT OFF" : m == OM_OMNI ? "OMNI · BLACK CHORDS · WHITE NOTES" : "SPLIT · BASS LEFT · MELODY RIGHT");
 }
+COLD static void select_track(int t);
+COLD static void om_call(int m)                               /* SEL held + OCT+ or OCT-: from another track, HALO and its keyboard (on already: left on), its page open */
+{
+    int t = trk; if (t != 1) { go_page(grp_page(grp_of(BTN_SEL, t))); select_track(1); }
+    if (t == 1 || om[OMV_MODE] != m) om_toggle(m);
+    if (t != 1) go_page(m == OM_OMNI ? PG_OMNI : PG_SPLIT);
+}
 /* a controller's pads, notes 120-127 of the
  * pads' channel: OMNI, SPLIT (again: off), HOLD, then in OMNI the MINOR and the 7TH while held, in SPLIT DROP and EPIC;
  * AUTO or FOLLOW, the ARP, ACID FOLLOW. The screen says what changed */
@@ -6169,7 +6176,7 @@ COLD static void buttons(void)
         switch (b) {
         case BTN_OCT_DOWN:
             if (punch_on()) layer_used = 1;                  /* (FX: the reverb throw, above) */
-            else if (lay_on(BTN_SEL) && trk == 1) { layer_used = 1; om_toggle(OM_SPLIT); }   /* HALO: SPLIT on, off (SEL + OCT+: OMNI) */
+            else if (lay_on(BTN_SEL)) { layer_used = 1; om_call(OM_SPLIT); }   /* SPLIT on, off (SEL + OCT+: OMNI) */
             else if (lay_on(BTN_EDIT)) { layer_used = 1; undo_redo(0); }
             else if (hold_step >= 0) {
                 for (int i = -1, st; i < 16; i++) if ((st = held_step(i)) >= 0) { seq_step_reset(&Q, trk, st); seq_step_nudge(&Q, trk, st, 0); }
@@ -6186,7 +6193,7 @@ COLD static void buttons(void)
         case BTN_OCT_UP:
             if (punch_on()) layer_used = 1;                  /* (FX: the echo throw) */
             else if (lay_on(BTN_GLO)) { layer_used = 1; ml_on = (uint8_t)!ml_on; ml_pick = 0; say(ml_on ? "MIDI LEARN: TURN A KNOB" : "MIDI LEARN DONE"); }
-            else if (lay_on(BTN_SEL) && trk == 1) { layer_used = 1; om_toggle(OM_OMNI); }   /* HALO: OMNI on, off (SEL + OCT-: SPLIT) */
+            else if (lay_on(BTN_SEL)) { layer_used = 1; om_call(OM_OMNI); }   /* OMNI on, off (SEL + OCT-: SPLIT) */
             else if (lay_on(BTN_EDIT)) { layer_used = 1; undo_redo(1); }
             else if (hold_step >= 0) {                       /* the step's condition, the next one */
                 hold_erase = 0;
@@ -6576,7 +6583,7 @@ COLD static int pg_walk(int d)                                /* SELECT on a pag
 }
 COLD static void pg_turn(int d)                               /* PRESETS on a page: its button's page before or after, from one family into the next */
 {
-    if (sticky == PG_MIX) { mix_row = (uint8_t)clampi(mix_row + (d > 0 ? 1 : -1), 0, 5); return; }   /* (its rows) */
+    if (sticky == PG_MIX && (d < 0 || mix_row < 5)) { mix_row = (uint8_t)clampi(mix_row + (d > 0 ? 1 : -1), 0, 5); return; }   /* (its rows, then the next page) */
     int at, g = grp_at(sticky, trk, &at); if (g < 0) return;
     do at += d > 0 ? 1 : -1; while (at >= 0 && at < GRPS[g].n && !pg_shown(GRPS[g].l[at]));
     if (at >= 0 && at < GRPS[g].n) go_page(GRPS[g].l[at]);

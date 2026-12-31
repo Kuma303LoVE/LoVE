@@ -33,13 +33,13 @@ track(0); for (let i = 0; i < 3; i++) { tap('HOME'); tap('EDIT'); first(); turn(
 track(1); all(); down('SEL'); tap('OCT+'); up('SEL'); all(); down('SEL'); tap('OCT+'); tap('OCT-'); up('SEL'); all(); down('SEL'); tap('OCT-'); up('SEL');
 track(2); all(); track(3); all();
 // PULSE's 16 sounds, SOURCE's knobs by the MODEL chosen, HIT and MIX with it
-tap('EDIT'); for (let i = 0; i < 16; i++) { first(); see('SOUND'); turn(0, 1); for (let w = 0; w < 9; w++) { turn(4, 1); see('SOURCE'); turn(6, 1); see('HIT'); turn(6, -1); turn(0, -1); turn(6, 1); see('MIX'); turn(6, -1); turn(0, 1); } first(); turn(2, 1); }
+tap('EDIT'); for (let i = 0; i < 16; i++) { first(); see('SOUND'); turn(0, 1); for (let w = 0; w < 9; w++) { turn(4, 1); see('SOURCE'); turn(6, 1); see('HIT'); turn(6, 1); see('MIX'); turn(0, -1); } first(); turn(2, 1); }
 for (const t of [0, 1, 2, 3]) { track(t); tap('SEQ'); for (let i = 0; i < 4; i++) turn(0, -1); down('OCT+'); run(90); for (let i = 0; i < 6; i++) { see('SHEET'); turn(2, i < 1 ? -5 : 1); } up('OCT+'); see('SHEET'); tap('OCT-'); }
 track(1); tap('HOME'); turn(6, 1); see('SOUNDS'); for (let i = 0; i < 9; i++) { turn(2, 1); see(); } turn(5, 1); see(); for (let i = 0; i < 9; i++) { turn(2, -1); see(); }
 tap('SAVE'); first(); turn(0, 1); turn(5, 2); see('SONG'); tap('SAVE'); down(14); run(90); turn(3, 1); see('CLIP HELD'); up(14);
 tap('HOME'); down('HOME'); run(140); up('HOME'); fams(() => family(() => see('MENU'))); tap('HOME');
 tap('HOME'); tap('REC'); see('REC READY'); tap('REC');
-tap('FX'); first(); turn(0, 1); turn(6, 1); turn(6, 1); for (let i = 0; i < 24; i++) { turn(2, 1); see('DELAY'); }
+tap('FX'); first(); turn(0, 1); turn(6, 1); turn(6, 1); turn(6, 1); for (let i = 0; i < 24; i++) { turn(2, 1); see('DELAY'); }
 // (not reached here: shown by an empty project alone, by the ear's favourites, or no knob's)
 const BY_HAND = /^(\*\/MASTER|TAKE\/|REC READY\/MODE)/;
 for (const k in TIPS) if (!/BUTTONS/.test(k)) for (const g of ['k', 'c']) for (const l in TIPS[k][g]) if (!used.has(k + '/' + l) && !BY_HAND.test(k + '/' + l)) bad.push(`a text no page shows: ${k} ${l}`);

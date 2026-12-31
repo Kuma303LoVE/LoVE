@@ -1412,7 +1412,7 @@ static void sc_fxpages(void)
 {
     boot_wait(); tap(B_HOME); wait_ms(200);
     static const char *const T[4] = { "TAPE", "TUBE", "AMP", "FUZZ" }, *const C[4] = { "WARM", "WIDE", "STRING", "DETUNE" };
-    tap(B_FX); wait_ms(250); turn(ENC_SELECT, 2); wait_ms(250); EXPECT(sticky == PG_DIST, "FX, SELECT x2: not DIST (%d)", sticky);
+    tap(B_FX); wait_ms(250); turn(ENC_SELECT, 1); wait_ms(250); turn(ENC_PRESETS, 1); wait_ms(250); EXPECT(sticky == PG_DIST, "FX: not DIST after SENDS (%d)", sticky);
     turn(ENC_KNOB1, -4); wait_ms(200);
     for (int i = 0; i < 4; i++) {
         if (!i) { shot("dist-off"); turn(ENC_KNOB2, 60); wait_ms(200); EXPECT(base[trk][SP_DIST] > 0.4f, "DST did not turn"); }
@@ -1451,7 +1451,7 @@ static void sc_kept(void)
     EXPECT(sticky == PG_FX, "FX, SELECT: not the sends (%d)", sticky);
     float c0 = S.trk[trk].send_cho.tgt; turn(ENC_KNOB2, 10); wait_ms(200); shot("fx-sends");
     EXPECT(S.trk[trk].send_cho.tgt > c0, "FX: KNOB 2 did not turn CHO");
-    turn(ENC_SELECT, 1); wait_ms(250); EXPECT(sticky == PG_DIST, "FX, SELECT x2: not DIST (%d)", sticky);
+    turn(ENC_PRESETS, 1); wait_ms(250); EXPECT(sticky == PG_DIST, "FX, PRESETS: not DIST (%d)", sticky);
     tap(B_HOME); wait_ms(200);
     while (!is_drum(trk)) { turn(ENC_ALGORITHM, 1); wait_ms(200); }
     tap(B_SEL); wait_ms(250); EXPECT(sticky == PG_KIT, "PULSE SEL: not KIT (%d)", sticky);   /* (SEL = the kit, EDIT = the sound) */
@@ -1756,7 +1756,8 @@ static void sc_vis(void)
         turn(kb, -5); wait_ms(100); EXPECT(f->tgt < 0.0f, "MIX FILTER: no low-pass (%f)", (double)f->tgt);
         shot("mix-filter");
         for (int i = 0; i < 80 && f->tgt < 0.0f; i++) { turn(kb, 1); wait_ms(30); }
-        turn(ENC_PRESETS, 4); wait_ms(100); EXPECT(sticky == PG_MIX && mix_row == 5, "MIX: PRESETS not REV (%d %d)", sticky, mix_row);
+        turn(ENC_PRESETS, 3); wait_ms(100); EXPECT(sticky == PG_MIX && mix_row == 5, "MIX: PRESETS not REV (%d %d)", sticky, mix_row);
+        turn(ENC_PRESETS, 1); wait_ms(100); EXPECT(sticky == PG_MUTE, "MIX: PRESETS past REV not MUTE (%d)", sticky); turn(ENC_PRESETS, -1); wait_ms(100); EXPECT(sticky == PG_MIX && mix_row == 5, "back from MUTE: %d, row %d", sticky, mix_row);
         turn(ENC_SELECT, 1); wait_ms(100); EXPECT(sticky == PG_MUTE, "MIX REV, SELECT: not MUTE (%d)", sticky);   /* (MIX > MUTE > TEMPO) */
         turn(ENC_SELECT, 1); wait_ms(100); EXPECT(sticky == PG_TEMPO, "MUTE, SELECT: not TEMPO (%d)", sticky);
         tap(B_HOME); wait_ms(300); EXPECT(sticky == PG_TRACKS && V.mx_row == 0, "HOME: not the tracks' view (%d)", sticky);
@@ -3144,10 +3145,10 @@ static void sc_dmixer(void)
     turn(ENC_SELECT, -3); wait_ms(150);
     EXPECT(sticky == PG_PUNCH, "SELECT back: not on PUNCH (%d)", sticky);
     while (trk != dt) { turn(ENC_ALGORITHM, dt > trk ? 1 : -1); wait_ms(100); }
-    open_pg(B_EDIT, PG_DSHAPE); wait_ms(200);   /* (EDIT = SOUND MIX, SOURCE HIT) */
+    open_pg(B_EDIT, PG_DSHAPE); wait_ms(200);   /* (EDIT = SOUND, SOURCE HIT, MIX) */
     EXPECT(sticky == PG_DSHAPE, "PULSE EDIT: SOUND SOURCE, not on SOURCE (%d)", sticky);
     turn(ENC_PRESETS, 1); wait_ms(200); EXPECT(sticky == PG_DMOTION, "PULSE EDIT: not HIT after SOURCE (%d)", sticky);
-    turn(ENC_SELECT, -1); wait_ms(200); turn(ENC_PRESETS, 1); wait_ms(200); EXPECT(sticky == PG_DMIX, "PULSE EDIT: not MIX (%d)", sticky);
+    turn(ENC_PRESETS, 1); wait_ms(200); EXPECT(sticky == PG_DMIX, "PULSE EDIT: not MIX (%d)", sticky);
     tap(B_SEL); wait_ms(200); EXPECT(sticky == PG_KIT, "PULSE SEL: not KIT (%d)", sticky);   /* (SEL = the kit, no EDIT page twice) */
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_ENV, "PULSE SEL: not TUNE (%d)", sticky);
     turn(ENC_SELECT, 1); wait_ms(200); EXPECT(sticky == PG_ENV, "PULSE SEL past TUNE: not TUNE (%d)", sticky);
@@ -4129,6 +4130,11 @@ static void sc_omnisplit(void)
 {
     int l[10], n;
     boot_wait(); new_project(0); wait_ms(1500); turn(ENC_ALGORITHM, 1); wait_ms(200);
+    for (int k = 0; k < 4; k++) if (k != 1) for (int o = 0; o < 2; o++) {   /* SEL + OCT from another track: HALO with that keyboard, no octave moved; again from there, still on */
+        for (int g = 0; g < 2; g++) { tap(B_HOME); select_track(k); wait_ms(60); int o0 = oct; sel_oct(o); EXPECT(trk == 1 && oct == o0 && om[OMV_MODE] == (o ? OM_OMNI : OM_SPLIT) && sticky == (o ? PG_OMNI : PG_SPLIT), "SEL + OCT from %s: track %d, mode %d, page %d", TRK_NAME[k], trk, om[OMV_MODE], sticky); }
+        sel_oct(o); EXPECT(!om[OMV_MODE], "off again: %d", om[OMV_MODE]);
+    }
+    tap(B_HOME); wait_ms(60);
     n = pages_of(l); EXPECT(n == 4 && l[2] == PG_OMNI && l[3] == PG_SPLIT, "both off: %d pages", n);
     EXPECT(to_page(PG_SPLIT), "SPLIT not reached"); wait_ms(100); shot("split-off"); EXPECT(to_page(PG_OMNI), "OMNI not reached"); wait_ms(100); shot("omni-off");
     int o0 = oct; sel_oct(0); EXPECT(om[OMV_MODE] == OM_SPLIT && oct == o0 && sticky == PG_SPLIT, "SEL + OCT-: %d, octave %d, page %d", om[OMV_MODE], oct, sticky); SAID("SPLIT · BASS LEFT · MELODY RIGHT");
