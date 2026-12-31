@@ -263,7 +263,7 @@ static void clear_audio_state(bass303_t *b)
     int i;
     b->dc.x1 = b->dc.x2 = b->dc.y1 = b->dc.y2 = 0.0f;
     b->hp1_x1 = b->hp1_y1 = 0.0f;
-    b->f_y1 = b->f_y2 = b->f_y3 = b->f_y4 = b->fb_x1 = b->fb_y1 = b->lpb = 0.0f;
+    b->f_y1 = b->f_y2 = b->f_y3 = b->f_y4 = b->fb_x1 = b->fb_y1 = b->lpb = b->lpb2 = b->lpb3 = 0.0f;
     static const bass303_hb_t Z;
     for (i = 0; i < 2; i++) b->hb1[i] = b->d_up[i] = b->d_dn[i] = Z;
     b->ap_x1 = b->ap_y1 = b->hp2_y1 = 0.0f;
@@ -798,20 +798,20 @@ static void run(bass303_t *b, float *out, int n, float g, float gi)
     control(b, &w, n);
     osc(b, w.inc, w.inc_max, x, n);
     {   /* the highpass before the filter (808: none, its sub under 44 Hz kept); (LoVE) the lows the ladder's feedback takes, to give back in part */
-        const float b0 = b->hp1_b0, a1 = b->hp1_a1, c = 0.00710f;   /* (100 Hz, one pole) */
+        const float b0 = b->hp1_b0, a1 = b->hp1_a1, c = 0.00710f, c2 = 0.03155f;   /* (100 Hz, one pole; then two at 450 Hz: one alone let the wave's highs round the filter, heard with CUT closed) */
         const int hp = b->wave != BASS303_WAVE_SINE;
         const float keep = b->flt ? FLT[b->flt - 1].keep : BASS_KEEP;
-        float x1 = b->hp1_x1, y1 = b->hp1_y1, lp = b->lpb;
+        float x1 = b->hp1_x1, y1 = b->hp1_y1, lp = b->lpb, l2 = b->lpb2, l3 = b->lpb3;
         for (int i = 0; i < 2 * n; i += 2 * BASS303_CTRL) {
             const float bk = keep * w.rs[i / (2 * BASS303_CTRL)];
             for (int q = i; q < i + 2 * BASS303_CTRL; q++) {
                 float s = x[q];
                 if (hp) { y1 = b0 * (s - x1) + a1 * y1; x1 = s; s = y1; }
-                lp += c * (s - lp);
-                y[q] = s; lo[q] = bk * lp;
+                lp += c * (s - lp); l2 += c2 * (lp - l2); l3 += c2 * (l2 - l3);
+                y[q] = s; lo[q] = bk * l3;
             }
         }
-        b->hp1_x1 = x1; b->hp1_y1 = y1; b->lpb = lp;
+        b->hp1_x1 = x1; b->hp1_y1 = y1; b->lpb = lp; b->lpb2 = l2; b->lpb3 = l3;
     }
     if (b->flt) flt_run(b, &w, x, y, n);
     else if (b->fm > 0.0f) ladder_fm(b, &w, x, y, n, g, gi); else ladder_run(b, &w, y, n, g, gi);
@@ -882,7 +882,7 @@ void bass303_render(bass303_t *b, float *out, int n)          /* n: whole contro
     b->env_y = fm_flush(b->env_y); b->rc1_y = fm_flush(b->rc1_y); b->rc2_y = fm_flush(b->rc2_y); b->amp_y = fm_flush(b->amp_y);
     /* (LoVE) the filter's and the highpasses' too: with RESO at 0 the feedback highpass gets no
      * input and decays for ever, into the denormals (tests/denorm_test.c: 3063 blocks, the 303 at RESO 0) */
-    b->hp1_x1 = fm_flush(b->hp1_x1); b->hp1_y1 = fm_flush(b->hp1_y1); b->lpb = fm_flush(b->lpb);
+    b->hp1_x1 = fm_flush(b->hp1_x1); b->hp1_y1 = fm_flush(b->hp1_y1); b->lpb = fm_flush(b->lpb); b->lpb2 = fm_flush(b->lpb2); b->lpb3 = fm_flush(b->lpb3);
     b->f_y1 = fm_flush(b->f_y1); b->f_y2 = fm_flush(b->f_y2); b->f_y3 = fm_flush(b->f_y3); b->f_y4 = fm_flush(b->f_y4);
     b->fb_x1 = fm_flush(b->fb_x1); b->fb_y1 = fm_flush(b->fb_y1);
     b->ap_x1 = fm_flush(b->ap_x1); b->ap_y1 = fm_flush(b->ap_y1); b->hp2_y1 = fm_flush(b->hp2_y1);
