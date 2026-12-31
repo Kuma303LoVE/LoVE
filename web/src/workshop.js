@@ -8,11 +8,11 @@ words({
   wsFxHelp: 'START and END choose the part the tools and the effects change, and what BOUNCE keeps. A pad puts its effect on, DOSE says how much of the last one; another pad goes over it.',
   voTabs: ['VOICE', 'OBJECTS'], obSets: ['NOISE · NOTE', 'BRIGHT', 'MOVE', 'PULSE', 'SPACE'], obChord: 'tuned to', obDice: '⚄ ANOTHER', obGo: 'MAKE', obOwn: 'ITS OWN',
   obHelp: 'Sounds from the riser to the hit, tuned to the chord chosen: a RISER ends on it, a DROP falls to its root. NOISE · NOTE: from breath to the chord. MOVE: how far it goes. PULSE: its beating (BUBBLES, MACHINE: how many). ANOTHER: the same settings, another throw of the dice.', voText: 'type a few words', voLang: ['ENGLISH', 'FRENCH'], voFrom: 'sings', voFroms: ['THE TEXT', 'THE SOUND IN THE BOX'], voVoice: 'voice', voChords: 'chords', voKey: 'key', voOct: 'octave', voLen: 'length',
-  voLens: ['AS SAID', '1 BEAT', '2 BEATS', '1 BAR', '2 BARS', '4 BARS'], voOne: 'ONE CHORD', voEach: 'A CHORD A WORD', voClear: 'CLEAR', voHit: 'HIT', voSpace: 'SPACE', voPace: 'SPEED', voDirt: 'DIRT', voLevel: 'level', voGo: 'SING', voNoBox: 'Nothing in the box: put a sound there first, or record your voice.', voNone: 'Nothing to sing: type a word.',
+  voLens: ['AS SAID', '1 BEAT', '2 BEATS', '1 BAR', '2 BARS', '4 BARS'], voOne: 'ONE CHORD', voEach: 'A CHORD A WORD', voClear: 'CLEAR', voHit: 'HIT', voSpace: 'SPACE', voPace: 'SPEED', voDirt: 'DIRT', voGrain: 'GRAIN', voLevel: 'level', voGo: 'SING', voNoBox: 'Nothing in the box: put a sound there first, or record your voice.', voNone: 'Nothing to sing: type a word.',
   voHelp: 'The text, or a voice of yours in the box (● RECORD), sung on the chords of OMNI\'s banks. A CHORD A WORD: click the chords in their order, each word takes the next one. HIT: a hit tuned to the chord, under the voice (OFF: the voice alone). A setting turned is heard at once; an effect put on it since, SING starts again.'
 });
 Object.assign(SM, { hist: [], redo: [], last: null, cell: null });
-const VO = { text: 'love', pace: 50, dirt: 0, fr: null, from: 0, voice: 0, group: 2, bank: 12, key: 0, oct: 0, each: false, list: [0], hit: 1, level: 80, space: 35, len: 0, made: null, src: null, run: 0, tab: 0 };
+const VO = { text: 'love', pace: 50, grain: 0, dirt: 0, fr: null, from: 0, voice: 0, group: 2, bank: 12, key: 0, oct: 0, each: false, list: [0], hit: 1, level: 80, space: 35, len: 0, made: null, src: null, run: 0, tab: 0 };
 const OB = { type: 0, dirt: 0, len: 0, oct: 0, set: OBJECTS[0].set.slice(), seed: 1 };
 const paceOf = v => v < 50 ? 0.4 ** ((50 - v) / 50) : 3 ** ((v - 50) / 50);   /* the SPEED fader: x0.4, x1 in the middle, x3 */
 const VO_BEATS = [0, 1, 2, 4, 8, 16];
@@ -168,7 +168,7 @@ async function voSing(again) {                            /* again: a setting tu
     else { const s = VO.text.trim() && await sayText(VO.text.trim(), VO.fr, paceOf(VO.pace)); if (!s) { log(L('voNone'), 'bad'); return; } x = s.x; words = s.words; slow = s.slow; }
     if (run !== VO.run || (again && wsStale())) return;
     const bank = OMNI.banks[VO.bank][1], beats = VO_BEATS[VO.len];
-    const r = voiceMake({ x, words, slow, chords: VO.list.map(i => bank[i]), key: VO.key, oct: VO.oct, voice: VO.voice, len: beats ? Math.round(beats * 60 / TB.bpm * SR) : 0, hit: VO.hit - 1, hitLevel: VO.level / 100, space: VO.space / 100, dirt: VO.dirt / 100 });
+    const r = voiceMake({ x, words, slow, chords: VO.list.map(i => bank[i]), key: VO.key, oct: VO.oct, voice: VO.voice, len: beats ? Math.round(beats * 60 / TB.bpm * SR) : 0, hit: VO.hit - 1, hitLevel: VO.level / 100, space: VO.space / 100, grain: VO.grain / 100, dirt: VO.dirt / 100 });
     wsMade(r, VO.from ? 'VOICE' : VO.text, again);
   } catch (e) { fail(e); } finally { if (run === VO.run) SM.prog.textContent = ''; }
 }
@@ -206,6 +206,7 @@ function voBox() {
   line(L('voOct'), select([-1, 0, 1].map(n => [n, plus(n)]), VO.oct, set('oct', 1)), el('span', 'dim', L('voLen')), select(L('voLens').map((t, i) => [i, t]), VO.len, set('len', 1)));
   line(L('voHit'), select([[0, L('off')], ...HITS.map((h, i) => [i + 1, h.n])], VO.hit, v => { VO.hit = +v; voTurn(); }), el('span', 'dim', L('voLevel')), range('level', 0, 100));
   line(L('voSpace'), range('space', 0, 100));
+  { const i = range('grain', 0, 100); i.id = 'vograin'; line(L('voGrain'), i); }
   { const i = range('dirt', 0, 100); i.id = 'vodirt'; line(L('voDirt'), i); }
   return w;
 }
