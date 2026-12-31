@@ -15,8 +15,30 @@ words({
   songRead: 'READ', songSend: 'SEND', songLen: 'LENGTH (bars)', addLine: '+ line', bar: 'bar', songSent: 'Song sent: ', lines: ' lines'
 });
 const R = { t: 0, pt: 255, follow: true, P: null, lo: 48, rows: 30, sel: new Set(), grid: 96, len: 96, vel: 100, lockP: 48, drag: null, hist: [], fut: [], clip: null, s: null, scale: 'auto', ed: 0, due: 0, peek: 0 };
-const RH = () => R.t === DRUM_T ? 22 : 15, VH = 64, KH = 64, X0 = 58;
+const RH = () => R.t === DRUM_T || kitT() ? 22 : 15, VH = 64, KH = 64, X0 = 58;
 const drumT = () => R.t === DRUM_T;
+/* DUST on KIT: how many sounds, each one's name ('' none): note 60 the first (from START), round. As the FM-1 tells it (fw/main.c dust_kit,
+ * kit_count, note_name): the sound playing's; the names, the sheet at the end of the slot's data, read again when its data are others. null: no kit */
+const SPX0 = 45, kitSheets = {};
+async function kitOf(s) {
+  if (!s || R.t || s.d.name !== 'SLICE') return null;
+  const src = s.v[0], x = s.v[SPX0], c = s.v[1] < 4 ? 4 << s.v[1] : 16;
+  if (x ? x < 64 : src) { if (x || src > 24) return null; }
+  if (!src || src > 24) return { n: src ? c : 16, names: [], start: s.v[2] };
+  const part = async (off, n) => (await retryBusy(() => ask(ED.SAMPLE, [5, src - 1, ...w32(off), ...w16(n)]), 20)).slice(10);
+  const h = await part(0, 28), nz = h[6], sig = Array.from(h).join(); if (!x && nz < 2) return null;
+  if (!kitSheets[src] || kitSheets[src].sig !== sig) {
+    const names = []; if (str(h, 24, 4) === 'KCEL') { const q = await part(512 + u32(h, 16) - 160, 160); for (let i = 0; i < 16; i++) names.push(str(q, 10 * i, 6).trim()); }
+    kitSheets[src] = { sig, names };
+  }
+  return { n: nz > 1 ? nz : c, names: kitSheets[src].names, start: s.v[2] };
+}
+const kitT = () => !R.t && !!R.kit;
+const kitName = n => n < 60 ? '' : R.kit.names[((n - 60) + R.kit.start) % R.kit.n] || 'PAD ' + (n - 59);
+function kitRows() {                                    /* its sounds, and the notes written past them */
+  const m = R.P.notes.map(n => n.note), lo = Math.min(60, ...m), hi = Math.max(59 + Math.min(16, R.kit.n), ...m); if (hi - lo >= 48) return false;
+  R.lo = lo; R.rows = hi - lo + 1; return true;
+}
 /* a lock's value named and read as the screen shows it (the sound's own units, its choices) */
 function lockName(k) { return k >= 48 ? LK_MIX[k - 48] || '#' + k : R.s ? pName(R.s, k) : '#' + k; }
 const lockVal = (k, v) => k < 48 && !R.s ? String(v) : lockText(R.s, k, v);
@@ -28,12 +50,12 @@ function lockPick() {                                   /* the value shown: one 
 async function rollLoad() {
   if (!info) return; const t = R.t, pt = R.pt;
   try {
-    await rollFlush(); const ed = R.ed, P = await patRead(t, pt), s = await getSound(t).catch(() => null), same = R.P && R.P.t === P.t && R.P.pt === P.pt;
+    await rollFlush(); const ed = R.ed, P = await patRead(t, pt), s = await getSound(t).catch(() => null), kit = await kitOf(s).catch(() => null), same = R.P && R.P.t === P.t && R.P.pt === P.pt;
     if (t !== R.t || pt !== R.pt || R.drag || (same && R.ed !== ed)) return;   /* (another clip asked for since, or a touch: what is shown is newer) */
     if (!same) { R.hist = []; R.fut = []; }                 /* (↶: this clip's own) */
-    R.P = P; R.s = s; R.sel.clear();
+    R.P = P; R.s = s; R.kit = kit; R.sel.clear();
     if (drumT()) { R.lo = 0; R.rows = 16; }
-    else { R.rows = 30; if (R.P.notes.length) { const mn = Math.min(...R.P.notes.map(n => n.note)), mx = Math.max(...R.P.notes.map(n => n.note)); R.lo = clamp(Math.round((mn + mx) / 2) - 15, 0, 127 - R.rows + 1); } }
+    else if (!kitT() || !kitRows()) { R.rows = 30; if (R.P.notes.length) { const mn = Math.min(...R.P.notes.map(n => n.note)), mx = Math.max(...R.P.notes.map(n => n.note)); R.lo = clamp(Math.round((mn + mx) / 2) - 15, 0, 127 - R.rows + 1); } }
     lockPick(); drawSeqTools(); drawRoll();
   } catch (e) { fail(e); }
 }
@@ -85,7 +107,7 @@ function scaleFind(notes) {
   return best;
 }
 function scaleNow() {
-  if (drumT() || !R.P || R.scale === 'off') return null;
+  if (drumT() || kitT() || !R.P || R.scale === 'off') return null;
   if (R.scale === 'auto') return scaleFind(R.P.notes);
   const [r, m] = R.scale.split(' '); return { r: +r, m };
 }
@@ -106,7 +128,7 @@ function drawSeqTools() {
   const md = el('span', 'seg'); md.title = L('modeTip');
   md.append(button(L('mSel'), () => setMode('sel'), 'sm' + (R.mode !== 'draw' ? ' on' : ''), L('modeTip')), button(L('mDraw'), () => setMode('draw'), 'sm' + (R.mode === 'draw' ? ' on' : ''), L('modeTip')));
   row.append(md, el('span', 'dim', L('steps')), st, el('span', 'dim', L('grid')), gr, el('span', 'dim', L('len')), ln, el('span', 'dim', L('vel')), vl, el('span', 'dim', L('lockOf')), lk);
-  if (!drumT()) { const items = [['auto', L('sAuto') + ' (' + scaleName(scaleFind(R.P ? R.P.notes : [])) + ')'], ['off', L('sOff')]];
+  if (!drumT() && !kitT()) { const items = [['auto', L('sAuto') + ' (' + scaleName(scaleFind(R.P ? R.P.notes : [])) + ')'], ['off', L('sOff')]];
     for (const m of ['maj', 'min']) for (let r = 0; r < 12; r++) items.push([r + ' ' + m, NN[r] + ' ' + m]);
     row.append(el('span', 'dim', L('scale')), select(items, R.scale, v => { R.scale = v; drawRoll(); })); }
   if (!drumT()) row.append(button('▲ oct', () => { R.lo = Math.min(127 - R.rows + 1, R.lo + 12); drawRoll(); }, 'sm'), button('▼ oct', () => { R.lo = Math.max(0, R.lo - 12); drawRoll(); }, 'sm'));
@@ -143,13 +165,13 @@ function drawRoll() {
   g.fillStyle = '#000'; g.fillRect(0, 0, G.W, G.H);
   const SC = scaleNow();
   for (let r = 0; r < R.rows; r++) {
-    const n = R.lo + R.rows - 1 - r, y = r * G.rh, k = n % 12, black = !drumT() && [1, 3, 6, 8, 10].includes(k);
+    const n = R.lo + R.rows - 1 - r, y = r * G.rh, k = n % 12, black = !drumT() && !kitT() && [1, 3, 6, 8, 10].includes(k);
     g.fillStyle = black ? '#000' : T.tile; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1);
     if (SC) { const iv = (k - SC.r + 12) % 12, inS = MODES[SC.m].includes(iv);
       if (!inS) { g.fillStyle = '#00000080'; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1); }
       else { g.fillStyle = col; g.globalAlpha = iv === 0 ? 0.22 : 0.07; g.fillRect(X0, y, G.W - X0 - 4, G.rh - 1); g.globalAlpha = iv === 0 ? 1 : 0.6; g.fillRect(X0 - 4, y, 3, G.rh - 1); g.globalAlpha = 1; } }
     g.fillStyle = T.second; g.font = "600 15px 'Barlow Condensed'";
-    const lab = drumT() ? PADN[n] : (k === 0 ? 'C' + (Math.floor(n / 12) - 1) : ['', '', 'D', '', 'E', 'F', '', 'G', '', 'A', '', 'B'][k]);
+    const lab = drumT() ? PADN[n] : kitT() ? kitName(n) : (k === 0 ? 'C' + (Math.floor(n / 12) - 1) : ['', '', 'D', '', 'E', 'F', '', 'G', '', 'A', '', 'B'][k]);
     if (lab) g.fillText(lab, 4, y + G.rh * 0.72);
   }
   if (SC) { g.font = "700 15px 'Barlow Condensed'"; g.fillStyle = col; g.textAlign = 'right'; g.fillText(scaleName(SC), G.W - 10, 14); g.textAlign = 'left'; }
@@ -383,6 +405,7 @@ liveHooks.push(st => {
   if (!$('tab_seq').classList.contains('on') || !R.P) return;
   const tk = st.t[R.t];
   if (R.pt === 255 && (R.P.t !== R.t || (R.follow && tk.cur !== R.P.pt)) && !R.drag) { soon('rollre', rollLoad, 100); return; }
+  if (!R.t && R.kitSnd !== tk.preset && !R.drag) { R.kitSnd = tk.preset; soon('rollre', rollLoad, 100); }   /* (DUST has another sound: a kit, its names) */
   const rec = st.rec && st.playing && st.trk === R.t && (R.pt === 255 || R.pt === tk.cur); if (rec) R.due = 2;
   if (R.due && !R.drag && Date.now() - R.peek > 1000) { if (!rec) R.due--; R.peek = Date.now(); rollPeek(); }   /* (REC ended: two more, the last notes and the lengths of those still held) */
   if (R.trkKnobs) { R.trkKnobs[0].set(tk.div); R.trkKnobs[1].set(tk.gate); R.trkKnobs[2].set(tk.swing); R.trkKnobs[3].set(tk.quant); } else drawTrackSet();

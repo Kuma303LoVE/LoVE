@@ -979,7 +979,7 @@ static void page_drums(const ui_view *v)
         gfx_text_r(&font_m, 236, 7 + font_l.cap - font_m.cap, v->cell, WHITE);
         gfx_fill(0, 39, 240, 1, LINE);
     }
-    for (int r = 0; r < 16; r++) {
+    for (int r = 0; r < v->drum_n; r++) {
         int y = 46 + r * 8;
         if (!gfx_visible(0, y - 3, GFX_W, 11)) continue;
         int sel = r == v->drum_sel;
@@ -1031,7 +1031,7 @@ static void page_notes(const ui_view *v)
     int named = 0, sel_p = -1;
     for (int i = 0; i < v->nr_n && i < UI_NOTES_MAX; i++) if (v->nr[i].flags & NR_SEL) sel_p = v->nr[i].pitch;
     int ys[16], ny = 0;                                   /* (the edited note's name first; no name over another) */
-    for (int pass = 0; pass < 2; pass++) for (int n = lo; n <= hi; n++) {
+    for (int pass = v->nr_kit ? 2 : 0; pass < 2; pass++) for (int n = lo; n <= hi; n++) {
         if (pass == 0 ? n != sel_p : (n == sel_p || (n % 12 && !(n == lo && !named && hi - lo < 12)))) continue;
         if (n % 12 == 0) named = 1;
         char b[8], *p = b; { const char *q = harm_note_name[n % 12]; while (*q) *p++ = *q++; }   /* (the octave below C0: -1) */

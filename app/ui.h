@@ -77,9 +77,10 @@ typedef struct {
     uint8_t om_ch[10], om_cur, om_next, om_key, om_min;   /* OMNI: its chords as heard (root + 12 * type), the one the white keys play and AUTO's next (255 none); the key they are spelled in, minor */
     omni_path om_path[4]; uint8_t om_span;         /* GLISS, each note's way (harmony.h), all of them in om_span half legs */
     uint8_t st_n, st_x[8], st_v[8], st_rhy, st_pl[16];   /* STRUM: its strings, when each is struck (0..200), how hard (0..100); a rhythm: its places, 0 a rest, 1 soft, 2 struck, + 4 from the top down, 8 none */
-    /* PULSE's grid: each sound's steps (bit i), the sound, the playhead, the step picked (-1 none), its sound's levels and ratchets (2 bits a step) */
-    uint16_t drum_row[16]; uint8_t drum_sel; int8_t drum_at, drum_cur; uint32_t drum_lvl, drum_rat;
+    /* the grid of PULSE, of DUST's KIT: each sound's steps (bit i), how many sounds, the sound, the playhead, the step picked (-1 none), its sound's levels and ratchets (2 bits a step) */
+    uint16_t drum_row[16]; uint8_t drum_n, drum_sel; int8_t drum_at, drum_cur; uint32_t drum_lvl, drum_rat;
     const char *pad_names[16];                     /* PULSE: each cell's name, as it plays now (KICK, SNARE, U5) */
+    uint8_t nr_kit;                                /* UI_NOTES on DUST's KIT: no notes' names (the sound's, on its knob) */
     uint8_t nr_n, nr_lo, nr_hi, nr_cur, nr_play, nr_cols, nr_bar;   /* UI_NOTES: the notes (nr: x, len in 64ths of the steps shown), the pitches shown, the
                                                       step edited (0 .. nr_cols - 1), the playhead (64ths; 255 none), the steps shown (0: 16), the steps in
                                                       a bar (the track's DIV; 0: 16) */

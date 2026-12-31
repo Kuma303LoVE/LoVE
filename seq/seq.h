@@ -194,7 +194,7 @@ int seq_step_info(const seq_t *s, int trk, int step, int *cond, int *ratchet);  
  * 0-15), `note`'s hits (note < 0: any) and their velocity and ratchet. (Was a pass a step and a sound: 256 passes
  * of a full pattern for the drums' grid, some milliseconds on the FM-1: the sound's crackle) */
 typedef struct { uint16_t any, cond, rat, lock, hit, row[16]; uint8_t vel[16], ratn[16]; } seq_cells;
-void seq_cells_get(const seq_t *s, int trk, int first, int note, seq_cells *c);
+void seq_cells_get(const seq_t *s, int trk, int first, int note, int kit, seq_cells *c);   /* kit > 0: the rows are its sounds, note 60 the first, round (note: the row) */
 int seq_step_get(const seq_t *s, int trk, int step, int *note, int *vel, int *nudge);   /* 0: an empty step */
 void seq_step_note(seq_t *s, int trk, int step, int delta);   /* every note of the step, semitones */
 void seq_step_vel(seq_t *s, int trk, int step, int vel);
