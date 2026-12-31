@@ -21,8 +21,8 @@ function see(want) {
   return s;
 }
 const turns = () => info().split('|')[12] === 'P', fams = f => { for (let i = 0; i < 12; i++) turn(0, -1); for (let i = 0; i < 10; i++) { f(); turn(0, 1); } };
-// (a family's pages: PRESETS, all the way back, then on)
-const family = f => { for (let i = 0; i < 6; i++) turn(6, -1); for (let i = 0; i < 6; i++) { f(); turn(6, 1); } }, first = () => { for (let i = 0; i < 12; i++) turn(0, -1); for (let i = 0; i < 6; i++) turn(6, -1); };
+// (a family's pages: PRESETS on from its first, into the next ones too)
+const family = f => { for (let i = 0; i < 10; i++) { f(); turn(6, 1); } }, first = () => { for (let i = 0; i < 12; i++) turn(0, -1); for (let i = 0; i < 6; i++) turn(6, -1); };
 const pages = b => { tap(b); fams(() => family(() => { const s = see(); if (s.split('|')[0] === 'INSERT') for (let k = 0; k < 9; k++) { turn(2, 1); see(); } })); };
 const held = () => { for (const b of ['FX', 'SEL', 'ARP', 'EDIT', 'GLO', 'SAVE', 'SEQ']) { tap('HOME'); down(b); turn(2, 1); see('+' + b); up(b); }
   tap('HOME'); down('SEQ'); down(16); see('STEP'); up(16); up('SEQ'); };
@@ -39,7 +39,7 @@ track(1); tap('HOME'); turn(6, 1); see('SOUNDS'); for (let i = 0; i < 9; i++) { 
 tap('SAVE'); first(); turn(0, 1); turn(5, 2); see('SONG'); tap('SAVE'); down(14); run(90); turn(3, 1); see('CLIP HELD'); up(14);
 tap('HOME'); down('HOME'); run(140); up('HOME'); fams(() => family(() => see('MENU'))); tap('HOME');
 tap('HOME'); tap('REC'); see('REC READY'); tap('REC');
-tap('FX'); first(); turn(0, 1); for (let i = 0; i < 6; i++) turn(6, -1); turn(6, 1); turn(6, 1); for (let i = 0; i < 24; i++) { turn(2, 1); see('DELAY'); }
+tap('FX'); first(); turn(0, 1); turn(6, 1); turn(6, 1); for (let i = 0; i < 24; i++) { turn(2, 1); see('DELAY'); }
 // (not reached here: shown by an empty project alone, by the ear's favourites, or no knob's)
 const BY_HAND = /^(\*\/MASTER|TAKE\/|REC READY\/MODE)/;
 for (const k in TIPS) if (!/BUTTONS/.test(k)) for (const g of ['k', 'c']) for (const l in TIPS[k][g]) if (!used.has(k + '/' + l) && !BY_HAND.test(k + '/' + l)) bad.push(`a text no page shows: ${k} ${l}`);

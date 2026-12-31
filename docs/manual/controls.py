@@ -8,7 +8,7 @@ import html
 
 # a page: (name on screen, [KNOB 1..4 labels], what it is, where it shows). Where: None everywhere, else its tracks: "HALO" all the
 # time, "HALO OMNI" "HALO SPLIT" while that keyboard is on, "HALO OFF" while neither is; "DUST SAMPLE" "DUST SLICE" "DUST KIT" in that MODE.
-# "+" at its end: a page of the same family as the one before it (PRESETS goes to it); the others begin one (SELECT), a tab at the foot of the screen
+# "+" at its end: a page of the same family as the one before it (PRESETS goes to every page, one by one); the others begin one (SELECT jumps to it), a tab at the foot of the screen
 # a button: its pages in order
 SYNTH = ("DUST", "HALO", "ACID")
 TRACKS = SYNTH + ("PULSE",)
@@ -82,13 +82,13 @@ BUTTONS = [
     dict(key="SEL", pages=[
         ("SCALE", ["ROOT", "SCALE", "KEYS", "CHORD"], "key, scale, the keyboard in the scale, a chord per key", SYNTH),
         ("PITCH", ["PITCH", "STRUM", "SMOOTH", ""], "transpose, strummed chords, how chords lead into each other", SYNTH),
-        ("OMNI", ["GROUP", "BANK", "AUTO", "GLISS"], "HALO: chord progressions on the black keys, what they do once let go (AUTO: HOLD, or the next chord every 1/2, 1, 2, 4 bars), how they slide (turn on: SEL held + OCT+)", ("HALO OFF", "HALO OMNI")),
+        ("OMNI", ["GROUP", "BANK", "AUTO", "GLISS"], "HALO: chord progressions on the black keys, what they do once let go (AUTO: HOLD, or the next chord every 1/2, 1, 2, 4 bars), how they slide (turn on: KNOB 1, or SEL held + OCT+)", ("HALO",)),
         ("SUS", ["SUS", "STRING", "LEVEL", "ACID"], "OMNI on: how long the white keys' notes last, what they do on a new chord, the chord's volume, ACID following", ("HALO OMNI",), "+"),
         ("USER", ["ROOT", "TYPE", "LOOP", "COPY"], "OMNI on: make your USER bank, choose the length AUTO plays", ("HALO OMNI",), "+"),
         ("GLISS", ["MODE", "RATE", "NOTCH", "SPREAD"], "OMNI on: the settings of the slide chosen on the OMNI page: one chord into the next (LINK), each struck (STRIKE), or linked only if the last black key is still down (LEGATO), its rate on the tempo's grid, its notches, its voices one after the other", ("HALO OMNI",)),
         ("STRUM", ["MODE", "TIME", "CURVE", "STRINGS"], "OMNI on: the black keys' chord strummed: the order of the strings (UP, DOWN, ALT, OUT, IN, BASS, RAND), the time from the first to the last (in ms or on the tempo), faster and faster or slower and slower, how many strings (4 to 8)", ("HALO OMNI",)),
         ("RHYTHM", ["RHYTHM", "RATE", "VELO", "HUMAN"], "OMNI on: the held chord strummed again in a rhythm, that rhythm's rate, the force rising or falling from string to string, how uneven it is", ("HALO OMNI",), "+"),
-        ("SPLIT", ["SPLIT", "HOLD", "POINT", "FOLLOW"], "HALO: bass on the left, melody on the right (turn on: SEL held + OCT−)", ("HALO OFF", "HALO SPLIT")),
+        ("SPLIT", ["SPLIT", "HOLD", "POINT", "FOLLOW"], "HALO: bass on the left, melody on the right (turn on: KNOB 1, or SEL held + OCT−)", ("HALO",)),
         ("BASS", ["DROP", "EPIC", "LEVEL", "ACID"], "SPLIT on: the bass's octave, the added fifth and octave, its volume, ACID following", ("HALO SPLIT",), "+"),
         ("KIT", ["KIT", "LEVEL", "REVERB", "PAN"], "", ("PULSE",)),
         ("TUNE", ["TUNE", "DECAY", "", ""], "", ("PULSE",))],
@@ -134,8 +134,8 @@ ALSO = {("SOURCE", "FM RAT"): ("COLOUR", "SPREAD", "BODY"), ("HIT", "PUNCH"): ("
         ("MIX", "FM"): ("NOISE", "RING", "WASH", "ROOM"), ("OMNI", "GROUP"): ("OMNI",)}
 
 OTHERS = [("ALGORITHM", "turned: chooses the track"),
-          ("PRESETS", "turned: next or previous page of the family open; on the TRACKS screen: the sound, in the SOUNDS list; on NOTES: the zoom; on MIX: the row; on the CLIPS screen: the scenes"),
-          ("SELECT", "turned: next or previous family of pages; on the TRACKS screen: the tempo"),
+          ("PRESETS", "turned: the button's next or previous page; on the TRACKS screen: the sound, in the SOUNDS list; on NOTES: the zoom; on MIX: the row; on the CLIPS screen: the scenes"),
+          ("SELECT", "turned: jumps to the next or previous name at the foot of the screen; on the TRACKS screen: the tempo"),
           ("KNOB 1–4", "the four values shown"),
           ("PLAY", "play and stop"), ("REC", "record; held 2 s: erases the track's clip; held + KNOB 1 and 2: what a take writes (WRITE), over the clip or in its place (PASS)", "+"),
           ("OCT− OCT+", "the keyboard's octave; on PULSE, held: soft or hard hits")]

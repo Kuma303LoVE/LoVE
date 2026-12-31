@@ -4,7 +4,7 @@
  *
  * 4 tracks, one instrument each: 1 DUST (the sampler: SAMPLE, SLICE, KIT), 2 HALO (pads: FM6, DX7), 3 ACID (the
  * 303), 4 PULSE (the drums, one sound per white key). ALGORITHM picks the track, HOME > PRESETS its sound.
- * A button TAPPED opens its pages, in families: SELECT goes from family to family, PRESETS from page to page; HELD it opens its layer: the 16
+ * A button TAPPED opens its pages, in families: PRESETS goes from page to page, SELECT from family to family; HELD it opens its layer: the 16
  * white keys become 16 tiles on the screen (rows of four) and KNOB 1-4 the four dials. A layer held and HOME
  * tapped: the layer stays open (LOCK), both hands free; any other button lets it go.
  * Every button, its pages, what KNOB 1-4 do on each and what it does held: docs/manual/controls.py (the manual's map).
@@ -51,7 +51,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B6.6"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B6.7"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 #ifndef BUILD
 #define BUILD "TEST"                           /* (fw/build.sh: four letters worked out from the sources: other sources, another build; the same, the same) */
 #endif
@@ -176,7 +176,7 @@ static const uint8_t PAD_MODEL[16] = { 0, 0, 1, 2, 3, 4, 3, 0, 1, 0, 0, 5, 5, 3,
 enum { PAGES(P_ENUM) PG_NPG };
 #define IS_NOTES(pg) ((pg) == PG_NOTES || (pg) == PG_NOTES2)   /* the piano roll, its two pages */
 static const char *const PG_NAME[PG_NPG] = { PAGES(P_NAME) };
-/* each button's pages, in families: SELECT goes from one family to the next, PRESETS through the pages of the one open (both stop at the
+/* each button's pages, in families: PRESETS goes from one page to the next, SELECT from one family to the next, on its first page (both stop at the
  * ends). A family is called as its first page. One button = one domain, no page reached two ways. A track shows those it has: pg_on */
 static const uint8_t GRP_EDIT[4] = { PG_OSC, PG_FILTER,  PG_VOICE, PG_VOICE2 }, GRP_AEDIT[5] = { PG_OSC, PG_AFLT,  PG_FILTER, PG_VOICE,  PG_VOICE2 },
                      GRP_DEDIT[4] = { PG_DSOUND, PG_DMIX,  PG_DSHAPE, PG_DMOTION },
@@ -1312,8 +1312,7 @@ static int shown_after(void)
 COLD static int pg_on(int pg, int t)
 {
     int en = S.trk[t].patch.engine, m = om[OMV_MODE];
-    if (pg == PG_OMNI) return t == 1 && m != OM_SPLIT;         /* (HALO's two keyboards: one on, the other's pages away) */
-    if (pg == PG_SPLIT) return t == 1 && m != OM_OMNI;
+    if (pg == PG_OMNI || pg == PG_SPLIT) return t == 1;        /* (HALO's two keyboards: each one's first page always there, its KNOB 1 turns it on in place of the other; the rest while it is on) */
     if (pg == PG_SPLIT2) return t == 1 && m == OM_SPLIT;
     if ((pg > PG_OMNI && pg <= PG_STRUM2) || (pg >= PG_HARP && pg <= PG_HARP4)) return t == 1 && m == OM_OMNI;
     if (pg >= PG_RIFF && pg <= PG_ARP2) return t == 2 ? pg <= PG_RIFF4 : pg > PG_RIFF4;   /* (ACID's arpeggiator is RIFF) */
@@ -1326,7 +1325,6 @@ COLD static int pg_on(int pg, int t)
 static int pg_shown(int pg) { return pg_on(pg, trk); }
 #define NGRPS ((int)(sizeof GRPS / sizeof GRPS[0]))
 static uint8_t grp_last[NGRPS];                  /* the page each group showed last (its place there; 0: its first) */
-static uint8_t fam_last[PG_NPG];                 /* and each family, by the page its line begins with (0: its first) */
 static int trk_bit(int t) { return is_drum(t) ? 2 : t == 2 ? 4 : 1; }   /* (GRPS trks) */
 COLD static int grp_of(int b, int t)             /* button b's pages on track t: a line of GRPS (-1: none) */
 {
@@ -1350,13 +1348,12 @@ COLD static int grp_page(int g)                  /* what group g opens on: the p
     if (!pg_shown(GRPS[g].l[k])) for (k = 0; !pg_shown(GRPS[g].l[k]); ) k++;
     return GRPS[g].l[k];
 }
-COLD static void go_page(int pg)                 /* page pg open: its button's and its family's from now on (the first this track has: 0, the first on any track) */
+COLD static void go_page(int pg)                 /* page pg open: its button's from now on (the first this track has: 0, the first on any track) */
 {
     int k, j = 0, g = grp_at(pg, trk, &k);
     if (g >= 0) {
         while (!pg_shown(GRPS[g].l[j])) j++;
         grp_last[g] = (uint8_t)(j == k ? 0 : k);
-        int f = fam_of(g, k); fam_last[GRPS[g].l[f]] = (uint8_t)(fam_first(g, f) == k ? 0 : pg);
     }
     sticky = pg;
 }
@@ -4065,7 +4062,8 @@ COLD static void om_fresh(void)                               /* the mode as it 
     om_root = (uint8_t)(om_omni() ? (om_tonic() + om_rel) % 12 : harm[1].root);
     om_key[0] = harm[1].root; om_key[1] = harm[1].scale; om_key[2] = (uint8_t)harm[1].transpose;
     if (sticky >= PG_HARP && sticky <= PG_HARP4 && !om_omni()) sticky = PG_ARP;
-    if (om_page(sticky) && !pg_shown(sticky)) go_page(om[OMV_MODE] == OM_SPLIT ? PG_SPLIT : PG_OMNI);   /* (the other's page: this one's) */
+    int s = om[OMV_MODE] ? om[OMV_MODE] == OM_SPLIT : sticky >= PG_SPLIT;
+    if (om_page(sticky) && (!pg_shown(sticky) || s != (sticky >= PG_SPLIT))) go_page(s ? PG_SPLIT : PG_OMNI);   /* (the other's page: this one's) */
     om_changed();
 }
 COLD static void om_set(int i, int v)
@@ -6565,7 +6563,7 @@ COLD static void set_param(int pi, int d)                 /* a sound value turne
     motion(trk, pi, was);
 }
 
-COLD static int pg_walk(int d)                                /* SELECT on a page: its button's family before or after, on the page left there */
+COLD static int pg_walk(int d)                                /* SELECT on a page: the first page of its button's family before or after, the one the foot names */
 {
     int at, g = grp_at(sticky, trk, &at), f, k = -1;
     if (g < 0) return 0;
@@ -6573,24 +6571,21 @@ COLD static int pg_walk(int d)                                /* SELECT on a pag
         do f += d > 0 ? 1 : -1; while (f >= 0 && f < GRPS[g].n && !(GRPS[g].fam >> f & 1u));
         if (f < 0 || f >= GRPS[g].n) return 1;
     }
-    int was = fam_last[GRPS[g].l[f]], w;
-    go_page(was && pg_shown(was) && grp_at(was, trk, &w) == g && fam_of(g, w) == f ? was : GRPS[g].l[k]);
+    go_page(GRPS[g].l[k]);
     return 1;
 }
-COLD static void pg_turn(int d)                               /* PRESETS on a page: the page before or after in its family */
+COLD static void pg_turn(int d)                               /* PRESETS on a page: its button's page before or after, from one family into the next */
 {
     if (sticky == PG_MIX) { mix_row = (uint8_t)clampi(mix_row + (d > 0 ? 1 : -1), 0, 5); return; }   /* (its rows) */
     int at, g = grp_at(sticky, trk, &at); if (g < 0) return;
-    int f = fam_of(g, at);
-    do at += d > 0 ? 1 : -1; while (at >= f && at < GRPS[g].n && !pg_shown(GRPS[g].l[at]));
-    if (at >= f && at < GRPS[g].n && fam_of(g, at) == f) go_page(GRPS[g].l[at]);
+    do at += d > 0 ? 1 : -1; while (at >= 0 && at < GRPS[g].n && !pg_shown(GRPS[g].l[at]));
+    if (at >= 0 && at < GRPS[g].n) go_page(GRPS[g].l[at]);
 }
-static uint8_t home_in[HOME_NSEC];                            /* the MENU's families: the section left in each (0: its first) */
-COLD static void menu_walk(int d, int in)                     /* the MENU: SELECT its families, PRESETS (in) the sections of one */
+COLD static void menu_walk(int d, int in)                     /* the MENU: SELECT its families, PRESETS (in) its sections one by one */
 {
-    int s = home_sec, way = d > 0 ? 1 : -1, f = s; while (!HOME_FAM(f)) f--;
-    if (in) { s += way; if (s < f || s >= HOME_NSEC || (s > f && HOME_FAM(s))) return; home_in[f] = (uint8_t)s; }
-    else { do f += way; while (f > 0 && f < HOME_NSEC && !HOME_FAM(f)); if (f < 1 || f >= HOME_NSEC) return; s = home_in[f] ? home_in[f] : f; }
+    int s = home_sec, way = d > 0 ? 1 : -1; if (!in) while (!HOME_FAM(s)) s--;
+    do s += way; while (!in && s > 0 && s < HOME_NSEC && !HOME_FAM(s));
+    if (s < 1 || s >= HOME_NSEC) return;
     home_last = home_sec = s;
 }
 /* ---------------------------------------------------------------- the knobs
@@ -6959,7 +6954,7 @@ COLD static void page_turn(int pg, int kn, int d, int da) /* page pg's KNOB kn +
     int fm = pdesc_of(en, pi)->fmt, ch = fm >= PF_LIST || r->max - r->min < 30;   /* (a short range: a step a click) */
     set_param(pi, fm == PF_LIST8 ? 8 * d : ch ? d : da);
 }
-/* the seven encoders. SELECT: the button's families of pages (HOME, a button held: the tempo). PRESETS: the pages of the family open (HOME, SOUNDS: the
+/* the seven encoders. SELECT: the button's families of pages (HOME, a button held: the tempo). PRESETS: that button's pages one by one (HOME, SOUNDS: the
  * track's sound; NOTES: the zoom; MIX: its rows; CLIPS: the scenes). ALGORITHM: the track. KNOB 1..4: what the screen names */
 COLD static void encoders(void)
 {
