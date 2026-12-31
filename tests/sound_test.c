@@ -606,6 +606,20 @@ static void acid_test(void)
     CHECK(pk[1] > pk[0] * 1.1f, "ACID: an accent not louder (%g, %g)", pk[0], pk[1]);
     printf("  peaks: 0.8 %.3f, ACCENT %.3f, vel 127 %.3f, vel 126 %.3f\n", pk[0], pk[1], pk[2], pk[3]);
     CHECK(pk[2] > pk[3] * 1.1f, "ACID: velocity 127 not accented (%g, %g)", pk[2], pk[3]);
+    {   /* BODY: a held note stays, let go it dies away without a cut; off, a 303's fall */
+        static bass303_t c; float o[32], h[2][3];
+        for (int a = 0; a < 2; a++) {
+            bass303_init(&c); bass303_set_body(&c, a); bass303_note_on(&c, 36, 0, 0);
+            for (int k = 0; k < 3000; k++) { bass303_render(&c, o, 32); if (k == 400) h[a][0] = c.amp_y; }
+            h[a][1] = c.amp_y; bass303_note_off(&c);
+            for (int k = 0; k < 14; k++) bass303_render(&c, o, 32);   /* (10 ms) */
+            h[a][2] = c.amp_y;
+            for (int k = 0; k < 1400; k++) bass303_render(&c, o, 32);
+            CHECK(c.idle, "BODY %d: still sounding a second after its end (%g)", a, c.amp_y);
+        }
+        CHECK(h[1][1] > 0.6f && h[0][1] < 0.25f, "BODY: held 2 s, %g (a 303's %g)", h[1][1], h[0][1]);
+        CHECK(h[1][2] > 0.4f * h[1][1] && h[0][2] < 0.1f * h[0][1], "BODY: 10 ms after its end, %g of %g (a 303's %g)", h[1][2], h[1][1], h[0][2]);
+    }
     {   /* POLY: two notes, one 303, rendered once a block by the newest note's voice (twice was the release's artefacts) */
         float q[2];
         for (int a = 0; a < 2; a++) {
