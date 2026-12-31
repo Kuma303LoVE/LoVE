@@ -6,7 +6,7 @@
 const fs = require('fs'), h = fs.readFileSync(process.argv[2], 'utf8'), js = h.slice(h.indexOf('<script>') + 8, h.lastIndexOf('</script>'));
 const part = (a, b) => js.slice(js.indexOf(a), js.indexOf(b)), wasm = js.slice(js.lastIndexOf('const VOICE_WASM'));
 const S = new Function(part('/* The Samples page\'s workshop: what', '/* Samples: audio files into the pool') + '\n' + wasm +
-  '\nreturn { SR, FXS, TOOLS, fxOn, sayText, voiceMake, OMNI, VOICES, HITS, chordName, chordNotes, peakOf, hzOf, sing, filt, speed, stretch, convolve, OBJECTS, objectMake, fft, saws };')();
+  '\nreturn { SR, FXS, TOOLS, fxOn, sayText, voiceMake, OMNI, VOICES, HITS, chordName, chordNotes, peakOf, hzOf, sing, filt, speed, stretch, convolve, OBJECTS, objectMake, fft, saws, rough };')();
 let fails = 0, n = 0; const check = (c, w) => { n++; if (!c) { console.log('FAIL ' + w); fails++; } };
 /* how loud a frequency is in x (Goertzel, windowed) */
 const level = (x, hz) => { let a = 0, b = 0; for (let i = 0; i < x.length; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / x.length), p = 2 * Math.PI * hz * i / S.SR; a += x[i] * w * Math.cos(p); b += x[i] * w * Math.sin(p); } return Math.hypot(a, b) / x.length; };
@@ -38,6 +38,9 @@ const sane = x => x.length > 0 && x.every(v => Math.abs(v) <= 1);
     for (const g of [0.5, 1]) { const y = mk(0, g); check(sane(y) && gap(y) > -22 && kl(y) < kl(c) + 0.1 && kl(y) > kl(c) - 4, 'GRAIN ' + g + ': rough, no louder (' + gap(y).toFixed(1) + ' dB between the notes, ' + (kl(y) - kl(c)).toFixed(1) + ' dB)'); }
     for (const f of S.FXS.slice(0, 8)) for (const d of [0.5, 1]) { const y = S.fxOn(c, 0, c.length, f, d, 120).x; check(kl(y) < kl(c) + 0.1, f.n + ' ' + d + ': no louder'); }
     const saw = S.saws([84], 1, [0]); check(level(saw, S.hzOf(84) * 21 - S.SR) < 1e-3 * level(saw, S.hzOf(84)), 'a high saw: nothing folds back'); }
+  /* GRAIN's far end is a sound chosen by ear: its level, tenth by tenth, stays what it was */
+  { const y = S.rough(en.x, 40000, [{ at: 0, notes: S.chordNotes(tr[0], 0) }], S.VOICES[2]), k = Math.floor(y.length / 10), l = Array.from({ length: 10 }, (_, i) => +Math.sqrt(y.subarray(i * k, i * k + k).reduce((a, v) => a + v * v, 0) / k).toFixed(3)), was = [0.386,0.271,0.212,0.337,0.444,0.225,0.178,0.22,0.206,0.097];
+    check(l.every((v, i) => Math.abs(v - was[i]) < 0.003), 'GRAIN: the rough voice as it was (' + l + ')'); }
   for (const H of S.HITS) { const y = S.HITS && H.f(43, [67, 71, 74]), z = y.slice(Math.min(y.length >> 1, 8000)); check(y.every(Number.isFinite) && Math.max(...[43, 55, 67, 79].map(m => level(z, S.hzOf(m)))) > 2 * Math.max(...[44.5, 57, 68.5, 80.5].map(m => level(z, S.hzOf(m)))), H.n + ': tuned to the root'); }
   const own = {}; for (const [i, T] of S.OBJECTS.entries()) for (const v of [null, 0, 1]) for (const len of [0, 2000]) { const q = T.set.map(k => v ?? k), r = S.objectMake({ type: i, chord: tr[0], key: 0, oct: 0, len, bpm: 120, matter: q[0], bright: q[1], move: q[2], pulse: q[3], space: q[4], seed: 1 }); check(sane(r.x) && S.peakOf(r.x) > 0.5 && r.x.length >= (len || T.beats * S.SR / 2 - 1), T.n + ' ' + v + ' ' + len); if (v === null && !len) own[T.n] = r.x; }
   const loud = (x, a, b) => { const y = x.subarray(Math.floor(a * x.length), Math.floor(b * x.length)); return Math.sqrt(y.reduce((s, v) => s + v * v, 0) / y.length); }, obj = (n, o) => { const i = S.OBJECTS.findIndex(T => T.n === n), q = S.OBJECTS[i].set; return S.objectMake({ type: i, chord: tr[0], key: 0, oct: 0, len: S.SR * 2, bpm: 120, matter: q[0], bright: q[1], move: q[2], pulse: 0, space: 0, seed: 1, ...o }).x; };

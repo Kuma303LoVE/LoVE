@@ -12,7 +12,7 @@ words({
   voHelp: 'The text, or a voice of yours in the box (● RECORD), sung on the chords of OMNI\'s banks. A CHORD A WORD: click the chords in their order, each word takes the next one. HIT: a hit tuned to the chord, under the voice (OFF: the voice alone). A setting turned is heard at once; an effect put on it since, SING starts again.'
 });
 Object.assign(SM, { hist: [], redo: [], last: null, cell: null });
-const VO = { text: 'love', pace: 50, grain: 0, dirt: 0, fr: null, from: 0, voice: 0, group: 2, bank: 12, key: 0, oct: 0, each: false, list: [0], hit: 1, level: 80, space: 35, len: 0, made: null, src: null, run: 0, tab: 0 };
+const VO = { text: 'love', pace: 50, grain: 0, dirt: 0, fr: null, from: 0, voice: 0, group: 2, bank: 12, key: 0, oct: 0, each: false, list: [0], hit: 1, level: 80, space: 30, len: 0, made: null, src: null, run: 0, tab: 0 };
 const OB = { type: 0, dirt: 0, len: 0, oct: 0, set: OBJECTS[0].set.slice(), seed: 1 };
 const paceOf = v => v < 50 ? 0.4 ** ((50 - v) / 50) : 3 ** ((v - 50) / 50);   /* the SPEED fader: x0.4, x1 in the middle, x3 */
 const VO_BEATS = [0, 1, 2, 4, 8, 16];
