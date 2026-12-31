@@ -4134,6 +4134,11 @@ static void sc_omnisplit(void)
         for (int g = 0; g < 2; g++) { tap(B_HOME); select_track(k); wait_ms(60); int o0 = oct; sel_oct(o); EXPECT(trk == 1 && oct == o0 && om[OMV_MODE] == (o ? OM_OMNI : OM_SPLIT) && sticky == (o ? PG_OMNI : PG_SPLIT), "SEL + OCT from %s: track %d, mode %d, page %d", TRK_NAME[k], trk, om[OMV_MODE], sticky); }
         sel_oct(o); EXPECT(!om[OMV_MODE], "off again: %d", om[OMV_MODE]);
     }
+    /* REC armed on a page: its screen takes the knobs; the page's button gives them back, REC still armed */
+    tap(B_SEL); go_page(PG_OMNI); wait_ms(60); tap(B_REC); wait_ms(100); EXPECT(recording_armed && armed_page == PG_OMNI, "REC not armed on OMNI");
+    tap(B_SEL); wait_ms(60); EXPECT(recording_armed && sticky == PG_OMNI && armed_page < 0, "SEL under REC: page %d, armed on %d", sticky, armed_page);
+    { int s0 = preset_of[1]; turn(ENC_PRESETS, 1); wait_ms(60); EXPECT(sticky == PG_SPLIT && preset_of[1] == s0, "PRESETS under REC: page %d", sticky); turn(ENC_PRESETS, -1); wait_ms(60); }
+    tap(B_REC); wait_ms(60); EXPECT(!recording_armed, "REC not let go");
     tap(B_HOME); wait_ms(60);
     n = pages_of(l); EXPECT(n == 4 && l[2] == PG_OMNI && l[3] == PG_SPLIT, "both off: %d pages", n);
     EXPECT(to_page(PG_SPLIT), "SPLIT not reached"); wait_ms(100); shot("split-off"); EXPECT(to_page(PG_OMNI), "OMNI not reached"); wait_ms(100); shot("omni-off");

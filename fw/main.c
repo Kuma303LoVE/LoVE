@@ -51,7 +51,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B6.8"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B6.9"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 #ifndef BUILD
 #define BUILD "TEST"                           /* (fw/build.sh: four letters worked out from the sources: other sources, another build; the same, the same) */
 #endif
@@ -1355,6 +1355,7 @@ COLD static void go_page(int pg)                 /* page pg open: its button's f
         while (!pg_shown(GRPS[g].l[j])) j++;
         grp_last[g] = (uint8_t)(j == k ? 0 : k);
     }
+    if (pg == armed_page) armed_page = -1;           /* (REC armed there: the page, not REC's screen, that would keep PRESETS and SELECT) */
     sticky = pg;
 }
 static int pg_under(void) { return sticky == PG_SND && sb_back >= 0 ? sb_back : sticky; }   /* (SOUNDS open for a moment: the page it goes back to) */
@@ -6117,8 +6118,9 @@ COLD static void open_page(int b)
     if (sticky == PG_SND) sb_back = -1;                  /* (EDIT never leads back to the sounds' list) */
     if (b == BTN_SAVE) { go_page(PG_CLIPS); return; }     /* CLIPS, one tap from anywhere; tapped again too: the launcher never lost (SONG, PROJECT, USER: SELECT) */
     if (g < 0) return;
-    if (grp_at(sticky, trk, &at) == g) return;       /* tapped again: stays */
-    sticky = grp_page(g);
+    if (grp_at(sticky, trk, &at) != g) sticky = grp_page(g);   /* (tapped again: stays) */
+    else if (armed_page != sticky) return;
+    if (armed_page == sticky) armed_page = -1;       /* REC armed on that page: its button shows the page and gives it its knobs back, REC stays armed */
     if (IS_NOTES(sticky) && ne_step / 16 != page) { ne_step = page * 16; ne_sub = 0; }
 }
 COLD static void buttons(void)
