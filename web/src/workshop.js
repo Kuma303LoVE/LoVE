@@ -5,7 +5,7 @@ words({
   wsTools: ['REVERSE', 'KEEP PART', 'CUT PART', 'TRIM', 'FADE IN', 'FADE OUT', 'LOUDER'],
   fxGrain: 'GRAIN', fxTime: 'TIME', fxSpace: 'SPACE', wsCell: 'CELL {n}', wsToCell: '→ A NEW CELL', wsKitFull: 'The 16 cells are full: empty one (✕) first.', wsAll: 'ALL OF IT', wsBounce: 'BOUNCE', wsBounceAll: 'BOUNCE ALL', wsBounceTip: 'Each sound made ready for the FM-1: effects fixed, silence at its ends taken out, as light as it can be without losing its top. What you hear then is what DUST plays.',
   wsReady: '✓ READY · {k} KB', wsBounced: '{n}: {a} KB → {b} KB, {r} kHz.', wsAllReady: 'The kit is ready: {a} KB → {b} KB.', wsLeave: 'What is here is not on the FM-1 yet: leave it?', wsPlays: '● DUST PLAYS IT', wsMode: 'DUST is in this MODE', wsOpenOn: 'DUST PLAYS {n}: OPEN IT', wsEmptyCell: 'empty', wsCellDel: 'EMPTY THE CELL',
-  wsFxHelp: 'START and END choose the part the tools and the effects change, and what BOUNCE keeps. A pad puts its effect on, DOSE says how much of the last one; another pad goes over it.',
+  wsFxHelp: 'START and END choose the part the tools and the effects change, and what BOUNCE keeps. A pad puts its effect on, DOSE says how much of the last one; another pad goes over it. EQ: drag a point up or down (louder, softer) or sideways (its frequency), a double click puts it back to 0; BOUNCE fixes it, like the effects.', wsEq: 'EQ', wsEqFlat: 'FLAT', wsEqBands: ['LOW', 'LOW MID', 'HIGH MID', 'HIGH'],
   voTabs: ['VOICE', 'OBJECTS'], obSets: ['NOISE · NOTE', 'BRIGHT', 'MOVE', 'PULSE', 'SPACE'], obChord: 'tuned to', obDice: '⚄ ANOTHER', obGo: 'MAKE', obOwn: 'ITS OWN',
   obHelp: 'Sounds from the riser to the hit, tuned to the chord chosen: a RISER ends on it, a DROP falls to its root. NOISE · NOTE: from breath to the chord. MOVE: how far it goes. PULSE: its beating (BUBBLES, MACHINE: how many). ANOTHER: the same settings, another throw of the dice.', voText: 'type a few words', voLang: ['ENGLISH', 'FRENCH'], voFrom: 'sings', voFroms: ['THE TEXT', 'THE SOUND IN THE BOX'], voVoice: 'voice', voChords: 'chords', voKey: 'key', voOct: 'octave', voLen: 'length',
   voLens: ['AS SAID', '1 BEAT', '2 BEATS', '1 BAR', '2 BARS', '4 BARS'], voOne: 'ONE CHORD', voEach: 'A CHORD A WORD', voClear: 'CLEAR', voHit: 'HIT', voSpace: 'SPACE', voPace: 'SPEED', voDirt: 'DIRT', voGrain: 'GRAIN', voLevel: 'level', voGo: 'SING', voNoBox: 'Nothing in the box: put a sound there first, or record your voice.', voNone: 'Nothing to sing: type a word.',
@@ -43,6 +43,34 @@ async function wsFx(i, dose) {                            /* the pad: a new effe
   const r = fxOn(SM.x, SM.a, SM.b, FXS[i], dose, TB.bpm); wsTake({ x: r.x, a: SM.a, b: r.b }); SM.prog.textContent = '';
   wsDraw(); if (!again || SM.live) hearPart(FXS[i].tail);
 }
+/* the EQ turned: the same way, from what it was first put on; one step of UNDO */
+function wsEq(bands) {
+  if (!SM.x) return; if (SM.last && SM.last.eq) wsPut(SM.last.base); else { wsPush(wsSnap()); SM.last = { base: wsSnap() }; }
+  SM.last.eq = bands; if (bands.some(b => b[1])) { const r = fxOn(SM.x, SM.a, SM.b, EQFX, bands); wsTake({ x: r.x, a: SM.a, b: r.b }); } wsDraw(); if (SM.live) hearPart();
+}
+const eqX = (f, W) => Math.log(f / EQLO) / Math.log(EQHI / EQLO) * W;
+/* the sound's spectrum as it was before the EQ, 0..1, a value a point */
+function eqSpec(x, a, b, n) {
+  const N = 2048, m = new Float64Array(N / 2), hop = Math.max(N, Math.floor((b - a) / 12)); for (let s = a; s < b; s += hop) { const re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < N && s + i < b; i++) re[i] = x[s + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)); fft(re, im, false); for (let k = 1; k < N / 2; k++) m[k] += re[k] * re[k] + im[k] * im[k]; }
+  const o = Array.from({ length: n }, (_, i) => { const lo = EQLO * (EQHI / EQLO) ** (i / n) * N / SR, hi = EQLO * (EQHI / EQLO) ** ((i + 1) / n) * N / SR; let p = 0; for (let k = Math.max(1, Math.floor(lo)); k <= hi; k++) p = Math.max(p, m[k] || 0); return 10 * Math.log10(p * lo + 1e-12); }), top = Math.max(...o); return o.map(v => Math.max(0, 1 + (v - top) / 60));
+}
+function eqBox(off) {
+  const w = el('div', 'wseq'), hd = el('div', 'row'), cv = el('canvas'), H = 120, bands = (SM.last && SM.last.eq || EQ0).map(b => b.slice()), src = SM.last && SM.last.eq ? SM.last.base : SM; let on = -1, spec = null;
+  const val = el('span', 'dim'), flat = button(L('wsEqFlat'), () => wsEq(EQ0.map(b => b.slice())), 'sm'); flat.disabled = off || !bands.some(b => b[1]); hd.append(el('b', '', L('wsEq')), val, el('span', 'grow'), flat); w.append(hd, cv); cv.id = 'wseq';
+  const at = (b, W) => [eqX(b[0], W), H / 2 - b[1] / EQMAX * (H / 2 - 12)], say = () => { val.textContent = bands.map(([f, g], i) => L('wsEqBands')[i] + ' ' + (f < 1000 ? Math.round(f) + ' Hz' : (f / 1000).toFixed(1) + ' kHz') + ' ' + (g > 0 ? '+' : '') + g + ' dB').join(' · '); };
+  const draw = () => { const W = cv.clientWidth || 700, d = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1, T = tints(THEX[0]), g = cv.getContext('2d'); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); say();
+    if (SM.x && src.x) { spec = spec || eqSpec(src.x, src.a, src.b, 120); g.fillStyle = T.tile; spec.forEach((v, i) => g.fillRect(i * W / 120, H - v * H, W / 120 + 0.5, v * H)); }
+    g.fillStyle = T.line; g.fillRect(0, H / 2, W, 1); g.font = "600 15px 'Barlow Condensed'"; for (const f of [100, 1000, 5000]) { const x = eqX(f, W); g.fillStyle = T.line; g.fillRect(x, 0, 1, H); g.fillStyle = T.label || T.acc; g.fillText(f < 1000 ? f + ' Hz' : f / 1000 + ' kHz', x + 4, H - 5); }
+    g.strokeStyle = T.acc; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= W; x += 2) { const y = H / 2 - Math.max(-EQMAX * 1.2, Math.min(EQMAX * 1.2, eqGain(bands, EQLO * (EQHI / EQLO) ** (x / W)))) / EQMAX * (H / 2 - 12); if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+    if (!off) bands.forEach((b, i) => { const [x, y] = at(b, W); g.fillStyle = i === on ? T.ink : T.value; g.fillRect(x - 6, y - 6, 12, 12); }); };
+  const near = e => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left; return bands.map((b, i) => [Math.abs(eqX(b[0], r.width) - x), i]).sort((p, q) => p[0] - q[0])[0][1]; }; let was = '', x0 = 0, f0 = 0;
+  cv.onpointerdown = e => { if (off || e.button) return; on = near(e); was = JSON.stringify(bands); x0 = e.clientX; f0 = bands[on][0]; cv.setPointerCapture(e.pointerId); draw(); };
+  cv.onpointermove = e => { if (on < 0) return; const r = cv.getBoundingClientRect(), b = bands[on], dx = e.clientX - x0; b[1] = clamp(Math.round((H / 2 - (e.clientY - r.top)) / (H / 2 - 12) * EQMAX), -EQMAX, EQMAX);
+    b[0] = Math.abs(dx) < 8 ? f0 : clamp(f0 * (EQHI / EQLO) ** (dx / r.width), on ? bands[on - 1][0] * 1.3 : 40, on < 3 ? bands[on + 1][0] / 1.3 : 9000); draw(); };
+  cv.onpointerup = cv.onpointercancel = () => { if (on < 0) return; on = -1; if (JSON.stringify(bands) !== was) wsEq(bands); else draw(); };
+  cv.ondblclick = e => { if (off) return; const i = near(e); if (!bands[i][1]) return; bands[i] = EQ0[i].slice(); wsEq(bands); };
+  setTimeout(draw, 0); return w;
+}
 /* a cell of the KIT in the box; the box in a cell */
 function wsCell(k) { const c = SM.kit[k]; stopSample(); SM.cell = k; SM.x = c ? c.x : null; SM.files = []; if (c) wholeSound(); wsFresh(); drawSamples(); }
 function wsNewCell(x, name) {
@@ -76,7 +104,7 @@ function wsTools() {
   const dr = el('label', 'wsdose'), s = el('input'), v = el('b', ''); s.type = 'range'; s.min = 0; s.max = 100; s.disabled = !last; s.value = last ? Math.round(last.dose * 100) : 50;
   const say = () => { const f = last && FXS[last.i]; v.textContent = !f ? '-' : f.step ? f.step(s.value / 100) : s.value; }; say();
   s.oninput = say; s.onchange = () => wsFx(last.i, s.value / 100);
-  dr.append(el('span', 'dim', last ? L('wsDoseOf').replace('{n}', FXS[last.i].n) : L('wsDose')), s, v); E.appendChild(dr);
+  dr.append(el('span', 'dim', last ? L('wsDoseOf').replace('{n}', FXS[last.i].n) : L('wsDose')), s, v); E.append(dr, eqBox(off));
   E.appendChild(el('div', 'dim', L('wsFxHelp')));
 }
 function wsDraw() { wsTools(); redraw(); }

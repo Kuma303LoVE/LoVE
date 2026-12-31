@@ -135,7 +135,7 @@ const FXROWS = [['fxGrain', 0], ['fxTime', 8], ['fxSpace', 16]];
 /* the part a..b of x through an effect -> { x, b }: the sound whole, where the part ends now. No click at its two ends */
 function fxOn(x, a, b, fx, dose, bpm) {
   const part = x.slice(a, b), p = peakOf(part); let y = fx.f(part, dose, bpm); if (!(p > 1e-6)) return { x: fx.cut ? joined(x, a, b, y) : x.slice(), b: fx.cut ? a + y.length : b };
-  y = toPeak(filt(y, 'hp', 12), p); if (FXS.indexOf(fx) < 8) y = sameLoud(y, part);   /* (GRAIN: more grain, no more volume) */
+  if (!fx.raw) y = toPeak(filt(y, 'hp', 12), p); if (FXS.indexOf(fx) < 8 && !fx.raw) y = sameLoud(y, part);   /* (GRAIN: more grain, no more volume) */
   if (fx.cut) return { x: joined(x, a, b, y), b: a + y.length };
   const z = longer(x, Math.max(x.length, a + y.length)), J = Math.min(64, part.length >> 2);
   for (let i = 0; i < y.length; i++) { const k = a + i, o = i < part.length ? part[i] : 0, inn = a && i < J ? i / J : 1;
@@ -144,6 +144,21 @@ function fxOn(x, a, b, fx, dose, bpm) {
   return { x: z, b: b >= x.length ? z.length : b };
 }
 function joined(x, a, b, y) { y = y.slice(); fadeEnds(y, a ? 32 : 0, b < x.length ? 32 : 0); const z = new Float32Array(a + y.length + x.length - b); z.set(x.subarray(0, a)); z.set(y, a); z.set(x.subarray(b), a + y.length); return z; }
+/* the EQ: four bands, each [its frequency, its gain in dB]: a low shelf, two bells, a high shelf */
+const EQ0 = [[90, 0], [350, 0], [1800, 0], [6000, 0]], EQMAX = 18, EQLO = 30, EQHI = 10000;
+function eqCoef(i, f, db) {                                 /* b0 b1 b2 a1 a2, a0 = 1 */
+  const A = 10 ** (db / 40), w = 2 * Math.PI * f / SR, c = Math.cos(w), s = Math.sin(w);
+  if (i === 1 || i === 2) { const al = s / 1.8, a0 = 1 + al / A; return [(1 + al * A) / a0, -2 * c / a0, (1 - al * A) / a0, -2 * c / a0, (1 - al / A) / a0]; }
+  const r = 2 * Math.sqrt(A) * s / Math.SQRT2, k = i ? -1 : 1, p = A + 1, m = (A - 1) * k, a0 = p + m * c + r;   /* (the high shelf: the low one, its signs turned) */
+  return [A * (p - m * c + r) / a0, 2 * A * (m - p * c) / a0, A * (p - m * c - r) / a0, -2 * (m + p * c) / a0, (p + m * c - r) / a0];
+}
+const eqGain = (bands, f) => bands.reduce((t, [bf, db], i) => { if (!db) return t; const [b0, b1, b2, a1, a2] = eqCoef(i, bf, db), w = 2 * Math.PI * f / SR, q = (x, y, z) => Math.hypot(x + y * Math.cos(w) + z * Math.cos(2 * w), y * Math.sin(w) + z * Math.sin(2 * w)); return t + 20 * Math.log10(q(b0, b1, b2) / q(1, a1, a2)); }, 0);   /* the curve, dB */
+function eq4(x, bands) {
+  const y = Float64Array.from(x);
+  bands.forEach(([f, db], i) => { if (!db) return; const [b0, b1, b2, a1, a2] = eqCoef(i, f, db); let u = 0, v = 0; for (let k = 0; k < y.length; k++) { const q = y[k], o = b0 * q + u; u = b1 * q - a1 * o + v; v = b2 * q - a2 * o; y[k] = o; } });
+  return Float32Array.from(y);
+}
+const EQFX = { n: 'EQ', raw: true, f: eq4 };                /* (put on a part as the effects are, its level left as the bands make it) */
 /* ---------------------------------------------------------------- the tools, on the part too -> the same */
 const TOOLS = [
   ['REVERSE', (x, a, b) => { const z = x.slice(); z.subarray(a, b).reverse(); return { x: z, a, b }; }],
