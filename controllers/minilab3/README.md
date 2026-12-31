@@ -12,7 +12,7 @@
 
 Change program and touch a control: the FM-1 goes to the track, and so does the keyboard. The screen names what you turn. A value starts from where it stands, with no jump. Already at its end? Turn the other way.
 
-**The big encoder** walks through a button's families of pages, as SELECT does. With Shift, it goes through the pages of one (on HOME: the track's sounds), as PRESETS does. **Shift + pad 2** goes from pads A to pads B, and back. **Shift + STOP, PLAY or REC** presses the FM-1's own buttons.
+**The big encoder** jumps from name to name at the foot of the screen, as SELECT does. With Shift, it goes to the button's next or previous page (on HOME: the track's sounds), as PRESETS does. **Shift + pad 2** goes from pads A to pads B, and back. **Shift + STOP, PLAY or REC** presses the FM-1's own buttons.
 
 ## The programs
 

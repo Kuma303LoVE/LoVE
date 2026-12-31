@@ -6,7 +6,7 @@
 [*]
 PRESETS = SOUND | The track's sound: next or previous.
 ALGORITHM = TRACK | DUST, HALO, ACID or PULSE.
-SELECT = FAMILY | Next or previous family of pages of this button.
+SELECT = FAMILY | Jumps to the next or previous name at the foot of the screen.
 OCT = OCTAVE | The keys an octave down or up. Both: back to normal.
 KEYS = NOTES | Play the track.
 MASTER = VOLUME | The loudness of everything.

@@ -202,8 +202,8 @@ const char *EXPORT(web_info)(void)
     *p++ = '|'; p = put_u(p, mix_row); *p++ = '|'; if (home_sec) p = put_s(p, HOME_SEC[home_sec]);
     *p++ = '|'; if (menu || (own && g >= 0)) *p++ = 'P';
     for (int d = -1; d <= 1; d += 2) { *p++ = '|'; int k = at + d;
-        if (menu) { k = home_sec + d; if (k >= h && k < HOME_NSEC && (k == h || !HOME_FAM(k))) p = put_s(p, HOME_SEC[k]); }
-        else if (own && g >= 0) { while (k >= f && k < GRPS[g].n && !pg_shown(GRPS[g].l[k])) k += d; if (k >= f && k < GRPS[g].n && fam_of(g, k) == f) p = put_s(p, pg_word(GRPS[g].l[k])); } }
+        if (menu) { k = home_sec + d; if (k > 0 && k < HOME_NSEC) p = put_s(p, HOME_SEC[k]); }
+        else if (own && g >= 0) { while (k >= 0 && k < GRPS[g].n && !pg_shown(GRPS[g].l[k])) k += d; if (k >= 0 && k < GRPS[g].n) p = put_s(p, pg_word(GRPS[g].l[k])); } }
     *p = 0; return o;
 }
 void EXPORT(web_start)(void) { app_main(60); }
