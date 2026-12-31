@@ -927,26 +927,6 @@ static void page_launch(const ui_view *v)
         if (j < 4) play_tri(x + 3, KY + 16, 5, 9, WHITE);             /* (the first four: the scenes) */
     }
 }
-/* MENU > SYSTEM, CPU TEST (fw/cputest.S; for one beta): 56 numbers to photograph, "!" one whose result is wrong */
-static void page_nums(const ui_view *v)
-{
-    char b[12];
-    ts(4, 0, "CPU TEST", C_HI); tsr(236, 0, "HOME CLOSES IT", C_GRAY);
-    for (int i = 0; i < 56; i++) {
-        int x = 2 + i / 14 * 60, y = 16 + i % 14 * 16, n = v->nums[i];
-        if (!gfx_visible(x, y, 58, 16)) continue;
-        *put_u(b, (uint32_t)i) = 0; ts(x, y, b, C_GRAY);
-        char *p = b; if ((v->nums_bad[i >> 5] >> (i & 31)) & 1u) *p++ = '!';
-        if (n == 0xFFFF) for (const char *q = "STOP"; *q; ) *p++ = *q++;
-        else if (n == 0xFFFE) *p++ = '-';
-        else {
-            p = put_u(p, (uint32_t)(n / 100));
-            if (n < 10000) { *p++ = '.'; *p++ = (char)('0' + n / 10 % 10); }
-            if (n < 1000) *p++ = (char)('0' + n % 10);
-        }
-        *p = 0; tsr(x + 56, y, b, C_HI);
-    }
-}
 /* MENU (HOME held): its sections in families, as tabs; LOAD: where the time goes; else a knob's setting a row */
 static void page_menu(const ui_view *v)
 {
@@ -1119,7 +1099,6 @@ void ui_draw(const ui_view *v)
     case UI_SONG: page_song(v); break;
     case UI_LAUNCH: page_launch(v); break;
     case UI_MENU: page_menu(v); if (SAY && ws(SAY) * 7 / 8 > 232) said(); break;
-    case UI_NUMS: page_nums(v); break;
     default: page_frame(v); if (SAY && ws(SAY) * 7 / 8 > 232) said(); break;
     }
     saved_banner(v);

@@ -50,7 +50,6 @@
 #include "../hal/fm1/usb.h"
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
-#include "cputest.h"
 
 #define VERSION "0.9 B6.6"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 #ifndef BUILD
@@ -1817,7 +1816,7 @@ static const char *const HOME_SEC[HOME_NSEC] = { "PROJECT", "PANEL", "AUDIO", "R
 static const uint8_t HOME_PG[HOME_NSEC] = { 0, 0, 0, PG_REC, PG_MIDI, PG_MIDI2, PG_SYNC, 0, 0 };
 static const int8_t HOME_ROW[HOME_NSEC][4] = { { -1, -1, -1, -1 }, { HS_LIGHTS, HS_KEYS, HS_NOTES, HS_ACCEL },
                                        { HS_LOWCUT, HS_USB, HS_RATE, HS_RESO }, { -1 }, { -1 }, { -1 }, { -1 },
-                                       { -5, -3, -6, -1 }, { HS_CORE2, -1, -1, -1 } };   /* (-5: the version, -3: the calibration, -6: the processor's test) */
+                                       { -5, -3, -1, -1 }, { HS_CORE2, -1, -1, -1 } };   /* (-5: the version, -3: the calibration) */
 static const char *const HS_LABEL[HS_N] = { "KNOB ACCEL", "LIGHTS", "KEYS", "NOTES", "SPEAKER LOWCUT", "USB AUDIO", "USB RATE", "FILTER RESO", "DRUM PREVIEW", "2ND CORE" };
 COLD static const char *home_value(int i, char *b)
 {
@@ -1875,26 +1874,11 @@ COLD static void ml_clear(void)                         /* REMOTE > LEARN CLEAR 
     int n = ml_count(); for (int j = 0; j < ML_N; j++) ml_tab[j] = 0;
     char b[32], *p = put_s(b, "MIDI LEARN: "); if (n) { p = put_u(p, (uint32_t)n); p = put_s(p, n > 1 ? " CCS FORGOTTEN" : " CC FORGOTTEN"); } else p = put_s(p, "NO CC LEARNT"); *p = 0; say(b);
 }
-/* CPU TEST (fw/cputest.S; for one beta): right measures and shows, left closes; stopped only, its room (sbuf) free */
-static uint8_t cpt_on;
-#ifdef HOST
-cpt_t cpt;
-#endif
-COLD static void cpt_turn(int d)
-{
-    if (d < 0) { cpt_on = 0; return; }
-    if (cpt_on) return;
-    if (Q.playing || saving || sbuf_held()) { say("STOP FIRST"); return; }
-    sbuf_used();
-    cpt_run(sbuf, sizeof sbuf, &S, audio_yield);
-    cpt_on = 1;
-}
 COLD static int go_again(int k, const char *what);
 COLD static void home_knob(int sec, int kn, int d)
 {
     int i = HOME_ROW[sec][kn];
     if (i == -3) { if (d > 0 && go_again(23, "CALIBRATION")) cal_start(); return; }
-    if (i == -6) { cpt_turn(d); return; }
     if (i < 0) return;
     int v = hs[i] + d; hs[i] = (uint8_t)(v < 0 ? 0 : v > HS_MAX[i] ? HS_MAX[i] : v);
     home_apply();
@@ -2143,7 +2127,7 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
             put_s(v->title, "PUNCH")[0] = 0;
             *put_u(put_s(v->head_r, "FADE "), S.pk_fade) = 0;
             { int r = (held_btn >> BTN_OCT_DOWN) & 1u, e = (held_btn >> BTN_OCT_UP) & 1u;
-              put_s(v->sub, r && e ? "REV + ECHO THROW" : e ? "ECHO THROW" : r ? "REV THROW" : lay_on(BTN_FX) ? "HOLD + KEY" : "FX AGAIN: NEXT PAGE")[0] = 0; }
+              put_s(v->sub, r && e ? "REV + ECHO THROW" : e ? "ECHO THROW" : r ? "REV THROW" : lay_on(BTN_FX) ? "HOLD + KEY" : "SELECT: THE EFFECTS")[0] = 0; }
             int on = punch_key >= 0 ? punch_of_key(punch_key) : -1;
             for (int i = 0; i < 16; i++) tile(v, i, PK_NAME[i], i == on ? T_WHITE : T_DIM, 0, 0);
             for (int j = 0; j < 11; j++) { ui_tile *t = &v->btile[j]; t->col = 0; const char *nm = PK_NAME[16 + j]; int c = 0; for (; nm[c] && c < 9; c++) t->text[c] = nm[c]; t->text[c] = 0; t->style = (uint8_t)(16 + j == on ? T_WHITE : T_DIM); }
@@ -2240,7 +2224,6 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
                 int r = HOME_ROW[home_sec][i];
                 if (r == -3) { knob(v, i, "HARDWARE CALIBRATION", "GO", -1, 0); continue; }
                 if (r == -5) { knob(v, i, "VERSION", VERSION, -1, 0); continue; }
-                if (r == -6) { knob(v, i, "CPU TEST", "GO", -1, 0); if (cpt_on) { v->page = UI_NUMS; v->nums = cpt.v; v->nums_bad = cpt.bad; } continue; }
                 if (r == -1) continue;
                 knob(v, i, HS_LABEL[r], home_value(r, b), hs[r] * 100 / HS_MAX[r], 0);
             }
@@ -6608,7 +6591,7 @@ COLD static void menu_walk(int d, int in)                     /* the MENU: SELEC
     int s = home_sec, way = d > 0 ? 1 : -1, f = s; while (!HOME_FAM(f)) f--;
     if (in) { s += way; if (s < f || s >= HOME_NSEC || (s > f && HOME_FAM(s))) return; home_in[f] = (uint8_t)s; }
     else { do f += way; while (f > 0 && f < HOME_NSEC && !HOME_FAM(f)); if (f < 1 || f >= HOME_NSEC) return; s = home_in[f] ? home_in[f] : f; }
-    home_last = home_sec = s; cpt_on = 0;
+    home_last = home_sec = s;
 }
 /* ---------------------------------------------------------------- the knobs
  * a value moved, held in its range: a level or a send (0..1); a one-knob filter (left LP, right HP, a stop at OFF); a byte: add8, higher up */

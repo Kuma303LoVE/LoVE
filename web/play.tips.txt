@@ -555,7 +555,6 @@ CLOCK OUT = Sends the tempo over USB.
 2ND CORE = Shares the sound between two processors.
 VERSION = LoVE's version.
 HARDWARE CALIBRATION = For a real FM-1.
-CPU TEST = For a real FM-1.
 # ---- the buttons: what a tap opens; held
 [BUTTONS]
 FX = Effects of the track. | Punch-ins on the keys.

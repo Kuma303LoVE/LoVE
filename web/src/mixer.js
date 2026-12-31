@@ -54,6 +54,7 @@ const MENU = [
   ['MIDI', [['IN', 32, ['OFF', 'TRACKS', 'SEL']], ['OUT', 34, ['OFF', 'KEYS', 'SEQ']], ['BEND', 39, ['', ...[...Array(12)].map((_, k) => (k + 1) + ' ST')]]]],
   ['REMOTE', [['FX CH', 38, CHANS], ['DR MAP', 36, ['GM', 'PADS']], ['REMOTE', 37, CHANS]]],
   ['SYNC', [['SYNC', 33, ['INT', 'EXT']], ['CLOCK OUT', 35, ['OFF', 'USB']]]],
+  ['SYSTEM', []],
   ['LOAD', [['2ND CORE', 9, OFF_ON]]]];
 const SET = { ctl: [] };
 function drawSettings() {
@@ -62,13 +63,12 @@ function drawSettings() {
   P.appendChild(el('div', 'sub', L('setHelp')));
   const cards = el('div', 'cards'); P.appendChild(cards);
   for (const [sec, l] of MENU) {
-    const r = el('div', 'row'); r.style.alignItems = 'flex-start'; card(cards, sec).appendChild(r);
+    const r = el('div', 'row'); r.style.alignItems = 'flex-start'; card(cards, sec).appendChild(r); if (sec === 'SYSTEM') r.appendChild(SET.info = el('div', 'dim'));
     for (const [name, id, vals] of l) {
       const w = el('div', 'pgroup'), s = select(vals.map((x, i) => [i, x]).filter(([, x]) => x), 0, v => homeSet(id, +v)); w.style.cssText = 'flex:1 1 150px;max-width:260px'; s.dataset.id = id;
       const hp = el('div', 'dim', L('setHelps')[name]); hp.style.cssText = 'font-size:11.5px;margin-top:4px'; w.append(el('h4', '', name), s, hp); r.appendChild(w); SET.ctl.push([id, s]);
     }
   }
-  SET.info = el('div', 'dim'); card(cards, 'SYSTEM').appendChild(SET.info);
   if (info) homeRead().then(drawHomeVals).catch(fail);
 }
 function drawHomeVals() {

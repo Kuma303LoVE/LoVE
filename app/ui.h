@@ -20,7 +20,6 @@ enum {
     UI_LAUNCH,                 /* SAVE > CLIPS: the clips as the editor's session grid, a column a track, a row a scene */
     UI_REC,                    /* REC armed, its count-in, a free take */
     UI_MENU,                   /* HOME held: the sections (tab, tab_at), knob i: its row i */
-    UI_NUMS,                   /* (for one beta) MENU > SYSTEM, CPU TEST: the numbers, four columns (nums, nums_bad) */
     UI_SPLASH                  /* the start: the logo drawn in (vis.h) */
 };
 /* a step (HOME, the foot of a sound's page) */
@@ -91,7 +90,6 @@ typedef struct {
     uint8_t rec_kind;                              /* UI_REC: 0 armed, free take; 1 armed, a note starts; 2 armed, PLAY counts in; 3 counting in (count_n 4..1); 4 a free take (take_*) */
     uint8_t count_n, take_secs, take_bars; uint16_t take_bpm;
     uint8_t ld_on, ld[8];                          /* MENU > LOAD: % of a half, the 4 tracks' voices, the rest, core 1 (mean), core 2 (255 off), core 1's worst */
-    const uint16_t *nums; const uint32_t *nums_bad;   /* (for one beta) UI_NUMS: 56 numbers x 100 (0xFFFF STOP, 0xFFFE none), those wrong (bit = number) */
 } ui_view;
 
 void ui_draw(const ui_view *v);

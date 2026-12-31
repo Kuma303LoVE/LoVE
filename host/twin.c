@@ -496,9 +496,6 @@ static void sc_load(void)
     turn(ENC_KNOB1, -1); wait_ms(150); EXPECT(!hs[HS_CORE2], "LOAD: KNOB 1 not 2ND CORE"); turn(ENC_KNOB1, 1); wait_ms(150);
     for (int k = 0; k < 4; k++) keyup(k * 2);
     for (int sec = 1; sec < HOME_NSEC; sec++) { char n[16]; snprintf(n, sizeof n, "menu-%d", sec); menu_to(sec); wait_ms(150); shot(n); }
-    turn(ENC_KNOB3, 1); wait_ms(150); EXPECT(cpt_on ? 0 : V.page == UI_MENU, "CPU TEST while it plays"); tap(B_HOME); wait_ms(200); tap(B_PLAY); wait_ms(300);   /* (for one beta: fw/cputest.S) */
-    open_menu(HOME_SYS); turn(ENC_KNOB3, 1); wait_ms(150); EXPECT(cpt_on && V.page == UI_NUMS, "CPU TEST not shown"); shot("menu-cputest");
-    turn(ENC_KNOB3, -1); wait_ms(150); EXPECT(V.page == UI_MENU, "CPU TEST not closed");
     tap(B_HOME); wait_ms(200);
 }
 static void sc_record(void)                   /* REC: notes played go in; SEQ steps; undo; save and back */
@@ -1578,6 +1575,7 @@ static void sc_pagekeys(void)
         tap(B_HOME); select_track(t); wait_ms(30);
         if (pg != PG_TRACKS && pg != PG_SND && (grp_at(pg, t, &at) < 0 || !pg_shown(pg))) continue;
         go_page(pg); wait_ms(30);
+        if (getenv("PAGE_SHOTS")) { char n[24]; snprintf(n, sizeof n, "%d-%d-%02d", t, S0[s].mode, pg); wait_ms(150); shot(n); }
         for (int k = 0; k < 3; k++) {
             keydown(K[k]); wait_ms(30); n += key_nn[K[k]] > 0; printf("@K %d %d %d %d %d:", t, S0[s].mode, pg, K[k], key_trk[K[k]]);
             for (int i = 0; i < key_nn[K[k]]; i++) printf(" %d", key_notes[K[k]][i]);
@@ -2510,10 +2508,10 @@ static void sc_haloadsr(void)
       for (int i = 0; i < 6; i++) { select_track(T[i]); wait_ms(100); EXPECT(sticky == PG[T[i]], "track %d chosen with the envelope open: page %d", T[i], sticky); } }
     for (int t = 0; t < NTRK; t++) if (t != 1) { select_track(1); tap(B_HOME); tap(B_ENV); tap(B_HOME); select_track(t); wait_ms(100); tap(B_ENV); wait_ms(150); EXPECT(sticky == (t == 3 ? PG_DAMP : PG_ENV), "track %d: ENV opens page %d", t, sticky);
         for (int i = 0; i < 3; i++) { turn(ENC_SELECT, i ? 1 : -3); wait_ms(100); EXPECT(sticky != PG_HADSR, "track %d has HALO's ADSR", t); } }
-    /* a voice of HALO's factory bank and its ADSR, back with the project */
+    /* a voice of HALO's factory bank and its ADSR, back with the project (its own tremolo: a whole second compared) */
     select_track(1); snd_load(trk, HB_BASE + 30); wait_ms(100); tap(B_HOME); open_pg(B_ENV, PG_HADSR); wait_ms(100); turn(ENC_KNOB1, 9); wait_ms(100);
-    { int at = PLACE(0), was = preset_of[1]; float g = S.trk[1].patch.gain; char nm[11]; strcpy(nm, snd_name(HB_BASE + 30)); keydown(5); wait_ms(1200); double a = peak_over(200); keyup(5); wait_ms(1500);
-      save_project(0); wait_saved(5000); select_track(1); snd_load(trk, HB_BASE + 1); wait_ms(100); load_project(); wait_ms(500); select_track(1); keydown(5); wait_ms(1200); double b = peak_over(200); keyup(5);
+    { int at = PLACE(0), was = preset_of[1]; float g = S.trk[1].patch.gain; char nm[11]; strcpy(nm, snd_name(HB_BASE + 30)); keydown(5); wait_ms(1200); double a = peak_over(1000); keyup(5); wait_ms(1500);
+      save_project(0); wait_saved(5000); select_track(1); snd_load(trk, HB_BASE + 1); wait_ms(100); load_project(); wait_ms(500); select_track(1); keydown(5); wait_ms(1200); double b = peak_over(1000); keyup(5);
       EXPECT(was == -(HB_BASE + 30) - 2 && preset_of[1] == was && fm6_bk[1] == FB_NBK && PLACE(0) == at && S.trk[1].patch.gain == g, "%s after the project opened: sound %d (%d), ATK %d (%d), gain %.2f (%.2f)", nm, preset_of[1], was, PLACE(0), at, (double)S.trk[1].patch.gain, (double)g);
       EXPECT(a > 0.001 && fabs(b / a - 1.0) < 0.1, "%s after the project opened: %.4f, %.4f before", nm, b, a);
       snd_load(trk, LP_BASE + 7); g = S.trk[1].patch.gain; wait_ms(100); int c = (Q.t[1].cur + 1) % SEQ_NPAT; ps_take(&PS, 1, c, &S.trk[1].patch, base[1], preset_of[1]); PS.s[1][c].gain = 750;   /* (its level kept too low) */
@@ -3626,9 +3624,9 @@ static void sc_noteprob(void)
         seq_add(&Q, t, 0, SEQ_TPS, 48, 100); seq_add(&Q, t, 4 * SEQ_TPS, 2 * SEQ_TPS, 50, 100); seq_add(&Q, t, 8 * SEQ_TPS, SEQ_TPS, 53, 100); seq_add(&Q, t, 12 * SEQ_TPS, 3 * SEQ_TPS, 55, 100);
         open_pg(B_SEQ, PG_NOTES); wait_ms(300);
         if (t == 2) shot("notes-1");
-        tap(B_SEQ); wait_ms(300);
+        turn(ENC_SELECT, 1); wait_ms(300);
         EXPECT(sticky == PG_NOTES2 && V.page == UI_NOTES && !strcmp(V.knob[1].label, "DECAY") && !strcmp(V.knob[2].label, "RATCH") && !strcmp(V.knob[3].label, "PROB") && !strcmp(V.knob[3].value, "100%") && !strcmp(V.knob[1].value, "--"),
-               "track %d, SEQ again: page %d, %s %s %s", t + 1, sticky, V.knob[1].label, V.knob[2].label, V.knob[3].label);
+               "track %d, SEQ, SELECT: page %d, %s %s %s", t + 1, sticky, V.knob[1].label, V.knob[2].label, V.knob[3].label);
         turn(ENC_KNOB4, 3); wait_ms(150);
         seq_step_info(&Q, t, 0, &c, 0); seq_step_info(&Q, t, 4, &d, 0);
         EXPECT(c == SEQ_CHANCE + 5 && d == SEQ_ALWAYS && !strcmp(V.knob[3].value, "50 %"), "track %d: PROB right 3: %d, step 5 %d, shown %s (50 %%, step 5 alone)", t + 1, c, d, V.knob[3].value);
@@ -4398,7 +4396,7 @@ static void sc_omniharp(void)
         EXPECT(hp_n >= 15 && (sl ? st < hp_n * (sl > 50 ? 30 : 75) / 100 : st >= hp_n) && !om_heard(), "SLIDE %d: %d notes, %d struck, %d left on", sl, hp_n, st, om_heard());
     }
     {   /* on a sound that dies away though held, a slide never starts it again: its level goes on down */
-        gb_patch kp = S.trk[1].patch; int pr = 0, up = 0, n = 0; while (pr < 168 && strncmp(snd_name(preset_origin(preset_of[1])), "GRANDPIANO", 10)) { turn(ENC_PRESETS, 1); pr++; } EXPECT(pr < 168, "no GRANDPIANO");
+        gb_patch kp = S.trk[1].patch; int pr = 0, up = 0, n = 0, was = sticky; tap(B_HOME); wait_ms(100); while (pr < 168 && strncmp(snd_name(preset_origin(preset_of[1])), "GRANDPIANO", 10)) { turn(ENC_PRESETS, 1); pr++; } EXPECT(pr < 168, "no GRANDPIANO"); go_page(was); wait_ms(100);
         om_set(OMV_HSLIDE, 60); keydown(k); float l0 = 0; int s0 = -1, h0 = S.vis_hit[1];
         for (int i = 0; i < 4000; i++) { wait_ms(1); float l = 0; int x = H.nsnd ? H.snd[0] : -1; for (int j = 0; j < GB_NVOICE; j++) if (S.v[j].state == V_ON && S.v[j].track == 1 && S.v[j].note == x) l = fm6_loud(&S.v[j]); if (x >= 0 && s0 >= 0 && x != s0 && S.vis_hit[1] == h0) { n++; up += l > l0 * 1.05f; } s0 = x; l0 = l; h0 = S.vis_hit[1]; }
         EXPECT(n > 5 && !up, "a piano: %d slides, %d struck again", n, up); keyup(k); S.trk[1].patch = kp; wait_ms(60);

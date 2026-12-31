@@ -47,7 +47,7 @@ share it**: the [CC map](controllers/CC-MAP.md), a template and a form are there
 
 ## Build
 
-- Firmware: `EDITOR_E2E=0 INSTALLER_E2E=0 sh fw/build.sh <pi32v2-llvm>/bin` makes `build/fw/LoVE.fwsc` and the installer page.
+- Firmware: `EDITOR_E2E=0 INSTALLER_E2E=0 sh fw/build.sh toolchain/bin` (the compiler: `sh tools/toolchain.sh toolchain`) makes `build/fw/LoVE.fwsc` and the installer page.
 - Tests: `make test`. The firmware on a PC, for screenshots: `make build/twin`, then `./build/twin <scene> <folder> - 1`.
 - Web editor: `python3 tools/mkeditor.py web/editor.html`.
 - LoVE playable in a web page: `python3 tools/mkplay.py build/love.wasm build/play.html --slots assets/play` (clang and wasm-ld 18).
