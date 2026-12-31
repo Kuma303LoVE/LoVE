@@ -135,6 +135,7 @@ body.simple .adv{display:none}
 .menu{background:var(--bg);border:1px solid var(--label);padding:4px;min-width:200px}
 .menu .mi{display:flex;justify-content:space-between;gap:16px;padding:5px 10px;cursor:pointer;font-size:17px}.menu .mi:hover{background:var(--key)}
 .clip .snd{font-size:15px;color:var(--second);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.menu .mt{padding:3px 10px 5px}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}.menu .mi.red{color:var(--badt)}
 .menu .mi.on{background:var(--soft);color:var(--on)}
 .clip:not(.has):not(.cur) .snd{color:var(--label)}
 .cellpages{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:10px;justify-content:start}
@@ -191,7 +192,6 @@ body.simple .adv{display:none}
     <section class="tab" id="tab_song"></section>
     <section class="tab" id="tab_library"></section>
     <section class="tab" id="tab_samples"></section>
-    <section class="tab" id="tab_mkkit"></section>
     <section class="tab" id="tab_kits"></section>
     <section class="tab" id="tab_fm6"></section>
     <section class="tab" id="tab_projects"></section>
@@ -200,7 +200,7 @@ body.simple .adv{display:none}
 </div>
 <div id="log"></div>
 <div id="locked"><button class="btn big" id="b_unlock"></button></div>
-<input type="file" id="file" style="display:none"><input type="file" id="syxfile" style="display:none" accept=".syx,application/octet-stream"><input type="file" id="files" style="display:none" multiple accept="audio/*,.wav">
+<input type="file" id="file" style="display:none"><input type="file" id="syxfile" style="display:none" accept=".syx,application/octet-stream"><input type="file" id="files" style="display:none" multiple accept="audio/*,.wav,.zip">
 <script>
 "use strict";
 /* SPDX-License-Identifier: GPL-3.0-only
@@ -706,6 +706,16 @@ async function poolTidy() {
   const l = await bankList();
   for (let b = 1; b < l.length; b++) if (l[b].on) { const img = await retryBusy(() => bankRead(b), 80); await retryBusy(() => bankWrite(b, img), 80); }
 }
+/* a menu at the pointer: items = [its word, what it does, its key, its class], '-' a line, null left out */
+function ctxMenu(x, y, title, items) {
+  let m = $('clipmenu'); if (m) m.remove(); const off = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !m.contains(e.target)) shut(); }, shut = () => { m.remove(); for (const t of ['pointerdown', 'keydown']) document.removeEventListener(t, off, true); };
+  m = el('div', 'menu'); m.id = 'clipmenu'; m.style.cssText = 'position:fixed;left:0;top:0;z-index:50'; m.appendChild(el('div', 'dim mt', title));
+  for (const it of items) { if (it === '-') { m.appendChild(el('hr')); continue; } if (!it) continue;
+    const b = el('div', 'mi' + (it[3] ? ' ' + it[3] : '')); b.append(el('span', '', L(it[0])), el('span', 'dim', it[2] === 'Del' ? L('kDel') : it[2] || '')); b.onclick = () => { shut(); it[1](); }; m.appendChild(b); }
+  m.oncontextmenu = e => e.preventDefault(); document.body.appendChild(m); const r = m.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px'; m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
+  for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, off, true); return m;
+}
+const onCtx = (d, f) => { d.oncontextmenu = e => { e.preventDefault(); if (!learnMode) f(e.clientX, e.clientY); }; return d; };
 /* the pool drawn: the two rooms, each slot a bar where it is (its data dark in its place), the free room; onPick(k) */
 function poolMap(sel, onPick) {
   const w = el('div', 'poolmap');
@@ -724,7 +734,7 @@ function poolMap(sel, onPick) {
       d.style.cssText = 'position:absolute;top:2px;bottom:2px;cursor:pointer;overflow:hidden;font-size:15px;line-height:30px;padding-left:3px;white-space:nowrap;color:#0A0A0C;' +
         'left:' + ((s.at - a) / (b - a) * 100) + '%;width:calc(' + (s.place / (b - a) * 100) + '% - 2px);background:' + (k === sel ? 'var(--ink)' : POOL_COL);
       d.textContent = s.place >= 12 ? slotLabel(k) : '';
-      d.onclick = () => onPick && onPick(k);
+      d.onclick = () => onPick && onPick(k); onCtx(d, (x, y) => slotMenu(k, x, y));
       room.appendChild(d);
     });
     bar.appendChild(room);
@@ -741,7 +751,7 @@ function slotGrid(sel, onPick) {
     d.append(el('b', '', 'U' + (k + 1) + ' '), el('span', s && s.nz ? '' : 'dim', s && s.nz ? s.name : L('emptySlot')), el('br'),
       el('span', 'dim', s && s.nz ? s.kb + ' KB · ' + s.nz + L('zones') : s && k === sel ? L('poolMost').replace('{m}', s.most).replace('{ms}', poolSec(s.most)) : ''));   /* (an empty slot: its room only when chosen, the same for all) */
     d.lastChild.style.fontSize = '15px';
-    d.onclick = () => onPick(k); if (s && s.nz && typeof renameSlot === 'function') { d.ondblclick = () => renameSlot(k); d.title = L('onRen'); } g.appendChild(d);   /* (double-click: rename) */
+    d.onclick = () => onPick(k); onCtx(d, (x, y) => slotMenu(k, x, y)); if (s && s.nz) { d.ondblclick = () => renameSlot(k); d.title = L('onRen'); } g.appendChild(d);   /* (double-click: rename) */
   }
   return g;
 }
@@ -3420,14 +3430,14 @@ function onFm1() {                                        /* this kind's slots o
   const o = [], mine = POOL.slots.map((s, k) => k).filter(k => POOL.slots[k].nz && slotKind(k) === SM.mode), cur = mine.includes(SM.open) ? SM.open : -1;
   o.push(el('span', 'dim', L('onTitle')));
   if (!mine.length) o.push(el('span', 'dim', '— ' + L('onNoneHere')));
-  for (const k of mine) o.push(button((k === SM.on ? '● ' : '') + slotLabel(k), () => { if (k === SM.open && !smDirty()) return; if (smDirty() && !confirm(L('wsLeave'))) return; openSlot(k); }, k === cur ? 'on' : '', 'U' + (k + 1) + ' · ' + POOL.slots[k].kb + ' KB · ' + POOL.slots[k].nz + L('onSounds')));
+  for (const k of mine) o.push(onCtx(button((k === SM.on ? '● ' : '') + slotLabel(k), () => slotGo(k), k === cur ? 'on' : '', 'U' + (k + 1) + ' · ' + POOL.slots[k].kb + ' KB · ' + POOL.slots[k].nz + L('onSounds')), (x, y) => slotMenu(k, x, y)));
   o.push(button(L('onNew'), () => { if (smDirty() && !confirm(L('wsLeave'))) return; smNew(); drawSamples(); }));
-  if (cur >= 0) o.push(el('span', 'grow'), SM.on === cur ? el('b', '', L('wsPlays')) : button(L('onPlay'), async () => { try { await slotOnDust(cur); SM.on = SM.seen = cur; drawSlots(); log(L(SM.mode === 1 ? 'kitPlayed' : 'onPlayed').replace(/\{n\}/g, slotLabel(cur)), 'ok'); } catch (e) { fail(e); } }),
-    button(L('onDel'), async () => { if (!confirm(L('onSureDel').replace('{n}', slotLabel(cur)))) return; try { await retryBusy(() => ask(ED.SAMPLE, [4, cur]), 80); smNew(); await readSlots(); drawSamples(); } catch (e) { fail(e); } }, 'red'));
+  if (cur >= 0) o.push(el('span', 'grow'), SM.on === cur ? el('b', '', L('wsPlays')) : button(L('onPlay'), () => slotPlay(cur)),
+    button(L('onDel'), () => slotDel(cur), 'red'));
   if (SM.on >= 0 && SM.on !== SM.open && SM.open >= 0 && smDirty()) o.push(button(L('wsOpenOn').replace('{n}', slotLabel(SM.on)), () => { if (confirm(L('wsLeave'))) openSlot(SM.on); }, 'pri'));
   return o;
 }
-function smNew() { SM.open = -1; SM.slot = firstEmpty(SM.slot); SM.x = null; SM.cell = SM.mode === 1 ? 0 : null; wsFresh(); SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); SM.name = defName(SM.mode, SM.slot); SM.clean = smSig(); }
+function smNew() { SM.open = -1; SM.slot = firstEmpty(SM.slot); SM.x = null; SM.cell = SM.mode === 1 ? 0 : null; wsFresh(); SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); kFresh(); SM.name = defName(SM.mode, SM.slot); SM.clean = smSig(); }
 /* what is here, to know if it is on the FM-1 as it is: SM.clean = the same when it was opened or sent */
 const smSig = () => [SM.mode, SM.name, ...(SM.mode === 1 ? SM.kit.flatMap(c => c ? [c.x, c.name, c.vol, c.pit, c.dec, c.ply] : [null]) : [SM.x, SM.a, SM.b, SM.loop, SM.loop ? SM.ls : 0, SM.mode ? 0 : SM.root, ...SM.cuts])];
 function smDirty() { if (SM.mode === 1 ? !SM.kit.some(c => c) : !SM.x) return false; const a = smSig(), b = SM.clean; return !b || a.length !== b.length || a.some((v, i) => v !== b[i]); }
@@ -3470,7 +3480,7 @@ async function openSlot(k) {
     SM.slot = SM.open = k; SM.files = []; SM.cell = null; SM.enc = null; wsFresh(); SM.name = slotLabel(k).slice(0, 8);
     if (nz === 1) { SM.mode = 0; const p = parts[0]; SM.x = p.x; SM.enc = p.enc; SM.a = 0; SM.b = p.x.length; SM.loop = p.looped ? 1 : 0; SM.ls = p.looped ? p.ls : Math.floor(p.x.length * 0.1); SM.root = p.root; SM.cuts = []; }
     else if (slotKind(k) === 1) {
-      SM.mode = 1; SM.kit = Array(16).fill(null); const sh = kcel ? d.slice(512 + len - 160, 512 + len) : null;
+      SM.mode = 1; SM.kit = Array(16).fill(null); kFresh(); const sh = kcel ? d.slice(512 + len - 160, 512 + len) : null;
       parts.forEach((p, i) => { if (i >= 16) return; const q = 10 * i, nm = sh ? String.fromCharCode(...sh.slice(q, q + 6)).replace(/\0.*$/, '').trim() : '';
         if (p.x.length <= 600 && !p.x.some(v => Math.abs(v) > 1e-3)) return;   /* (an empty cell: sent silent) */
         SM.kit[i] = { x: p.x, enc: p.enc, name: nm || 'SON' + (i + 1), vol: sh ? sh[q + 6] : 100, pit: sh ? (sh[q + 7] << 24 >> 24) : 0, dec: sh ? sh[q + 8] || 127 : 127, ply: sh ? sh[q + 9] || 1 : 1 }; });
@@ -3592,17 +3602,18 @@ function drawSamples() {
     c.appendChild(r3);
   }
   if (SM.mode === 1) c.appendChild(el('div', 'dim', L('kitWhere')));
-  const d = el('details', 'onslots'); d.open = SM.map; d.ontoggle = () => SM.map = d.open; d.append(el('summary', '', L('poolTitle'))); SM.slotsEl = el('div', ''); d.append(SM.slotsEl, button(L('smpErase'), eraseSlot, 'red')); c.appendChild(d); drawSlots();
+  const d = el('details', 'onslots'); d.open = SM.map; d.ontoggle = () => SM.map = d.open; d.append(el('summary', '', L('poolTitle'))); SM.slotsEl = el('div', ''); d.append(SM.slotsEl, button(L('smpErase'), () => { if (slotFull(SM.slot)) slotDel(SM.slot); }, 'red')); c.appendChild(d); drawSlots();
   if (!SM.clean) SM.clean = smSig();
   if (info && (!SM.slots || performance.now() - (SM.readAt || -1e9) > 3000)) readSlots(!SM.slots).then(() => followDust(true)); redraw();
 }
 function wholeSound() { SM.a = 0; SM.b = SM.x.length; SM.ls = Math.floor(SM.b * 0.1); SM.cuts = []; }   /* (START and END around all of it) */
 async function kitFill(k, f) {                            /* a cell of the KIT: its file, its sound, its name */
-  try { const x = await decodeTo(f, 22050, SM.norm), o = SM.kit[k]; SM.kit[k] = { x, name: kitFree((f.name || '').replace(/\.[^.]*$/, ''), k), vol: o ? o.vol : 100, pit: o ? o.pit : 0, dec: o ? o.dec : 127, ply: o ? o.ply : 1 }; SM.files = [f]; SM.cell = k; SM.x = x; wholeSound(); wsFresh(); }
+  try { const x = await decodeTo(f, 22050, SM.norm), o = SM.kit[k]; const nm = (f.name || '').replace(/\.[^.]*$/, ''); SM.kit[k] = { x, src: nm, name: kitFree(nm, k), vol: o ? o.vol : 100, pit: o ? o.pit : 0, dec: o ? o.dec : 127, ply: o ? o.ply : 1 }; SM.files = [f]; SM.cell = k; SM.x = x; wholeSound(); wsFresh(); }
   catch (e) { log(L('noAudio') + (f.name || ''), 'bad'); }
 }
 /* files into the cells: from cell `from` on (dropped there), else into the empty ones from the chosen one on */
 async function kitFiles(files, from) {
+  const z = files.find(f => /\.zip$/i.test(f.name)); if (z) return kOpenZip(new Uint8Array(await z.arrayBuffer()), z.name); if (!files.length) return; kDo();
   let k = from ?? SM.cell ?? 0, first = null; const seek = () => { if (from === undefined) { let n = 0; while (n < 16 && SM.kit[k % 16]) { k++; n++; } if (n === 16) return false; k %= 16; } return k < 16; };
   for (const f of files) { if (!seek()) { log(L('wsKitFull'), 'bad'); break; } await kitFill(k, f); if (first === null && SM.kit[k]) first = k; k++; }
   if (first !== null) wsCell(first); else drawSamples();
@@ -3654,7 +3665,7 @@ function waveEvents(cv) {
     redraw(); });
 }
 /* the name for cell k, numbered when another cell has it: SNARE, SNARE2 */
-function kitFree(t, k) { const nm = kitNm(t) || String(k + 1), has = x => SM.kit.some((c, i) => c && i !== k && c.name === x); if (!has(nm)) return nm; for (let n = 2; ; n++) { const x = nm.slice(0, 6 - String(n).length).trim() + n; if (!has(x)) return x; } }
+function kitFree(t, k) { const nm = kitNm(t) || String(k + 1), has = x => SM.kit.some((c, i) => c && i !== k && c.name === x); if (!has(nm)) return nm; for (let n = 2; ; n++) { const s = String(n), b = nm.slice(0, 6 - s.length).trim(), x = (/\d$/.test(b) ? nm.slice(0, 5 - s.length).trim() + '-' : b) + s; if (!has(x)) return x; } }
 /* a cell's name as the FM-1 shows it: 6 capitals, letters and digits */
 function kitNm(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 6).trim(); }
 function hearCell(c) {                                    /* a cell as the FM-1 plays it: its PITCH, its VOLUME, its DECAY */
@@ -3678,14 +3689,7 @@ function hearPart(on) {                                  /* the part kept; on: a
   if (!SM.x) return; const b = on ? SM.x.length : SM.b, lp = !SM.mode && SM.loop && !on;
   wsHead(playBuf(SM.x.slice(SM.a, b), lp, SM.ls - SM.a), SM.a, b - SM.a);
 }
-function saveWav() {
-  if (!SM.x) return; const p = SM.x.slice(SM.a, SM.b), n = p.length, f = new Uint8Array(44 + 2 * n), dv = new DataView(f.buffer);
-  const s = (o, t) => { for (let i = 0; i < t.length; i++) f[o + i] = t.charCodeAt(i); };
-  s(0, 'RIFF'); dv.setUint32(4, 36 + 2 * n, true); s(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-  dv.setUint32(24, 22050, true); dv.setUint32(28, 44100, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); s(36, 'data'); dv.setUint32(40, 2 * n, true);
-  for (let i = 0; i < n; i++) dv.setInt16(44 + 2 * i, clamp(Math.round(p[i] * 32767), -32768, 32767), true);
-  save(f, (SM.name || 'SAMPLE').toLowerCase().replace(/\s+/g, '-') + '.wav', 'audio/wav');
-}
+function saveWav() { if (SM.x) save(kWav(SM.x.slice(SM.a, SM.b)), (SM.name || 'SAMPLE').toLowerCase().replace(/\s+/g, '-') + '.wav', 'audio/wav'); }
 async function recSample(btn) {                           /* the computer's audio input (a microphone, a line in), then as a file */
   if (SM.rec) { SM.rec.stop(); return; }
   try {
@@ -3757,7 +3761,6 @@ async function breakOnTrack(k, nz) {
   }
   if (SM.doTrack || SM.doPat) log(L('brkDone').replace('{t}', trkName(t)).replace('{how}', 'SLICE').replace('{k}', k + 1), 'ok');
 }
-async function eraseSlot() { const k = SM.slot; if (!confirm(L('onSureDel').replace('{n}', slotLabel(k)))) return; try { await ask(ED.SAMPLE, [4, k]); readSlots(); } catch (e) { fail(e); } }
 /* ---------------------------------------------------------------- projects */
 async function refreshInfo() {
   const b = await ask(ED.INFO);
@@ -3816,7 +3819,7 @@ async function wsFx(i, dose) {                            /* the pad: a new effe
 function wsCell(k) { const c = SM.kit[k]; stopSample(); SM.cell = k; SM.x = c ? c.x : null; SM.files = []; if (c) wholeSound(); wsFresh(); drawSamples(); }
 function wsNewCell(x, name) {
   const k = SM.cell !== null && !SM.kit[SM.cell] ? SM.cell : SM.kit.findIndex(c => !c); if (k < 0) { log(L('wsKitFull'), 'bad'); return -1; }
-  SM.kit[k] = { x, name: kitFree(name, k), vol: 100, pit: 0, dec: 127, ply: 1 }; return k;
+  kDo(); SM.kit[k] = { x, name: kitFree(name, k), vol: 100, pit: 0, dec: 127, ply: 1 }; return k;
 }
 /* ---------------------------------------------------------------- the box */
 function wsBox() {
@@ -3889,19 +3892,19 @@ function drawCells(E) {
     const d = el('div', 'kcell' + (c ? ' has' : '') + (k === SM.cell ? ' on' : '')), h = el('div', 'row'); h.append(el('span', 'dim', String(k + 1)), el('b', '', c ? c.name : ''), el('span', 'grow')); if (c && encOf(c.enc, c.x)) h.append(el('span', 'ok', '✓')); d.appendChild(h);
     if (c) { const cv = el('canvas'); d.appendChild(cv); cellWave(cv, c.x, k === SM.cell); d.draggable = true; d.ondragstart = e => { e.dataTransfer.setData('text/x-love-cell', String(k)); e.dataTransfer.effectAllowed = 'move'; }; } else d.appendChild(el('span', 'dim', L('wsEmptyCell')));
     d.onclick = () => { if (k !== SM.cell) wsCell(k); if (SM.kit[k]) hearCell(SM.kit[k]); };
-    d.ondblclick = () => { const n = $('cellname'); if (n) { n.focus(); n.select(); } };
+    d.ondblclick = kRename; onCtx(d, (x, y) => cellMenu(k, x, y));
     d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over');
     d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); const f = [...e.dataTransfer.files], from = e.dataTransfer.getData('text/x-love-cell');
-      if (f.length) kitFiles(f, k); else if (from !== '' && +from !== k) { [SM.kit[k], SM.kit[+from]] = [SM.kit[+from], SM.kit[k]]; wsCell(k); } };
+      if (f.length) kitFiles(f, k); else if (from !== '' && +from !== k) { kDo(); [SM.kit[k], SM.kit[+from]] = [SM.kit[+from], SM.kit[k]]; wsCell(k); } };
     g.appendChild(d);
   });
-  const c = SM.kit[SM.cell]; if (!c) return;
+  const c = SM.kit[SM.cell]; if (!c) { E.appendChild(kitTools()); return; }
   /* the chosen cell: its name, how it plays, as on the FM-1's KIT pages */
   const H = L('kitCols'), r = el('div', 'tools cellset'), nm = el('input', 'txt'); nm.id = 'cellname'; nm.value = c.name; nm.maxLength = 6; nm.style.cssText = 'width:96px;text-transform:uppercase;font-weight:bold';
-  nm.oninput = () => { c.name = kitNm(nm.value); const b = g.children[SM.cell].querySelector('b'); b.textContent = c.name; }; nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }; nm.onblur = () => { c.name = kitFree(nm.value, SM.kit.indexOf(c)); nm.value = c.name; };
+  nm.oninput = () => { c.name = kitNm(nm.value); c.src = null; const b = g.children[SM.cell].querySelector('b'); b.textContent = c.name; }; nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }; nm.onblur = () => { c.name = kitFree(nm.value, SM.kit.indexOf(c)); nm.value = c.name; };
   const knob = (key, lo, hi, show) => { const w = el('label', 'cellk'), i = el('input'), v = el('b', '', show(c[key])); i.type = 'range'; i.min = lo; i.max = hi; i.value = c[key]; i.oninput = () => { c[key] = +i.value; v.textContent = show(c[key]); }; i.onchange = () => hearCell(c); w.append(i, v); return w; };
   r.append(el('span', 'dim', H[0]), nm, el('span', 'dim', H[1]), select(PLY.map((t, i) => [i + 1, t]), c.ply, v => c.ply = +v), el('span', 'dim', H[2]), knob('vol', 0, 100, String), el('span', 'dim', H[3]), knob('pit', -24, 24, plus), el('span', 'dim', H[4]), knob('dec', 1, 127, x => x >= 127 ? 'OFF' : String(x)),
-    el('span', 'grow'), button(L('wsCellDel'), () => { SM.kit[SM.cell] = null; wsCell(SM.cell); }, 'sm red')); E.appendChild(r);
+    el('span', 'grow'), button(L('wsCellDel'), () => kDelete(), 'sm red')); E.append(r, kitTools());
 }
 function cellWave(cv, x, on) { const W = cv.width = 160, H = cv.height = 34, g = cv.getContext('2d'), T = tints(THEX[0]); g.fillStyle = on ? '#0A0A0C' : T.acc; const p = peakOf(x) || 1; for (let i = 0; i < W; i++) { let m = 0; const a = Math.floor(i / W * x.length), b = Math.max(a + 1, Math.floor((i + 1) / W * x.length)); for (let j = a; j < b; j += 1 + (b - a >> 6)) m = Math.max(m, Math.abs(x[j] || 0)); const h = Math.max(1, m / p * H); g.fillRect(i, (H - h) / 2, 1, h); } }
 /* where it plays, over the wave */
@@ -4228,49 +4231,22 @@ async function restoreAll(f) {
   PJ.now = null; drawProjects();
 }
 
-/* A KIT FROM YOUR SAMPLES, for DUST:
- *   1 your sounds: 16 pads (KICK .. BELL), a WAV dropped on its pad, or files sorted onto the pads by their names
- *     (kick, bd, snare, hh, open, crash...; a second kick to KICK2), or a ZIP; each pad: PITCH (+-12 semitones, the
- *     sound played faster or slower, as a sampler), GAIN (0 .. -24 dB), LENGTH (cut, a 4 ms fade); MATCH LEVELS (as the
- *     ear hears: K-weighted, the loud ones down to the quietest); the time used; FIT THE SLOT
- *   2 where it goes: one of the pool's 24 slots (pool.js), as long as the kit needs (up to 396 KB, ~33 s), what it holds
- *     now and what a send replaces
- *   3 send, then DUST on it as its KIT; the kit as a ZIP of WAVs, and back
- * The slot is what DUST's KIT reads (files.js, mode KIT): pad k = cell k (an empty pad a short silence), each a zone at its
- * pad's GM note, 22.05 kHz, then the cells' sheet (KCEL). */
+/* THE KIT of the Samples page, as a whole and cell by cell (its grid: workshop.js):
+ *   a right click on a cell: copied, cut, pasted (from one kit to another too), doubled, named, turned round, replaced, emptied;
+ *   the same by the keys (Ctrl+C X V D Z, Del, F2); files copied in the computer's folders are pasted in the cells
+ *   MATCH LEVELS (as the ear hears: K-weighted, the loud ones' VOLUME down to the quietest), SORT BY NAMES (kick, bd, snare,
+ *   hh, open, crash... in the order of PULSE's cells), SHORTEN TO FIT, the kit as a ZIP of WAVs, and back
+ *   every change of the kit undone (each cell's own sound: the box's UNDO)
+ * and a right click on one of the pool's 24 slots (pool.js): opened, played, copied, pasted, named, deleted. */
 words({
-  tab_mkkit: 'Make a kit', mkTitle: 'A drum kit from your samples, for DUST',
-  mkHelp: '1. Drop a WAV on a pad, or CHOOSE FILES (or a ZIP): the files go onto the pads by their names (kick, bd, snare, hh, open, crash...; a second kick to KICK2). Click a wave to hear it. PITCH plays it faster or slower, GAIN turns it down, LENGTH cuts it (a short fade). MATCH LEVELS sets every GAIN so the kit is heard even, then adjust by ear.\n2. Where it goes: one of the 24 slots (the first empty one is chosen), as long as the kit needs: up to 396 KB, about 33 s. Too long? Shorten the long sounds or press FIT THE SLOT.\n3. Name it, then INTO DUST: the kit goes into the slot and DUST plays it as its KIT (pad 1 = cell 1, the lowest white key; each cell then set on the FM-1: VOLUME PITCH PLAY DECAY). SEND only writes the slot. SAVE AS ZIP keeps the 16 WAVs.',
-  mkStep1: '1 · your sounds', mkStep2: '2 · where it goes', mkStep3: '3 · send it', mkAdd: 'Choose files…', mkClear: 'Clear all', mkZip: '⇩ Save as ZIP', mkOpenZip: '⇧ Open ZIP',
-  mkMatch: 'Match levels', mkFit: 'Fit the slot', mkEmpty: 'drop a WAV\nor click', mkPitch: 'pitch', mkGain: 'gain', mkLen: 'length', mkName: 'name',
-  mkSend: 'Send to {x}', mkUse: 'Into DUST (from {x})', mkUsed: '{s} s of {t} s', mkOver: 'too long',
-  mkReplaces: 'A send replaces: {x}.', mkSure: 'Write the kit in {x} on the FM-1? What is there now is replaced.', mkSent: 'Kit sent: {x}.', mkUsing: 'DUST plays {x} as its KIT: {p}.',
   mkKits: 'PULSE plays', mkKitN: 'KIT {n}', mkKitHelp: 'INIT and the factory kits never change. A cell changed on one of them (here or on the FM-1) makes the first KIT still empty a copy of it. Kept with the project.', mkKitClr: 'Back to INIT', mkKitSure: 'Put {x} back to INIT? Its cells are lost.',
-  mkPlaced: 'On the pads: ', mkFull: 'every pad is taken', mkMatched: 'Levels matched: adjust by ear.', mkNone: 'No sound on the pads.'
+  ktCopy: 'COPY', ktCut: 'CUT', ktPaste: 'PASTE', ktPasteSet: 'PASTE ITS SETTINGS ONLY', ktDup: 'DUPLICATE', ktName: 'RENAME', ktRev: 'REVERSE', ktLoud: 'LOUDER', ktWav: 'SAVE AS WAV', ktRepl: 'REPLACE BY A FILE…', ktFiles: 'CHOOSE FILES…', ktDel: 'DELETE', kDel: 'Del', ktOpen: 'OPEN',
+  ktUndo: '↶ KIT', ktUndoTip: 'Undo the last change of the kit: a cell pasted, deleted, moved, the levels, the order…', ktHint: 'Right click on a cell: copy, paste, delete…',
+  ktMatch: 'MATCH LEVELS', ktMatchTip: 'Each VOLUME set so that every sound is heard as loud, the quietest at 100. Then adjust by ear.', ktSort: 'SORT BY NAMES', ktSortTip: 'The sounds put in the order of the drums by their names (kick, snare, clap, hh, open, tom, crash…), the others after.',
+  ktFit: 'SHORTEN TO FIT', ktFitTip: 'The longest sounds shortened, all to the same length, until the whole kit goes into the slot.', ktZip: '⇩ ZIP', ktZipTip: 'The kit on the computer: a WAV a cell and its settings.', ktOpenZip: '⇧ OPEN A ZIP', ktOpenZipTip: 'A kit saved here, or any ZIP of up to 16 sounds.',
+  ktMatched: 'Levels matched: adjust by ear.', ktSorted: 'Sorted: ', ktFitted: 'The longest sounds are now {s} s.', ktFits: 'The kit already goes into the slot.', ktNoZip: 'No sound in this ZIP.', ktZipMore: 'Only the first 16 sounds were taken.', ktCopied: '{n} copied.', ktNoRoom: 'No empty slot left.', ktPasted: '{n} is in U{k}.'
 });
-const KN = PADS;   /* (the pads' names as the FM-1 shows them) */
-const KKEY = ['F3', 'G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5'];
-const KR = 22050, KFADE = Math.round(KR * 0.004), KGMIN = -24;
-const KD = { name: 'KIT', dest: 0, pads: Array(16).fill(null), slots: null, ctx: null, src: null, ui: null };
-/* bytes of sound the chosen slot takes, for the pads there are: its room less its header (512), the cells' sheet (160), each empty
- * pad before the last one (a silence of 512 samples) */
-const kroom = () => { const last = KD.pads.reduce((m, p, l) => (p ? l : m), -1); let r = (POOL.ok ? slotRoom(KD.dest) : 0x14000) - 512 - 160; for (let l = 0; l <= last; l++) if (!KD.pads[l]) r -= curveBytes(512); return r; };
-const kDest = (d = KD.dest) => 'U' + (d + 1);
-const kRate = p => Math.pow(2, (p.tune || 0) / 12);
-/* the samples a pad keeps after its pitch and its cut (len: samples after the pitch, 0 all) */
-const kLen = p => { const full = p.tune ? Math.floor((p.x.length - 1) / kRate(p)) : p.x.length; return Math.max(1, Math.min(full, p.len > 0 ? Math.round(p.len) : full)); };
-const kBytes = pads => pads.reduce((a, p) => a + (p ? curveBytes(kLen(p)) : 0), 0);
-/* a pad as it goes: pitched (played faster or slower), cut and faded out (4 ms), its gain */
-async function kRender(p, gain = p.gain) {
-  let x = p.x;
-  if (p.tune) {
-    const n = Math.max(1, Math.floor((x.length - 1) / kRate(p))), oc = new OfflineAudioContext(1, n, KR), b = oc.createBuffer(1, x.length, KR); b.copyToChannel(x, 0);
-    const s = oc.createBufferSource(); s.buffer = b; s.playbackRate.value = kRate(p); s.connect(oc.destination); s.start(); x = (await oc.startRendering()).getChannelData(0);
-  }
-  const n = Math.min(x.length, kLen(p)), g = Math.pow(10, clamp(gain || 0, KGMIN, 0) / 20), o = new Float32Array(n), fd = n < x.length ? Math.min(KFADE, n) : 0;
-  for (let i = 0; i < n; i++) o[i] = x[i] * g * (fd && i >= n - fd ? (n - i) / fd : 1);
-  return o;
-}
+const KR = 22050, KGMIN = -24;
 /* a sound's loudness as the ear hears it (dB): K-weighted, its loudest 100 ms */
 function kLoud(y0) {
   const bq = (G, Q, fc, shelf) => { const A = Math.pow(10, G / 40), w = 2 * Math.PI * fc / KR, c = Math.cos(w), al = Math.sin(w) / (2 * Q), r = 2 * Math.sqrt(A) * al;
@@ -4285,15 +4261,6 @@ function kLoud(y0) {
   for (let a = 0; a < Math.max(1, y.length - W + hop); a += hop) { let e = 0; for (let i = a; i < Math.min(y.length, a + W); i++) e += y[i] * y[i]; best = Math.max(best, e / W); }
   return 10 * Math.log10(best);
 }
-/* the longest pads shortened to fit (room: bytes) */
-function kFit(pads, room = kroom()) {
-  const use = pads.map((p, l) => (p ? { l, n: kLen(p) } : null)).filter(Boolean), sum = M => use.reduce((a, u) => a + curveBytes(Math.min(u.n, M)), 0);
-  if (sum(Infinity) <= room) return false;
-  let lo = 1, hi = Math.max(...use.map(u => u.n));
-  while (lo < hi) { const M = (lo + hi + 1) >> 1; if (sum(M) <= room) lo = M; else hi = M - 1; }
-  for (const u of use) if (u.n > lo) pads[u.l].len = lo;
-  return true;
-}
 /* a file's name -> its pad (-1: none) */
 const KWORDS = [[5, /open|\boh\b|ophat|o ?hat/], [6, /pedal|\bph\b|foot/], [4, /clos|\bch\b|\bhh\b|hi ?hat|hihat|\bhat/], [7, /\brim|\brs\b|side ?stick|stick/],
   [3, /clap|\bcp\b|\bclp\b|snap/], [1, /kick ?2|\bbd ?2|sub ?kick/], [0, /kick|\bbd\b|bass ?drum|\bkik\b|\bkck\b/], [8, /snare ?2|\bsd ?2|snr ?2/], [2, /snare|\bsd\b|\bsnr\b/],
@@ -4301,13 +4268,6 @@ const KWORDS = [[5, /open|\boh\b|ophat|o ?hat/], [6, /pedal|\bph\b|foot/], [4, /
   [12, /ride|\brd\b/], [13, /shak|\bsh\b|maraca|cabasa|tamb|\bshk\b/], [14, /conga|bongo|\bcg\b|\bperc|timbal|djembe/], [15, /cow ?bell|\bcb\b|bell|block|clave|agogo/]];
 const KALT = { 0: 1, 1: 0, 2: 8, 8: 2, 3: 8, 4: 6, 6: 4, 5: 4, 7: 3, 9: 10, 10: 9, 11: 12, 12: 11, 13: 14, 14: 13, 15: 14 };
 function kLaneOf(name) { const n = String(name).toLowerCase().replace(/\.[a-z0-9]{2,4}$/, '').replace(/[_\-.()[\]]+/g, ' '); for (const [l, re] of KWORDS) if (re.test(n)) return l; return -1; }
-function kPlace(pads, name, want = -1) {
-  if (want >= 0) return want;
-  const l = kLaneOf(name);
-  if (l >= 0 && !pads[l]) return l;
-  if (l >= 0 && !pads[KALT[l]]) return KALT[l];
-  return pads.findIndex(p => !p);
-}
 /* ZIP: stored files out; stored or deflated in */
 function zipOut(files) {
   const enc = new TextEncoder(), loc = [], cen = []; let off = 0;
@@ -4347,160 +4307,123 @@ function kWav(x) {
   for (let i = 0; i < n; i++) dv.setInt16(44 + 2 * i, clamp(Math.round(x[i] * 32767), -32768, 32767), true);
   return f;
 }
-/* ---------------------------------------------------------------- the files onto the pads */
-async function kAdd(list, lane = -1) {
-  const done = []; let full = false;
-  for (const f of list) {
-    if (/\.zip$/i.test(f.name)) { await kOpenZip(new Uint8Array(await f.arrayBuffer()), f.name); continue; }
-    try {
-      const x = await decodeTo(f, KR, true), l = kPlace(KD.pads, f.name, lane);
-      if (l < 0) { full = true; break; }
-      KD.pads[l] = { x, fname: f.name, tune: 0, gain: 0, len: 0 }; done.push(KN[l] + ' ← ' + f.name); lane = -1;
-    } catch (e) { log(L('noAudio') + f.name, 'bad'); }
-  }
-  if (done.length) log(L('mkPlaced') + done.join(', ') + (full ? ' · ' + L('mkFull') : ''), 'ok'); else if (full) log(L('mkFull'), 'bad');
-  drawMkKit();
+/* ---------------------------------------------------------------- the kit's own undo: which sound is in which cell, and of the
+ * sounds an action changes, what they were (what was done to the others since stays) */
+Object.assign(SM, { kHist: [], kRedo: [], clip: null, clipSlot: null });
+const kSnap = (cells = []) => ({ kit: SM.kit.slice(), cell: SM.cell, was: cells.filter(Boolean).map(c => [c, { ...c }]) });
+function kDo(cells) { SM.kHist.push(kSnap(cells)); if (SM.kHist.length > 40) SM.kHist.shift(); SM.kRedo = []; }
+function kFresh() { SM.kHist = []; SM.kRedo = []; }
+function kBack(from, to) {
+  if (SM.busyB) return; const s = from.pop(); if (!s) return; to.push(kSnap(s.was.map(w => w[0])));
+  SM.kit = s.kit.slice(); for (const [c, w] of s.was) Object.assign(c, w); wsCell(s.cell ?? 0);
+}
+/* ---------------------------------------------------------------- a cell */
+const kName = c => c.src || c.name;                          /* (its file's name, longer, while it has not been typed) */
+function kCopy(k = SM.cell) { const c = SM.kit[k]; if (!c) return false; SM.clip = { ...c }; log(L('ktCopied').replace('{n}', c.name), 'ok'); return true; }
+function kDelete(k = SM.cell) { if (!SM.kit[k]) return; kDo(); SM.kit[k] = null; wsCell(k); }
+function kPaste(k = SM.cell, c = SM.clip) { if (!c) return; kDo(); SM.kit[k] = { ...c }; SM.kit[k].name = kitFree(c.name, k); wsCell(k); hearCell(SM.kit[k]); }
+function kPasteSet(k = SM.cell) { const c = SM.kit[k], s = SM.clip; if (!c || !s) return; kDo([c]); for (const p of ['vol', 'pit', 'dec', 'ply']) c[p] = s[p]; wsCell(k); hearCell(c); }
+function kDouble(k = SM.cell) {                             /* in the next empty cell */
+  const c = SM.kit[k]; if (!c) return; let to = -1; for (let i = 1; i < 16 && to < 0; i++) if (!SM.kit[(k + i) % 16]) to = (k + i) % 16;
+  if (to < 0) log(L('wsKitFull'), 'bad'); else kPaste(to, c);
+}
+function kRename() { const n = $('cellname'); if (n) { n.focus(); n.select(); } }
+const kTool = t => { wholeSound(); wsTool(TOOLS.find(x => x[0] === t)); };
+function kPick(k, many) { const f = $('files'); f.value = ''; f.multiple = !!many; f.onchange = () => { f.multiple = true; kitFiles([...f.files], k); }; f.click(); }
+function cellMenu(k, x, y) {
+  if (k !== SM.cell) wsCell(k); const c = SM.kit[k], p = SM.clip;
+  ctxMenu(x, y, (k + 1) + (c ? ' · ' + c.name : ''), c ? [
+    ['ktCopy', () => kCopy(k), 'Ctrl+C'], ['ktCut', () => { kCopy(k); kDelete(k); }, 'Ctrl+X'], p && ['ktPaste', () => kPaste(k), 'Ctrl+V'], p && ['ktPasteSet', () => kPasteSet(k)], ['ktDup', () => kDouble(k), 'Ctrl+D'], '-',
+    ['ktName', kRename, 'F2'], ['ktRev', () => kTool('REVERSE')], ['ktLoud', () => kTool('LOUDER')], !encOf(c.enc, c.x) && ['wsBounce', () => { wholeSound(); wsBounce(); }], ['ktRepl', () => kPick(k)], ['ktWav', () => save(kWav(c.x), c.name.toLowerCase().replace(/\s+/g, '-') + '.wav', 'audio/wav')], '-',
+    ['ktDel', () => kDelete(k), 'Del', 'red']]
+    : [p && ['ktPaste', () => kPaste(k), 'Ctrl+V'], ['ktFiles', () => kPick(k, true)]]);
+}
+/* the keys, on the KIT and out of a text being typed; copy, cut and paste by the browser's own events: what was copied last,
+ * here or in the computer's folders, is what is pasted */
+const kHere = e => tab === 'samples' && SM.mode === 1 && SM.cell !== null && !(e.target && (/SELECT|TEXTAREA/.test(e.target.tagName) || (e.target.tagName === 'INPUT' && !/range|checkbox/.test(e.target.type))));
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', e => {
+    if (!kHere(e) || e.repeat) return; const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), m = $('clipmenu');
+    if (mod && k === 'z' && !e.shiftKey) { if (SM.hist.length) wsBack(SM.hist, SM.redo); else kBack(SM.kHist, SM.kRedo); }
+    else if (mod && (k === 'y' || k === 'z')) { if (SM.redo.length) wsBack(SM.redo, SM.hist); else kBack(SM.kRedo, SM.kHist); }
+    else if (mod && k === 'd') kDouble(); else if (mod) return;
+    else if (k === 'delete' || k === 'backspace') kDelete(); else if (k === 'f2') kRename(); else return;
+    e.preventDefault(); if (m) m.remove();
+  });
+  for (const ev of ['copy', 'cut']) window.addEventListener(ev, e => {
+    if (!kHere(e) || String(getSelection()) || !kCopy()) return; e.preventDefault(); e.clipboardData.setData('text/plain', 'LoVE ' + SM.clip.name); if (ev === 'cut') kDelete(); });
+  window.addEventListener('paste', e => { if (!kHere(e)) return; const f = [...e.clipboardData.files]; if (!f.length && !SM.clip) return; e.preventDefault(); if (f.length) kitFiles(f, SM.cell); else kPaste(); });
+}
+/* ---------------------------------------------------------------- the whole kit */
+function kMatch() {
+  const cs = SM.kit.filter(Boolean); if (cs.length < 2) return; const ls = cs.map(c => kLoud(c.pit ? speed(c.x, 2 ** (c.pit / 12)) : c.x)), tg = Math.max(Math.min(...ls), Math.max(...ls) + KGMIN);
+  kDo(cs); cs.forEach((c, i) => { c.vol = clamp(Math.round(100 * 10 ** ((tg - ls[i]) / 20)), 1, 100); }); log(L('ktMatched'), 'ok'); wsCell(SM.cell);
+}
+function kSort() {
+  const cs = SM.kit.filter(Boolean), o = Array(16).fill(null), rest = [], cur = SM.kit[SM.cell]; if (!cs.length) return;
+  for (const c of cs) { const l = kLaneOf(kName(c)); if (l >= 0 && !o[l]) o[l] = c; else if (l >= 0 && !o[KALT[l]]) o[KALT[l]] = c; else rest.push(c); }
+  for (const c of rest) o[o.indexOf(null)] = c;
+  kDo(); SM.kit = o; log(L('ktSorted') + o.map((c, i) => c && (i + 1) + ' ' + c.name).filter(Boolean).join(', '), 'ok'); wsCell(cur ? o.indexOf(cur) : o.findIndex(Boolean));
+}
+/* what a cell cut to m samples takes at the rate r (a sound already made ready keeps its own, lower) */
+const kRateOf = (c, r) => Math.min(r, (encOf(c.enc, c.x) || { rate: r }).rate);
+const kCutBytes = (c, m, r) => m >= c.x.length ? partBytes({ len: c.x.length, enc: encOf(c.enc, c.x) }, r) : curveBytes(Math.ceil(m * kRateOf(c, r) / SR));
+const kFitRate = () => SM.quality ? RATES[SM.quality - 1] : SR;
+async function kFit() {                                     /* at the QUALITY chosen (AUTO: the best one) */
+  if (SM.busyB) return; const r = kFitRate(), room = smpRoom(), parts = outParts(), cs = SM.kit.filter(Boolean); if (!cs.length) return;
+  if (smpNeed(r) <= room) { log(L('ktFits')); return; }
+  const holes = SM.kit.slice(0, parts.length).filter(c => !c).length * curveBytes(Math.ceil(512 * r / SR)), sum = m => holes + cs.reduce((a, c) => a + kCutBytes(c, m, r), 0);
+  let lo = 64, hi = Math.max(...cs.map(c => c.x.length)); while (lo < hi) { const m = (lo + hi + 1) >> 1; if (sum(m) <= room) lo = m; else hi = m - 1; }
+  const long = cs.filter(c => c.x.length > lo); SM.busyB = true; kDo(long);
+  try { for (const c of long) { const rr = kRateOf(c, r), x = c.x.slice(0, lo); fadeEnds(x, 0, 88); if (encOf(c.enc, c.x)) { const b = await bounceOf(x, { whole: true, rate: rr }); c.x = b.x; c.enc = b.enc; } else c.x = x; } }
+  catch (e) { fail(e); } finally { SM.busyB = false; }
+  log(L('ktFitted').replace('{s}', (lo / SR).toFixed(2)), 'ok'); wsCell(SM.cell);
+}
+/* the ZIP: "NAME/01 KICK.wav", the number its cell, and the settings (kit.json); any other ZIP: by its files' numbers, else by their names */
+function kZip() {
+  if (!SM.kit.some(Boolean)) return; const nm = SM.name || 'KIT', set = {}, files = [];
+  SM.kit.forEach((c, k) => { if (!c) return; set[k + 1] = { name: c.name, vol: c.vol, pit: c.pit, dec: c.dec, ply: c.ply }; files.push({ name: nm + '/' + String(k + 1).padStart(2, '0') + ' ' + c.name + '.wav', data: kWav(c.x) }); });
+  files.push({ name: nm + '/kit.json', data: new TextEncoder().encode(JSON.stringify(set)) }); save(zipOut(files), nm.toLowerCase().replace(/\s+/g, '-') + '-kit.zip', 'application/zip');
 }
 async function kOpenZip(b, name) {
   try {
-    const fs = (await zipIn(b)).filter(x => /\.(wav|aif|aiff|mp3|flac|ogg)$/i.test(x.name) && !/(^|\/)(__MACOSX\/|\._)/.test(x.name));   /* (a Mac's ZIP: its "._" twins are no sounds) */
-    KD.pads = Array(16).fill(null);
-    await kAdd(fs.map(x => new File([x.data], x.name.split('/').pop())));
-    const base = String(name || '').replace(/\.zip$/i, '').replace(/-drumkit$/i, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8); if (base) KD.name = base;
-    drawMkKit();
+    const all = (await zipIn(b)).filter(x => !/(^|\/)(__MACOSX\/|\._)/.test(x.name)), fs = all.filter(x => /\.(wav|aif|aiff|mp3|flac|ogg|m4a)$/i.test(x.name)), base = x => x.name.split('/').pop();   /* (a Mac's ZIP: its "._" twins are no sounds) */
+    if (!fs.length) { log(L('ktNoZip'), 'bad'); return; } if (smDirty() && !confirm(L('wsLeave'))) return;
+    let set = {}; try { const j = all.find(x => base(x) === 'kit.json'); if (j) set = JSON.parse(new TextDecoder().decode(j.data)) || {}; } catch (e) { set = {}; }
+    fs.sort((p, q) => p.name < q.name ? -1 : 1); if (fs.length > 16) log(L('ktZipMore'), 'bad');
+    const l = fs.slice(0, 16), num = l.map(x => +(/^(\d{1,2})[ _.-]/.exec(base(x)) || [])[1] || 0), own = num.every((n, i) => n >= 1 && n <= 16 && num.indexOf(n) === i), kept = Object.keys(set).length > 0, kit = Array(16).fill(null);
+    for (let i = 0; i < l.length; i++) {
+      const f = new File([l[i].data], base(l[i])), s = (own && set[num[i]]) || {}, n = (v, lo, hi, d) => Number.isFinite(v) ? clamp(Math.round(v), lo, hi) : d; let x; try { x = await decodeTo(f, SR, kept ? false : SM.norm); } catch (e) { log(L('noAudio') + f.name, 'bad'); continue; }
+      const src = f.name.replace(/\.[^.]*$/, '').replace(/^\d{1,2}[ _.-]+/, '') || f.name;
+      kit[own ? num[i] - 1 : i] = { x, src, name: kitNm(s.name || src), vol: n(s.vol, 0, 100, 100), pit: n(s.pit, -24, 24, 0), dec: n(s.dec, 1, 127, 127), ply: n(s.ply, 1, 4, 1) };
+    }
+    if (!kit.some(Boolean)) return; SM.mode = 1; smNew(); SM.kit = kit; kit.forEach((c, k) => { if (c) c.name = kitFree(c.name, k); });
+    const t = String(name || '').replace(/\.zip$/i, '').replace(/-(drum)?kit$/i, '').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').trim().slice(0, 8).trim(); if (t) SM.name = t;
+    if (!own) { kSort(); kFresh(); } wsCell(SM.kit.findIndex(Boolean));
   } catch (e) { fail(e); }
 }
-async function kPlay(l) {
-  const p = KD.pads[l]; if (!p) return;
-  if (!KD.ctx) KD.ctx = new AudioContext();
-  if (KD.src) try { KD.src.stop(); } catch (e) {}
-  const x = await kRender(p), b = KD.ctx.createBuffer(1, Math.max(1, x.length), KR); b.copyToChannel(x, 0);
-  const s = KD.ctx.createBufferSource(); s.buffer = b; s.connect(KD.ctx.destination); s.start(); KD.src = s;
+function kitTools() {
+  const r = el('div', 'tools'), n = SM.kit.filter(Boolean).length, b = (k, f, off, cls = 'sm') => { const x = button(L(k), f, cls, L(k + 'Tip')); x.disabled = off; return x; };
+  r.append(b('ktUndo', () => kBack(SM.kHist, SM.kRedo), !SM.kHist.length), b('ktMatch', kMatch, n < 2), b('ktSort', kSort, !n), b('ktFit', kFit, !n || smpNeed(kFitRate()) <= smpRoom()), b('ktZip', kZip, !n), b('ktOpenZip', () => pick((d, nm) => kOpenZip(d, nm), '.zip'), false), el('span', 'dim', L('ktHint')));
+  return r;
 }
-async function kMatch() {
-  const Ls = await Promise.all(KD.pads.map(async p => (p ? kLoud(await kRender(p, 0)) : null))), q = Ls.filter(v => v !== null);
-  if (q.length < 2) return;
-  const tg = Math.max(Math.min(...q), Math.max(...q) + KGMIN);
-  KD.pads.forEach((p, l) => { if (p) p.gain = clamp(Math.round(tg - Ls[l]), KGMIN, 0); });
-  log(L('mkMatched'), 'ok'); drawMkKit();
+/* ---------------------------------------------------------------- the pool's 24 slots */
+const slotFull = k => !!(POOL.slots[k] && POOL.slots[k].nz);
+async function slotGo(k) { if (k === SM.open && !smDirty()) return; if (smDirty() && !confirm(L('wsLeave'))) return; await openSlot(k); }
+async function slotPlay(k) { try { await slotOnDust(k); SM.on = SM.seen = k; drawSlots(); log(L(slotKind(k) === 1 ? 'kitPlayed' : 'onPlayed').replace(/\{n\}/g, slotLabel(k)), 'ok'); } catch (e) { fail(e); } }
+async function slotDel(k) { if (!confirm(L('onSureDel').replace('{n}', slotLabel(k)))) return; try { await retryBusy(() => ask(ED.SAMPLE, [4, k]), 80); const here = k === SM.open; if (here) smNew(); await readSlots(); if (here) drawSamples(); } catch (e) { fail(e); } }
+async function slotCopy(k) { try { SM.clipSlot = { d: await smpRead(k), nm: slotLabel(k) }; log(L('ktCopied').replace('{n}', SM.clipSlot.nm), 'ok'); return true; } catch (e) { fail(e); return false; } }
+async function slotPaste(k) {                               /* as it is on the FM-1, its name numbered if another slot has it */
+  const c = SM.clipSlot; if (!c || (slotFull(k) && !confirm(L('smpSure').replace('{k}', k + 1)))) return;
+  const has = n => POOL.slots.some((s, i) => i !== k && s.nz && slotLabel(i) === n); let nm = c.nm.slice(0, 8); for (let i = 2; has(nm); i++) nm = c.nm.slice(0, 8 - String(i).length).trim() + i;
+  const h = c.d.slice(0, 480); for (let i = 0; i < 8; i++) h[8 + i] = i < nm.length ? nm.charCodeAt(i) & 127 : 0;
+  liveBusy++; try { await sendSlot(k, h, c.d.slice(512), f => { SM.prog.textContent = Math.floor(f * 100) + ' %'; }); log(L('ktPasted').replace('{n}', nm).replace('{k}', k + 1), 'ok'); } catch (e) { fail(e); } finally { liveBusy--; SM.prog.textContent = ''; }
+  await readSlots(); if (k === SM.open && !smDirty()) await openSlot(k);
 }
-const kOver = () => kBytes(KD.pads) > kroom();
-/* ---------------------------------------------------------------- to the FM-1 */
-async function kReadSlots(first) { await readPool(); KD.slots = POOL.ok ? POOL.slots : null; if (first && KD.slots) KD.dest = firstEmpty(KD.dest); }
-async function kWriteSlot(k, lanes) {
-  const zones = [], blob = [], sh = new Uint8Array(160), last = Math.max(...lanes); let used = 0;
-  for (let l = 0; l <= last; l++) {                    /* pad l = cell l, an empty pad a short silence */
-    const x = KD.pads[l] ? await kRender(KD.pads[l]) : new Float32Array(512), n = x.length;
-    zones.push({ off: used, n, ls: n - 1, le: n - 1, rate: 32768, root16: GM_IN[l] * 16, lo: GM_IN[l], hi: GM_IN[l], looped: 0 });
-    blob.push(toCurves(x)); used += curveBytes(n);
-    const nm = KD.pads[l] ? kitNm(KN[l]) : '', q = 10 * l;   /* the cell's sheet: NAME, VOLUME 100, PITCH 0, DECAY 127 (all), PLAY ONE */
-    for (let j = 0; j < nm.length; j++) sh[q + j] = nm.charCodeAt(j); sh[q + 6] = 100; sh[q + 7] = 0; sh[q + 8] = 127; sh[q + 9] = 1;
-  }
-  blob.push(sh); used += 160;
-  const data = new Uint8Array(used); let o = 0; for (const b of blob) { data.set(b, o); o += b.length; }
-  await sendSlot(k, slotHead(zones, data, KD.name || 'KIT', true), data, f => { if (KD.ui) KD.ui.prog.textContent = kDest(k) + ' ' + Math.floor(f * 100) + ' %'; });
-}
-async function kSend() {
-  if (!KD.pads.some(Boolean)) { log(L('mkNone'), 'bad'); return; }
-  const lanes = KD.pads.map((p, l) => (p ? l : -1)).filter(l => l >= 0);
-  if (kOver()) { log(L('mkOver'), 'bad'); return; }
-  if (!confirm(L('mkSure').replace('{x}', kDest()))) return;
-  liveBusy++;
-  try {
-    await kWriteSlot(KD.dest, lanes);
-    log(L('mkSent').replace('{x}', kDest()), 'ok');
-  } catch (e) { fail(e); } finally { liveBusy--; if (KD.ui) KD.ui.prog.textContent = ''; }
-  await kReadSlots(); drawMkKit();
-}
-/* the kit into its slot, then DUST on it as its KIT */
-async function kUse() {
-  const lanes = KD.pads.map((p, l) => (p ? l : -1)).filter(l => l >= 0);
-  if (!lanes.length) { log(L('mkNone'), 'bad'); return; }
-  if (kOver()) { log(L('mkOver'), 'bad'); return; }
-  if (!confirm(L('mkSure').replace('{x}', kDest()))) return;
-  liveBusy++;
-  try {
-    await kWriteSlot(KD.dest, lanes);
-    await slotOnDust(KD.dest);
-    log(L('mkUsing').replace('{x}', kDest()).replace('{p}', lanes.map(l => KN[l]).join(', ')), 'ok');
-  } catch (e) { fail(e); } finally { liveBusy--; if (KD.ui) KD.ui.prog.textContent = ''; }
-  await kReadSlots(); drawMkKit();
-}
-async function kZip() {
-  const files = [];
-  for (let l = 0; l < 16; l++) if (KD.pads[l]) files.push({ name: (KD.name || 'KIT') + '/' + String(l + 1).padStart(2, '0') + ' ' + KN[l] + '.wav', data: kWav(await kRender(KD.pads[l])) });
-  if (files.length) save(zipOut(files), (KD.name || 'kit').toLowerCase().replace(/\s+/g, '-') + '-drumkit.zip', 'application/zip');
-}
-/* ---------------------------------------------------------------- the page */
-function kWave(cv, p) {
-  const w = cv.width = Math.max(60, cv.clientWidth || 150), h = cv.height = 40, g = cv.getContext('2d'), x = p.x, n = x.length, keep = kLen(p) * kRate(p);
-  g.clearRect(0, 0, w, h);
-  for (let i = 0; i < w; i++) { const a = Math.floor(i / w * n), b = Math.max(a + 1, Math.floor((i + 1) / w * n)); let pk = 0; for (let j = a; j < b && j < n; j += 2) pk = Math.max(pk, Math.abs(x[j]));
-    const y = Math.max(1, Math.round(pk * (h / 2 - 2))); g.fillStyle = a < keep ? TCOL[0] : tints(THEX[0]).lit; g.fillRect(i, h / 2 - y, 1, 2 * y); }
-}
-function drawMkKit() {
-  const P = $('tab_mkkit'); if (!P) return; P.innerHTML = '';
-  const c = card(P, L('mkTitle'), '', L('mkHelp'), 'wide'), u = KD.ui = {};
-  const fi = el('input'); fi.type = 'file'; fi.multiple = true; fi.accept = '.wav,.zip,audio/*'; fi.style.display = 'none';
-  fi.onchange = () => { const w = u.want ?? -1; u.want = -1; kAdd([...fi.files], w); };
-  const pickFor = l => { u.want = l; fi.value = ''; fi.click(); };
-  /* 1: the sounds */
-  c.appendChild(el('h3', '', L('mkStep1')));
-  const r1 = el('div', 'tools'), meter = u.meter = el('progress'), mt = u.mt = el('span'); meter.max = u.room = kroom(); meter.style.width = '160px';
-  const oz = button(L('mkOpenZip'), () => pick((b, n) => kOpenZip(b, n), '.zip'), 'sm');
-  const zb = button(L('mkZip'), kZip, 'sm'); zb.disabled = !KD.pads.some(Boolean);
-  r1.append(button(L('mkAdd'), () => pickFor(-1), 'pri'), fi, oz, zb, button(L('mkClear'), () => { KD.pads = Array(16).fill(null); drawMkKit(); }, 'red sm'), meter, mt);
-  c.appendChild(r1);
-  const g = el('div', ''); g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px';
-  for (let l = 0; l < 16; l++) {
-    const p = KD.pads[l], b = el('div', 'pgroup'); b.style.cssText = 'border-top:3px solid ' + (p ? TCOL[0] : 'var(--line)') + ';min-height:118px;padding:8px;background:var(--tile)';
-    const hd = el('div', 'row'); hd.append(el('b', '', KN[l]), el('span', 'dim', KKEY[l])); hd.lastChild.style.marginLeft = 'auto'; b.appendChild(hd);
-    if (!p) { const e = el('div', 'dim', L('mkEmpty')); e.style.cssText = 'white-space:pre-line;text-align:center;padding:22px 0;cursor:pointer;font-size:15px'; e.onclick = () => pickFor(l); b.appendChild(e); }
-    else {
-      const cv = el('canvas'); cv.style.cssText = 'width:100%;height:40px;cursor:pointer;display:block;margin:3px 0'; cv.title = '▶'; cv.onclick = () => kPlay(l); b.appendChild(cv); setTimeout(() => kWave(cv, p), 0);
-      const fn = el('div', 'dim', p.fname); fn.style.cssText = 'font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'; fn.title = p.fname; b.appendChild(fn);
-      const full = kLen({ ...p, len: 0 }), maxMs = Math.max(10, Math.ceil(full / KR * 1000 / 5) * 5);
-      const sl = (lab, mn, mx, st, val, fmt, set) => { const r = el('div', 'row'), i = el('input'); i.type = 'range'; i.min = mn; i.max = mx; i.step = st; i.value = val; i.style.cssText = 'flex:1;min-width:60px';
-        const v = el('span', 'dim', fmt(val)); v.style.cssText = 'font-size:15px;width:44px;text-align:right'; i.oninput = () => { set(+i.value); v.textContent = fmt(+i.value); kWave(cv, p); kInfo(); }; i.onchange = () => kPlay(l);
-        r.append(el('span', 'dim', lab), i, v); r.firstChild.style.cssText = 'font-size:15px;width:40px'; return r; };
-      b.append(sl(L('mkPitch'), -12, 12, 1, p.tune, v => (v > 0 ? '+' : '') + v + ' st', v => { p.tune = v; }),
-        sl(L('mkGain'), KGMIN, 0, 1, p.gain, v => v + ' dB', v => { p.gain = v; }),
-        sl(L('mkLen'), 10, maxMs, 5, p.len ? Math.round(p.len / KR * 1000) : maxMs, v => (v >= maxMs ? full / KR : v / 1000).toFixed(2) + ' s', v => { p.len = v >= maxMs ? 0 : Math.round(v / 1000 * KR); }));
-      const ac = el('div', 'row'); ac.append(button('▶', () => kPlay(l), 'sm'), button('×', () => { KD.pads[l] = null; drawMkKit(); }, 'sm red')); b.appendChild(ac);
-    }
-    b.addEventListener('dragover', e => { e.preventDefault(); b.style.outline = '2px solid var(--acc)'; });
-    b.addEventListener('dragleave', () => { b.style.outline = ''; });
-    b.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); b.style.outline = ''; if (e.dataTransfer.files.length) kAdd([...e.dataTransfer.files], l); });
-    g.appendChild(b);
-  }
-  c.appendChild(g);
-  const r2 = el('div', 'tools'), mb = button(L('mkMatch'), kMatch, 'sm'), fb = button(L('mkFit'), () => { if (kFit(KD.pads)) drawMkKit(); }, 'sm');
-  mb.disabled = KD.pads.filter(Boolean).length < 2; r2.append(mb, u.fb = fb); c.appendChild(r2);
-  /* 2: where it goes */
-  c.appendChild(el('h3', '', L('mkStep2')));
-  const pick = d => { KD.dest = d; drawMkKit(); };
-  c.append(poolMap(KD.dest, pick), slotGrid(KD.dest, pick));
-  const rep = [POOL.ok && POOL.slots[KD.dest]].filter(x => x && x.nz).map(x => x.name);
-  if (rep.length) c.appendChild(el('div', 'warn', L('mkReplaces').replace('{x}', [...new Set(rep)].join(' + '))));
-  const r3 = el('div', 'tools'), nm = el('input', 'txt'); nm.maxLength = 8; nm.value = KD.name; nm.style.width = '110px';
-  nm.oninput = () => { const v = nm.value.toUpperCase().replace(/[^A-Z0-9 .+-]/g, '').slice(0, 8); if (v !== nm.value) nm.value = v; KD.name = v; };
-  r3.append(el('span', 'dim', L('mkName')), nm); c.appendChild(r3);
-  /* 3: send it */
-  c.appendChild(el('h3', '', L('mkStep3')));
-  const r4 = el('div', 'tools'), sb = button(L('mkSend').replace('{x}', kDest()), kSend), ub = button(L('mkUse').replace('{x}', kDest()), kUse, 'pri');
-  u.prog = el('span', 'dim'); r4.append(u.sb = sb, u.ub = ub, u.prog); c.appendChild(r4);
-  c.addEventListener('dragover', e => e.preventDefault());
-  c.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) kAdd([...e.dataTransfer.files]); });
-  kInfo();
-  if (!KD.slots && info) kReadSlots(true).then(() => { if (KD.slots) drawMkKit(); });
-}
-/* the room taken, the buttons it allows: as the page is drawn, then as a slider moves */
-function kInfo() {
-  const u = KD.ui; if (!u || !u.meter) return;
-  const bytes = kBytes(KD.pads), secs = KD.pads.reduce((a, p) => a + (p ? kLen(p) : 0), 0) / KR, over = kOver();
-  u.meter.value = Math.min(bytes, u.meter.max); u.mt.className = over ? 'bad' : 'dim';
-  u.mt.textContent = (over ? L('mkOver') + ' · ' : '') + L('mkUsed').replace('{s}', secs.toFixed(1)).replace('{t}', (curveMost(u.room) / KR).toFixed(1));
-  u.fb.disabled = !over; u.sb.disabled = u.ub.disabled = !KD.pads.some(Boolean) || over;
+async function slotDouble(k) { const to = POOL.slots.findIndex(s => !s.nz); if (to < 0) { log(L('ktNoRoom'), 'bad'); return; } const was = SM.clipSlot; if (await slotCopy(k)) await slotPaste(to); SM.clipSlot = was; }
+function slotMenu(k, x, y) {
+  const p = SM.clipSlot, paste = p && ['ktPaste', () => slotPaste(k)]; if (!slotFull(k) && !p) return;
+  ctxMenu(x, y, 'U' + (k + 1) + (slotFull(k) ? ' · ' + slotLabel(k) : ''), slotFull(k) ? [['ktOpen', () => slotGo(k)], ['onPlay', () => slotPlay(k)], '-', ['ktCopy', () => slotCopy(k)], paste, ['ktDup', () => slotDouble(k)], ['ktName', () => renameSlot(k)], '-', ['ktDel', () => slotDel(k), '', 'red']] : [paste]);
 }
 
 /* HALO's factory bank: 32 DX7 voices none of the 128 DX7 pads/keys has, from the SynprezFM
@@ -4671,13 +4594,13 @@ function fm6Syx() {                                    /* a DX7 32-voice bank: B
 
 /* main: the tabs, the connection, the state polled, the top bar, the language, the views, the lock. */
 const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '▦', drawSeq], ['song', '≡', drawSong], ['gen', '✦', drawGen], ['mixer', '☰', drawMixer], ['library', '★', drawLibrary],
-  ['samples', '∿', drawSamples], ['mkkit', '▣', drawMkKit], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings]];
+  ['samples', '∿', drawSamples], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings]];
 let tab = 'live', worn = '';
 /* the page left (the logo goes to LoVE's site) with something of yours in it that is not on the FM-1, or on its way there: the browser asks first */
-window.addEventListener('beforeunload', e => { if (liveBusy || F.dirty || smDirty() || KD.pads.some(x => x)) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (liveBusy || F.dirty || smDirty()) { e.preventDefault(); e.returnValue = ''; } });
 /* the page wears the colours of the track it shows; the pages of no track, those of the track chosen on the FM-1; LoVE's rose before it answers */
 function wearPage() {
-  const t = { sound: SND.t, seq: R.t, samples: 0, mkkit: 0, kits: DRUM_T, fm6: 1 }[tab] ?? (LV ? LV.trk : -1), c = THEX[t] || ROSE;
+  const t = { sound: SND.t, seq: R.t, samples: 0, kits: DRUM_T, fm6: 1 }[tab] ?? (LV ? LV.trk : -1), c = THEX[t] || ROSE;
   if (c === worn) return;
   worn = c; wear(document.documentElement, c); if (tab === 'gen') drawGenRolls();
 }
@@ -4789,7 +4712,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && document
    * open; never the browser leaving the page for it (the places with their own drop have taken theirs before) */
   window.addEventListener('dragover', e => e.preventDefault());
   window.addEventListener('drop', e => { const f = e.dataTransfer ? [...e.dataTransfer.files] : []; if (e.defaultPrevented || !f.length) { e.preventDefault(); return; } e.preventDefault();
-    const pj = f.filter(x => /\.(s3p|s3b|zip)$/i.test(x.name)); if (pj.length) { showTab('projects'); pjAddFiles(pj); } else if (tab === 'samples') loadFiles(f); });
+    const pj = f.filter(x => (tab === 'samples' && SM.mode === 1 ? /\.(s3p|s3b)$/i : /\.(s3p|s3b|zip)$/i).test(x.name)); if (pj.length) { showTab('projects'); pjAddFiles(pj); } else if (tab === 'samples') loadFiles(f); });
   window.addEventListener('resize', () => soon('rs', () => { if (tab === 'seq') drawRoll(); if (tab === 'samples') drawWave(); }, 150));
   words2();
   showTab(TABS.some(x => x[0] === tab) ? tab : 'live');

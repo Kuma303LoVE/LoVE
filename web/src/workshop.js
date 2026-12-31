@@ -46,7 +46,7 @@ async function wsFx(i, dose) {                            /* the pad: a new effe
 function wsCell(k) { const c = SM.kit[k]; stopSample(); SM.cell = k; SM.x = c ? c.x : null; SM.files = []; if (c) wholeSound(); wsFresh(); drawSamples(); }
 function wsNewCell(x, name) {
   const k = SM.cell !== null && !SM.kit[SM.cell] ? SM.cell : SM.kit.findIndex(c => !c); if (k < 0) { log(L('wsKitFull'), 'bad'); return -1; }
-  SM.kit[k] = { x, name: kitFree(name, k), vol: 100, pit: 0, dec: 127, ply: 1 }; return k;
+  kDo(); SM.kit[k] = { x, name: kitFree(name, k), vol: 100, pit: 0, dec: 127, ply: 1 }; return k;
 }
 /* ---------------------------------------------------------------- the box */
 function wsBox() {
@@ -119,19 +119,19 @@ function drawCells(E) {
     const d = el('div', 'kcell' + (c ? ' has' : '') + (k === SM.cell ? ' on' : '')), h = el('div', 'row'); h.append(el('span', 'dim', String(k + 1)), el('b', '', c ? c.name : ''), el('span', 'grow')); if (c && encOf(c.enc, c.x)) h.append(el('span', 'ok', '✓')); d.appendChild(h);
     if (c) { const cv = el('canvas'); d.appendChild(cv); cellWave(cv, c.x, k === SM.cell); d.draggable = true; d.ondragstart = e => { e.dataTransfer.setData('text/x-love-cell', String(k)); e.dataTransfer.effectAllowed = 'move'; }; } else d.appendChild(el('span', 'dim', L('wsEmptyCell')));
     d.onclick = () => { if (k !== SM.cell) wsCell(k); if (SM.kit[k]) hearCell(SM.kit[k]); };
-    d.ondblclick = () => { const n = $('cellname'); if (n) { n.focus(); n.select(); } };
+    d.ondblclick = kRename; onCtx(d, (x, y) => cellMenu(k, x, y));
     d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over');
     d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); const f = [...e.dataTransfer.files], from = e.dataTransfer.getData('text/x-love-cell');
-      if (f.length) kitFiles(f, k); else if (from !== '' && +from !== k) { [SM.kit[k], SM.kit[+from]] = [SM.kit[+from], SM.kit[k]]; wsCell(k); } };
+      if (f.length) kitFiles(f, k); else if (from !== '' && +from !== k) { kDo(); [SM.kit[k], SM.kit[+from]] = [SM.kit[+from], SM.kit[k]]; wsCell(k); } };
     g.appendChild(d);
   });
-  const c = SM.kit[SM.cell]; if (!c) return;
+  const c = SM.kit[SM.cell]; if (!c) { E.appendChild(kitTools()); return; }
   /* the chosen cell: its name, how it plays, as on the FM-1's KIT pages */
   const H = L('kitCols'), r = el('div', 'tools cellset'), nm = el('input', 'txt'); nm.id = 'cellname'; nm.value = c.name; nm.maxLength = 6; nm.style.cssText = 'width:96px;text-transform:uppercase;font-weight:bold';
-  nm.oninput = () => { c.name = kitNm(nm.value); const b = g.children[SM.cell].querySelector('b'); b.textContent = c.name; }; nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }; nm.onblur = () => { c.name = kitFree(nm.value, SM.kit.indexOf(c)); nm.value = c.name; };
+  nm.oninput = () => { c.name = kitNm(nm.value); c.src = null; const b = g.children[SM.cell].querySelector('b'); b.textContent = c.name; }; nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }; nm.onblur = () => { c.name = kitFree(nm.value, SM.kit.indexOf(c)); nm.value = c.name; };
   const knob = (key, lo, hi, show) => { const w = el('label', 'cellk'), i = el('input'), v = el('b', '', show(c[key])); i.type = 'range'; i.min = lo; i.max = hi; i.value = c[key]; i.oninput = () => { c[key] = +i.value; v.textContent = show(c[key]); }; i.onchange = () => hearCell(c); w.append(i, v); return w; };
   r.append(el('span', 'dim', H[0]), nm, el('span', 'dim', H[1]), select(PLY.map((t, i) => [i + 1, t]), c.ply, v => c.ply = +v), el('span', 'dim', H[2]), knob('vol', 0, 100, String), el('span', 'dim', H[3]), knob('pit', -24, 24, plus), el('span', 'dim', H[4]), knob('dec', 1, 127, x => x >= 127 ? 'OFF' : String(x)),
-    el('span', 'grow'), button(L('wsCellDel'), () => { SM.kit[SM.cell] = null; wsCell(SM.cell); }, 'sm red')); E.appendChild(r);
+    el('span', 'grow'), button(L('wsCellDel'), () => kDelete(), 'sm red')); E.append(r, kitTools());
 }
 function cellWave(cv, x, on) { const W = cv.width = 160, H = cv.height = 34, g = cv.getContext('2d'), T = tints(THEX[0]); g.fillStyle = on ? '#0A0A0C' : T.acc; const p = peakOf(x) || 1; for (let i = 0; i < W; i++) { let m = 0; const a = Math.floor(i / W * x.length), b = Math.max(a + 1, Math.floor((i + 1) / W * x.length)); for (let j = a; j < b; j += 1 + (b - a >> 6)) m = Math.max(m, Math.abs(x[j] || 0)); const h = Math.max(1, m / p * H); g.fillRect(i, (H - h) / 2, 1, h); } }
 /* where it plays, over the wave */

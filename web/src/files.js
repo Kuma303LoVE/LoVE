@@ -49,14 +49,14 @@ function onFm1() {                                        /* this kind's slots o
   const o = [], mine = POOL.slots.map((s, k) => k).filter(k => POOL.slots[k].nz && slotKind(k) === SM.mode), cur = mine.includes(SM.open) ? SM.open : -1;
   o.push(el('span', 'dim', L('onTitle')));
   if (!mine.length) o.push(el('span', 'dim', '— ' + L('onNoneHere')));
-  for (const k of mine) o.push(button((k === SM.on ? '● ' : '') + slotLabel(k), () => { if (k === SM.open && !smDirty()) return; if (smDirty() && !confirm(L('wsLeave'))) return; openSlot(k); }, k === cur ? 'on' : '', 'U' + (k + 1) + ' · ' + POOL.slots[k].kb + ' KB · ' + POOL.slots[k].nz + L('onSounds')));
+  for (const k of mine) o.push(onCtx(button((k === SM.on ? '● ' : '') + slotLabel(k), () => slotGo(k), k === cur ? 'on' : '', 'U' + (k + 1) + ' · ' + POOL.slots[k].kb + ' KB · ' + POOL.slots[k].nz + L('onSounds')), (x, y) => slotMenu(k, x, y)));
   o.push(button(L('onNew'), () => { if (smDirty() && !confirm(L('wsLeave'))) return; smNew(); drawSamples(); }));
-  if (cur >= 0) o.push(el('span', 'grow'), SM.on === cur ? el('b', '', L('wsPlays')) : button(L('onPlay'), async () => { try { await slotOnDust(cur); SM.on = SM.seen = cur; drawSlots(); log(L(SM.mode === 1 ? 'kitPlayed' : 'onPlayed').replace(/\{n\}/g, slotLabel(cur)), 'ok'); } catch (e) { fail(e); } }),
-    button(L('onDel'), async () => { if (!confirm(L('onSureDel').replace('{n}', slotLabel(cur)))) return; try { await retryBusy(() => ask(ED.SAMPLE, [4, cur]), 80); smNew(); await readSlots(); drawSamples(); } catch (e) { fail(e); } }, 'red'));
+  if (cur >= 0) o.push(el('span', 'grow'), SM.on === cur ? el('b', '', L('wsPlays')) : button(L('onPlay'), () => slotPlay(cur)),
+    button(L('onDel'), () => slotDel(cur), 'red'));
   if (SM.on >= 0 && SM.on !== SM.open && SM.open >= 0 && smDirty()) o.push(button(L('wsOpenOn').replace('{n}', slotLabel(SM.on)), () => { if (confirm(L('wsLeave'))) openSlot(SM.on); }, 'pri'));
   return o;
 }
-function smNew() { SM.open = -1; SM.slot = firstEmpty(SM.slot); SM.x = null; SM.cell = SM.mode === 1 ? 0 : null; wsFresh(); SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); SM.name = defName(SM.mode, SM.slot); SM.clean = smSig(); }
+function smNew() { SM.open = -1; SM.slot = firstEmpty(SM.slot); SM.x = null; SM.cell = SM.mode === 1 ? 0 : null; wsFresh(); SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); kFresh(); SM.name = defName(SM.mode, SM.slot); SM.clean = smSig(); }
 /* what is here, to know if it is on the FM-1 as it is: SM.clean = the same when it was opened or sent */
 const smSig = () => [SM.mode, SM.name, ...(SM.mode === 1 ? SM.kit.flatMap(c => c ? [c.x, c.name, c.vol, c.pit, c.dec, c.ply] : [null]) : [SM.x, SM.a, SM.b, SM.loop, SM.loop ? SM.ls : 0, SM.mode ? 0 : SM.root, ...SM.cuts])];
 function smDirty() { if (SM.mode === 1 ? !SM.kit.some(c => c) : !SM.x) return false; const a = smSig(), b = SM.clean; return !b || a.length !== b.length || a.some((v, i) => v !== b[i]); }
@@ -99,7 +99,7 @@ async function openSlot(k) {
     SM.slot = SM.open = k; SM.files = []; SM.cell = null; SM.enc = null; wsFresh(); SM.name = slotLabel(k).slice(0, 8);
     if (nz === 1) { SM.mode = 0; const p = parts[0]; SM.x = p.x; SM.enc = p.enc; SM.a = 0; SM.b = p.x.length; SM.loop = p.looped ? 1 : 0; SM.ls = p.looped ? p.ls : Math.floor(p.x.length * 0.1); SM.root = p.root; SM.cuts = []; }
     else if (slotKind(k) === 1) {
-      SM.mode = 1; SM.kit = Array(16).fill(null); const sh = kcel ? d.slice(512 + len - 160, 512 + len) : null;
+      SM.mode = 1; SM.kit = Array(16).fill(null); kFresh(); const sh = kcel ? d.slice(512 + len - 160, 512 + len) : null;
       parts.forEach((p, i) => { if (i >= 16) return; const q = 10 * i, nm = sh ? String.fromCharCode(...sh.slice(q, q + 6)).replace(/\0.*$/, '').trim() : '';
         if (p.x.length <= 600 && !p.x.some(v => Math.abs(v) > 1e-3)) return;   /* (an empty cell: sent silent) */
         SM.kit[i] = { x: p.x, enc: p.enc, name: nm || 'SON' + (i + 1), vol: sh ? sh[q + 6] : 100, pit: sh ? (sh[q + 7] << 24 >> 24) : 0, dec: sh ? sh[q + 8] || 127 : 127, ply: sh ? sh[q + 9] || 1 : 1 }; });
@@ -221,17 +221,18 @@ function drawSamples() {
     c.appendChild(r3);
   }
   if (SM.mode === 1) c.appendChild(el('div', 'dim', L('kitWhere')));
-  const d = el('details', 'onslots'); d.open = SM.map; d.ontoggle = () => SM.map = d.open; d.append(el('summary', '', L('poolTitle'))); SM.slotsEl = el('div', ''); d.append(SM.slotsEl, button(L('smpErase'), eraseSlot, 'red')); c.appendChild(d); drawSlots();
+  const d = el('details', 'onslots'); d.open = SM.map; d.ontoggle = () => SM.map = d.open; d.append(el('summary', '', L('poolTitle'))); SM.slotsEl = el('div', ''); d.append(SM.slotsEl, button(L('smpErase'), () => { if (slotFull(SM.slot)) slotDel(SM.slot); }, 'red')); c.appendChild(d); drawSlots();
   if (!SM.clean) SM.clean = smSig();
   if (info && (!SM.slots || performance.now() - (SM.readAt || -1e9) > 3000)) readSlots(!SM.slots).then(() => followDust(true)); redraw();
 }
 function wholeSound() { SM.a = 0; SM.b = SM.x.length; SM.ls = Math.floor(SM.b * 0.1); SM.cuts = []; }   /* (START and END around all of it) */
 async function kitFill(k, f) {                            /* a cell of the KIT: its file, its sound, its name */
-  try { const x = await decodeTo(f, 22050, SM.norm), o = SM.kit[k]; SM.kit[k] = { x, name: kitFree((f.name || '').replace(/\.[^.]*$/, ''), k), vol: o ? o.vol : 100, pit: o ? o.pit : 0, dec: o ? o.dec : 127, ply: o ? o.ply : 1 }; SM.files = [f]; SM.cell = k; SM.x = x; wholeSound(); wsFresh(); }
+  try { const x = await decodeTo(f, 22050, SM.norm), o = SM.kit[k]; const nm = (f.name || '').replace(/\.[^.]*$/, ''); SM.kit[k] = { x, src: nm, name: kitFree(nm, k), vol: o ? o.vol : 100, pit: o ? o.pit : 0, dec: o ? o.dec : 127, ply: o ? o.ply : 1 }; SM.files = [f]; SM.cell = k; SM.x = x; wholeSound(); wsFresh(); }
   catch (e) { log(L('noAudio') + (f.name || ''), 'bad'); }
 }
 /* files into the cells: from cell `from` on (dropped there), else into the empty ones from the chosen one on */
 async function kitFiles(files, from) {
+  const z = files.find(f => /\.zip$/i.test(f.name)); if (z) return kOpenZip(new Uint8Array(await z.arrayBuffer()), z.name); if (!files.length) return; kDo();
   let k = from ?? SM.cell ?? 0, first = null; const seek = () => { if (from === undefined) { let n = 0; while (n < 16 && SM.kit[k % 16]) { k++; n++; } if (n === 16) return false; k %= 16; } return k < 16; };
   for (const f of files) { if (!seek()) { log(L('wsKitFull'), 'bad'); break; } await kitFill(k, f); if (first === null && SM.kit[k]) first = k; k++; }
   if (first !== null) wsCell(first); else drawSamples();
@@ -283,7 +284,7 @@ function waveEvents(cv) {
     redraw(); });
 }
 /* the name for cell k, numbered when another cell has it: SNARE, SNARE2 */
-function kitFree(t, k) { const nm = kitNm(t) || String(k + 1), has = x => SM.kit.some((c, i) => c && i !== k && c.name === x); if (!has(nm)) return nm; for (let n = 2; ; n++) { const x = nm.slice(0, 6 - String(n).length).trim() + n; if (!has(x)) return x; } }
+function kitFree(t, k) { const nm = kitNm(t) || String(k + 1), has = x => SM.kit.some((c, i) => c && i !== k && c.name === x); if (!has(nm)) return nm; for (let n = 2; ; n++) { const s = String(n), b = nm.slice(0, 6 - s.length).trim(), x = (/\d$/.test(b) ? nm.slice(0, 5 - s.length).trim() + '-' : b) + s; if (!has(x)) return x; } }
 /* a cell's name as the FM-1 shows it: 6 capitals, letters and digits */
 function kitNm(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 6).trim(); }
 function hearCell(c) {                                    /* a cell as the FM-1 plays it: its PITCH, its VOLUME, its DECAY */
@@ -307,14 +308,7 @@ function hearPart(on) {                                  /* the part kept; on: a
   if (!SM.x) return; const b = on ? SM.x.length : SM.b, lp = !SM.mode && SM.loop && !on;
   wsHead(playBuf(SM.x.slice(SM.a, b), lp, SM.ls - SM.a), SM.a, b - SM.a);
 }
-function saveWav() {
-  if (!SM.x) return; const p = SM.x.slice(SM.a, SM.b), n = p.length, f = new Uint8Array(44 + 2 * n), dv = new DataView(f.buffer);
-  const s = (o, t) => { for (let i = 0; i < t.length; i++) f[o + i] = t.charCodeAt(i); };
-  s(0, 'RIFF'); dv.setUint32(4, 36 + 2 * n, true); s(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
-  dv.setUint32(24, 22050, true); dv.setUint32(28, 44100, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); s(36, 'data'); dv.setUint32(40, 2 * n, true);
-  for (let i = 0; i < n; i++) dv.setInt16(44 + 2 * i, clamp(Math.round(p[i] * 32767), -32768, 32767), true);
-  save(f, (SM.name || 'SAMPLE').toLowerCase().replace(/\s+/g, '-') + '.wav', 'audio/wav');
-}
+function saveWav() { if (SM.x) save(kWav(SM.x.slice(SM.a, SM.b)), (SM.name || 'SAMPLE').toLowerCase().replace(/\s+/g, '-') + '.wav', 'audio/wav'); }
 async function recSample(btn) {                           /* the computer's audio input (a microphone, a line in), then as a file */
   if (SM.rec) { SM.rec.stop(); return; }
   try {
@@ -386,7 +380,6 @@ async function breakOnTrack(k, nz) {
   }
   if (SM.doTrack || SM.doPat) log(L('brkDone').replace('{t}', trkName(t)).replace('{how}', 'SLICE').replace('{k}', k + 1), 'ok');
 }
-async function eraseSlot() { const k = SM.slot; if (!confirm(L('onSureDel').replace('{n}', slotLabel(k)))) return; try { await ask(ED.SAMPLE, [4, k]); readSlots(); } catch (e) { fail(e); } }
 /* ---------------------------------------------------------------- projects */
 async function refreshInfo() {
   const b = await ask(ED.INFO);

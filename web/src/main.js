@@ -1,12 +1,12 @@
 /* main: the tabs, the connection, the state polled, the top bar, the language, the views, the lock. */
 const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '▦', drawSeq], ['song', '≡', drawSong], ['gen', '✦', drawGen], ['mixer', '☰', drawMixer], ['library', '★', drawLibrary],
-  ['samples', '∿', drawSamples], ['mkkit', '▣', drawMkKit], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings]];
+  ['samples', '∿', drawSamples], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings]];
 let tab = 'live', worn = '';
 /* the page left (the logo goes to LoVE's site) with something of yours in it that is not on the FM-1, or on its way there: the browser asks first */
-window.addEventListener('beforeunload', e => { if (liveBusy || F.dirty || smDirty() || KD.pads.some(x => x)) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (liveBusy || F.dirty || smDirty()) { e.preventDefault(); e.returnValue = ''; } });
 /* the page wears the colours of the track it shows; the pages of no track, those of the track chosen on the FM-1; LoVE's rose before it answers */
 function wearPage() {
-  const t = { sound: SND.t, seq: R.t, samples: 0, mkkit: 0, kits: DRUM_T, fm6: 1 }[tab] ?? (LV ? LV.trk : -1), c = THEX[t] || ROSE;
+  const t = { sound: SND.t, seq: R.t, samples: 0, kits: DRUM_T, fm6: 1 }[tab] ?? (LV ? LV.trk : -1), c = THEX[t] || ROSE;
   if (c === worn) return;
   worn = c; wear(document.documentElement, c); if (tab === 'gen') drawGenRolls();
 }
@@ -118,7 +118,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && document
    * open; never the browser leaving the page for it (the places with their own drop have taken theirs before) */
   window.addEventListener('dragover', e => e.preventDefault());
   window.addEventListener('drop', e => { const f = e.dataTransfer ? [...e.dataTransfer.files] : []; if (e.defaultPrevented || !f.length) { e.preventDefault(); return; } e.preventDefault();
-    const pj = f.filter(x => /\.(s3p|s3b|zip)$/i.test(x.name)); if (pj.length) { showTab('projects'); pjAddFiles(pj); } else if (tab === 'samples') loadFiles(f); });
+    const pj = f.filter(x => (tab === 'samples' && SM.mode === 1 ? /\.(s3p|s3b)$/i : /\.(s3p|s3b|zip)$/i).test(x.name)); if (pj.length) { showTab('projects'); pjAddFiles(pj); } else if (tab === 'samples') loadFiles(f); });
   window.addEventListener('resize', () => soon('rs', () => { if (tab === 'seq') drawRoll(); if (tab === 'samples') drawWave(); }, 150));
   words2();
   showTab(TABS.some(x => x[0] === tab) ? tab : 'live');

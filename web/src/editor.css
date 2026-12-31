@@ -129,6 +129,7 @@ body.simple .adv{display:none}
 .menu{background:var(--bg);border:1px solid var(--label);padding:4px;min-width:200px}
 .menu .mi{display:flex;justify-content:space-between;gap:16px;padding:5px 10px;cursor:pointer;font-size:17px}.menu .mi:hover{background:var(--key)}
 .clip .snd{font-size:15px;color:var(--second);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.menu .mt{padding:3px 10px 5px}.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}.menu .mi.red{color:var(--badt)}
 .menu .mi.on{background:var(--soft);color:var(--on)}
 .clip:not(.has):not(.cur) .snd{color:var(--label)}
 .cellpages{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:10px;justify-content:start}
