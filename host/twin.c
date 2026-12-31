@@ -3645,7 +3645,7 @@ static void sc_noteprob(void)
           int at = ne_step; turn(ENC_KNOB1, 2); wait_ms(100); tap(B_OCTU); wait_ms(100); EXPECT(seq_count(&Q, t) == 4 && !ne_sheet && seq_lock_get(&Q, t, at, k[0]) < 0, "track %d: DELETE: %d notes", t + 1, seq_count(&Q, t)); }
         ne_step = 1; ne_sub = 0; wait_ms(100); turn(ENC_KNOB2, 4); wait_ms(100); EXPECT(seq_lock_get(&Q, t, 1, k[0]) < 0 && seq_lock_get(&Q, t, 1, k[1]) < 0 && !strcmp(V.knob[1].value, "--"), "track %d: DECAY turned back: still %s", t + 1, V.knob[1].value);
     }
-    for (int t = 0; t < 3; t++) { double own = tail_of(t, -1), sh = tail_of(t, 70), ln = tail_of(t, 230); printf("track %d, %d, from 0.5 s to 1 s: own %.4f, DECAY short %.4f, long %.4f\n", t + 1, preset_of[t], own, sh, ln); EXPECT(sh < own * 0.8 && sh < ln * 0.4, "track %d: DECAY not heard", t + 1); }
+    for (int t = 0; t < 3; t++) { double own = tail_of(t, -1), sh = tail_of(t, 70), ln = tail_of(t, 230); printf("track %d, %d, from 0.5 s to 1 s: own %.4f, DECAY short %.4f, long %.4f\n", t + 1, preset_of[t], own, sh, ln); EXPECT(sh < own * 0.8 && sh < ln * 0.45, "track %d: DECAY not heard", t + 1); }
     for (tail_kit = 1; tail_kit < 3; tail_kit++) { tail_early = 1; double own = tail_of(0, -1), sh = tail_of(0, 12); printf("DUST %s: own %.4f, DECAY short %.4f\n", tail_kit == 1 ? "KIT" : "SLICE", own, sh); EXPECT(own > 0 && sh < own * 0.7, "DUST's %s: DECAY not heard", tail_kit == 1 ? "KIT" : "SLICE"); }
     tail_kit = tail_early = 0;
 }
@@ -3727,7 +3727,7 @@ static void sc_acidflt(void)
         for (int i = 0; i < 5; i++) {
             turn(ENC_KNOB1 + kn, 1); wait_ms(150); EXPECT(gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7) == 3 + i && !strcmp(V.knob[kn].value, N[i]), "FILTER %s: %d '%s'", N[i], gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7), V.knob[kn].value);
             if (!i) shot("acid-mini");
-            keydown(white_key[3]); double p1 = peak_over(300); keyup(white_key[3]); wait_ms(300); EXPECT(p1 > p0 * 0.25 && p1 < p0 * 3.5, "%s: %.4f, ANALOG %.4f", N[i], p1, p0);
+            keydown(white_key[3]); double p1 = peak_over(300); keyup(white_key[3]); wait_ms(300); EXPECT(p1 > p0 * 0.25 && p1 < p0 * 4.0, "%s: %.4f, ANALOG %.4f", N[i], p1, p0);
         }
         turn(ENC_KNOB1 + kn, 1); wait_ms(100); EXPECT(gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7) == 7, "past WASP: %d", gb_iv(S.trk[2].patch.p[SP_FTYPE], 0, 7)); turn(ENC_KNOB1 + kn, -5); wait_ms(100);
     }

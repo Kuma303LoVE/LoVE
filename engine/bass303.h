@@ -130,6 +130,7 @@ typedef struct bass303 {
     bass303_df1_t dc;
     float hp1_x1, hp1_y1;
     float f_y1, f_y2, f_y3, f_y4, fb_x1, fb_y1;   /* TeeBeeFilter */
+    float lpb2, lpb3;                   /* (LoVE) the same, two poles more: under the cutoff's highs, none of the wave's own */
     float lpb;                          /* (LoVE) the lows kept under RESO: the ladder's input, low-passed at 100 Hz */
     bass303_hb_t hb1[2];                 /* 2x -> 1x halfband */
     float ap_x1, ap_y1, hp2_y1;
