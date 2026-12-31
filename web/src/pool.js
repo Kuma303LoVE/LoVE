@@ -45,7 +45,7 @@ async function poolTidy() {
 /* a menu at the pointer: items = [its word, what it does, its key, its class], '-' a line, null left out */
 function ctxMenu(x, y, title, items) {
   let m = $('clipmenu'); if (m) m.remove(); const off = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !m.contains(e.target)) shut(); }, shut = () => { m.remove(); for (const t of ['pointerdown', 'keydown']) document.removeEventListener(t, off, true); };
-  m = el('div', 'menu'); m.id = 'clipmenu'; m.style.cssText = 'position:fixed;left:0;top:0;z-index:50'; m.appendChild(el('div', 'dim mt', title));
+  m = el('div', 'menu'); m.id = 'clipmenu'; wear(m, THEX[0]); m.style.cssText += ';position:fixed;left:0;top:0;z-index:50'; m.appendChild(el('div', 'dim mt', title));
   for (const it of items) { if (it === '-') { m.appendChild(el('hr')); continue; } if (!it) continue;
     const b = el('div', 'mi' + (it[3] ? ' ' + it[3] : '')); b.append(el('span', '', L(it[0])), el('span', 'dim', it[2] === 'Del' ? L('kDel') : it[2] || '')); b.onclick = () => { shut(); it[1](); }; m.appendChild(b); }
   m.oncontextmenu = e => e.preventDefault(); document.body.appendChild(m); const r = m.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px'; m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
