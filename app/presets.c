@@ -16,7 +16,7 @@ int preset_patch(gb_sound *s, int trk, int i)
         gb_patch_set(p, SP_EFLT, x->fenv); gb_patch_set(p, SP_VOICE, x->mono ? VM_MONO : VM_POLY);
         if (x->engine == ENG_ACID) for (int k = 0; k < SP_N; k++) if (gb_acid_def(k) >= 0) gb_patch_set(p, k, gb_acid_def(k));   /* (its ATK DEC SUS are the 303's extras) */
         gb_patch_set(p, SP_DIST, x->fx[0]);
-        for (int j = 0; j + 1 < 8 && x->x[j] >= 0; j += 2) gb_patch_set(p, x->x[j], x->x[j + 1]);
+        for (int j = 0; j + 1 < (int)sizeof x->x && x->x[j] >= 0; j += 2) gb_patch_set(p, x->x[j], x->x[j + 1]);
         p->protect = (uint8_t)(x->kind == K_BASS);
     } else p->protect = 1;
     p->gain = x->gain ? (float)x->gain * 0.001f : 1.0f;

@@ -171,6 +171,30 @@ void bass303_set_filter(bass303_t *b, int f)                   /* the 303's own,
     if (b->flt == f) return;
     b->flt = f; b->f_y1 = b->f_y2 = b->f_y3 = b->f_y4 = b->fb_x1 = b->fb_y1 = 0.0f; b->snap = 1;
 }
+/* BODY: what is around the filter as in a synth with an ADSR, not as in a 303: a held note stays (the amp and the cutoff fall to a
+ * level, not to nothing), let go it dies in a few tens of ms, its lows go into the filter whole, and its oscillators drift by a cent
+ * or two, no two notes quite alike; the square's width moves by itself (PW its middle) */
+#define BODY_AMP 0.62f                                          /* the amp held; the filter's envelope held */
+#define BODY_ENV 0.22f
+void bass303_set_body(bass303_t *b, int on)
+{
+    if (b->body == on) return;
+    b->body = on; b->dr_hz = b->dr_det = b->nt_hz = b->nt_cut = 1.0f; if (!b->rnd) b->rnd = 0x2545F491u;
+    sq_shape(b);
+}
+B303_SMALL B303_APART static void body_drift(bass303_t *b, int n)
+{
+    const float t = (float)n * (1.0f / BASS303_SR);
+    b->dr_a += 0.23f * t; if (b->dr_a >= 1.0f) b->dr_a -= 1.0f;
+    b->dr_b += 0.37f * t; if (b->dr_b >= 1.0f) b->dr_b -= 1.0f;
+    float x = fm_sin_pi(FM_TWO_PI * b->dr_a - FM_PI), y = fm_sin_pi(FM_TWO_PI * b->dr_b - FM_PI);
+    b->dr_hz = 1.0f + 0.0006f * (x + 0.6f * y); b->dr_det = 1.0f + 0.3f * y;
+    if (b->wave == BASS303_WAVE_SQUARE) {
+        b->pwm += 0.6f * t; if (b->pwm >= 1.0f) b->pwm -= 1.0f;
+        float o = b->sq_o; b->sq_o = fm_clampf(o + 20.0f * fm_sin_pi(FM_TWO_PI * b->pwm - FM_PI), -50.0f, 58.0f);
+        sq_shape(b); b->sq_w = b->sq_o; b->sq_o = o;
+    }
+}
 void bass303_set_dist(bass303_t *b, int t) { if (b->d_type != t) { b->d_type = t; drv_set(b); } }   /* 0 OD, 1 DS, 2 TURBO, 3 METAL */
 B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
 {
@@ -204,6 +228,7 @@ B303_SMALL void bass303_setf(bass303_t *b, int i, float x)
         float ms = b->dec_wide ? 30.0f * fm_exp2f(n * 6.643856190f)   /* (LoVE, WIDE: 30 .. 3000 ms) */
                                : 200.0f * fm_exp2f(n * 3.321928095f);
         b->decay_c = rc_coeff(ms, BASS303_SR);
+        powers(b->ampr_pw, rc_coeff(8.0f + 0.03f * ms, BASS303_SR));   /* (BODY's release) */
         b->a8_c = rc_coeff(0.2f * ms, BASS303_SR);             /* (LoVE) 808's amp: -60 dB in ~1.4 x DECAY (2 s: 2.8 s) */
     }
         break;
@@ -379,13 +404,17 @@ void bass303_note_on(bass303_t *b, int note, int accent, int slide)
         note = 127;
     f = b->tuning * fm_exp2f((float)(note - 69) * (1.0f / 12.0f));
     set_accent_state(b, accent);
-    b->boost = 0.45f + 4.0f * b->accent_gain;   /* (LoVE) the main envelope's push on the amp (faded at note off: run) */
+    b->boost = (b->body ? 0.25f : 0.45f) + 4.0f * b->accent_gain;   /* (LoVE) the main envelope's push on the amp (faded at note off: run) */
     b->osc_freq = f;
     if (!(slide && b->gate)) {           /* triggerNote; else slideToNote (no retrigger) */
         b->slew_y = f;                   /* pitchSlewLimiter.setState */
         b->env_y = 1.0f / b->env_c;      /* mainEnv.trigger: the next sample is 1 */
         b->amp_trig = 1;                 /* ampEnv.noteOn: attack time 0 */
         b->trig = 1;
+        if (b->body) {                   /* (each note its own, a little) */
+            b->rnd = b->rnd * 1664525u + 1013904223u; b->nt_hz = 1.0f + 0.0008f * ((float)(b->rnd >> 16) * (1.0f / 32768.0f) - 1.0f);
+            b->rnd = b->rnd * 1664525u + 1013904223u; b->nt_cut = 1.0f + 0.035f * ((float)(b->rnd >> 16) * (1.0f / 32768.0f) - 1.0f);
+        }
     }
     if (b->idle)
         b->snap = 1;                     /* no interpolation from the stale control values */
@@ -518,7 +547,9 @@ B303_APART static void control(bass303_t *b, b303_ctl *w, int n)
     const float scaler = b->env_scaler, offset = b->env_offset, cutoff = b->cutoff, r = b->reso;
     /* (LoVE) 808: the amp decays on DECAY (a8_pw), held or released: a long tail, no cut at note off */
     const int s808 = b->wave == BASS303_WAVE_SINE, soft = b->atk_on && acc <= 0.0f;
-    const float *amp_pw = s808 ? b->a8_pw : b->gate ? b->ampd_pw : b->amp_acc ? b->ampa_pw : b->ampn_pw;
+    const float *amp_pw = s808 ? b->a8_pw : b->gate ? b->ampd_pw : b->body ? b->ampr_pw : b->amp_acc ? b->ampa_pw : b->ampn_pw;
+    const float hold = b->body && b->gate && !s808 ? BODY_AMP : 0.0f;
+    if (b->body) body_drift(b, n);
     for (int i = 0; i < n; i += M) {
         float e0 = b->env_y, fc, fx, n_b0, n_k, n_g2, n_inc, n_a, d_inc, d_b0, d_k, d_g2, d_a;
         b->env_y = e0 * b->env_pw[M];                          /* main envelope: y *= c */
@@ -529,12 +560,12 @@ B303_APART static void control(bass303_t *b, b303_ctl *w, int n)
         }
         if (b->slew_y != osc_freq) b->slew_y = slew_log(b->slew_y, osc_freq, b->slew_pw[M]);
         if (b->amp_trig) {                                     /* attack 0: 1, then decay */
-            b->amp_y = amp_pw[M - 1];
+            b->amp_y = hold + (1.0f - hold) * amp_pw[M - 1];
             b->amp_trig = 0;
         } else {
-            b->amp_y *= amp_pw[M];
+            b->amp_y = hold > 0.0f ? hold + (b->amp_y - hold) * amp_pw[M] : b->amp_y * amp_pw[M];
         }
-        n_inc = b->slew_y * (1.0f / FSO);
+        n_inc = b->slew_y * (1.0f / FSO); if (b->body) n_inc *= b->dr_hz * b->nt_hz;
         /* (LoVE) the main envelope's push on the amp
          * (0.45 + 4 x accent) went off with the gate at once: an accented note fell -10 dB in 2 ms (a crackle on the
          * bass, as a clip) before its 50 ms release. Now faded out in 6 ms (sm_pw): the fall is smooth, the tail as long */
@@ -559,7 +590,7 @@ B303_APART static void control(bass303_t *b, b303_ctl *w, int n)
             if (fm_fabsf(b->sc_s - scaler) < 1e-6f) b->sc_s = scaler;
             if (fm_fabsf(b->off_s - offset) < 1e-6f) b->off_s = offset;
         }
-        fc = b->cut_s * fm_exp2f(b->sc_s * (b->rc1_y - b->off_s) + acc * ACC_WOW * b->rc2_y);   /* n1 = n2 = 1 */
+        fc = (b->body ? b->cut_s * b->nt_cut : b->cut_s) * fm_exp2f(b->sc_s * ((b->body ? BODY_ENV + (1.0f - BODY_ENV) * b->rc1_y : b->rc1_y) - b->off_s) + acc * ACC_WOW * b->rc2_y);   /* n1 = n2 = 1 */
         if (b->trk > 0.0f) fc *= track(b->trk, b->slew_y);     /* (LoVE) TRACK */
         fc = fm_clampf(fc, 40.0f, 20000.0f);
         /* TeeBeeFilter::calculateCoefficientsApprox4, TB_303 branch only (the a1 polynomial
@@ -652,7 +683,7 @@ B303_APART static float saw(float *x, const float *inc, float m, float ph, float
 /* the square (Square303: a shaped saw less its mean, polyBLEP on its hard edge, where the phase wraps); or SUB's (`g`), laid over x: it steps there too */
 B303_APART static void square(bass303_t *b, float *x, const float *inc, float m, float dm, float g, int n)
 {
-    const float r = 0.25f / dm, o = b->sq_o, dc = b->sq_dc, h2 = 0.5f * b->sq_h, past = dm + dm;
+    const float r = 0.25f / dm, o = b->body && !(g > 0.0f) ? b->sq_w : b->sq_o, dc = b->sq_dc, h2 = 0.5f * b->sq_h, past = dm + dm;
     const float lo = g > 0.0f ? 0.0f : 0.9998f - (9.0f + o) / 69.98419960f, hi = g > 0.0f ? 0.0f : 1.0002f + (9.0f - o) / 69.98419960f;
     float q = b->phase + b->phase, sg = b->sub_s;
     m += m;
@@ -700,8 +731,9 @@ B303_APART static void osc(bass303_t *b, const float *inc, float dm, float *x, i
         x -= 2 * n; b->phase = ph; b->sub_s = sg;
         break; }
     default: {                                                 /* (LoVE) REESE: two saws, one a little flat, one sharp */
-        float none = 1.0f, up = 1.0f + b->rdet;
-        m = 1.0f - b->rdet;
+        const float det = b->body ? b->rdet * b->dr_det : b->rdet;
+        float none = 1.0f, up = 1.0f + det;
+        m = 1.0f - det;
         b->phase = saw(x, inc, m, ph0, dm, &b->sub_s, 0, n);
         b->phase2 = saw(x, inc, up, b->phase2, dm * up, &none, 1, n); }
     }
@@ -799,7 +831,7 @@ static void run(bass303_t *b, float *out, int n, float g, float gi)
     osc(b, w.inc, w.inc_max, x, n);
     {   /* the highpass before the filter (808: none, its sub under 44 Hz kept); (LoVE) the lows the ladder's feedback takes, to give back in part */
         const float b0 = b->hp1_b0, a1 = b->hp1_a1, c = 0.00710f, c2 = 0.03155f;   /* (100 Hz, one pole; then two at 450 Hz: one alone let the wave's highs round the filter, heard with CUT closed) */
-        const int hp = b->wave != BASS303_WAVE_SINE;
+        const int hp = b->wave != BASS303_WAVE_SINE && !b->body;
         const float keep = b->flt ? FLT[b->flt - 1].keep : BASS_KEEP;
         float x1 = b->hp1_x1, y1 = b->hp1_y1, lp = b->lpb, l2 = b->lpb2, l3 = b->lpb3;
         for (int i = 0; i < 2 * n; i += 2 * BASS303_CTRL) {

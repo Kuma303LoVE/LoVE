@@ -159,6 +159,12 @@ typedef struct bass303 {
     float fm;                           /* FM: the oscillator into the filter's coefficient */
     float a8_c, a8_pw[BASS303_CTRL + 1];   /* (LoVE) 808: the amp's decay (DECAY / 5), held or not */
     float phase2, rdet;                 /* (LoVE) REESE: the second saw's phase; the detune (a ratio's half, 0 .. 0.0116) */
+    /* BODY (bass303_set_body): a synth's round the filter instead of a 303's */
+    int body;
+    float ampr_pw[BASS303_CTRL + 1];    /* its release, after DECAY */
+    float dr_a, dr_b, pwm, sq_w;        /* its oscillators' drift: two slow phases; the square's width's own */
+    float dr_hz, dr_det;                /* the drift now: the pitch, REESE's detune (ratios) */
+    float nt_hz, nt_cut; uint32_t rnd;  /* the note's own: its pitch, its cutoff (ratios) */
     int flt; float c_d;                 /* BASS303_F*; the other filters' fourth coefficient */
 } bass303_t;
 
@@ -168,6 +174,7 @@ void bass303_note_off(bass303_t *b);
 void bass303_render(bass303_t *b, float *out, int n);
 void bass303_set_dist(bass303_t *b, int t);
 void bass303_set_filter(bass303_t *b, int f);            /* BASS303_F* */
+void bass303_set_body(bass303_t *b, int on);             /* 0: a 303's envelopes and lows, exactly */
 void bass303_set_analog(bass303_t *b, float amount);   /* (LoVE) 0 (Open303 exactly) .. 1; -1 DIODE */
 void bass303_set(bass303_t *b, int i, int value);
 /* (LoVE) a pot between its steps (0..127, a float): CUTOFF ENVMOD RESO ACCENT DRIVE, the knobs that glide (no stair
