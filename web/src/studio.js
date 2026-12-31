@@ -18,9 +18,40 @@ function filt(x, kind, hz, q = 0.707) {
   }
   return y;
 }
-const at = (x, p) => { const i = Math.floor(p), f = p - i; return i < 0 || i >= x.length ? 0 : x[i] * (1 - f) + (i + 1 < x.length ? x[i + 1] : 0) * f; };
-/* read at another speed (above 1: higher and shorter), what would fold back taken out first */
-function speed(x, r) { if (r > 1.01) x = filt(filt(x, 'lp', SR * 0.45 / r), 'lp', SR * 0.45 / r); const y = new Float32Array(Math.max(1, Math.floor(x.length / r))); for (let i = 0; i < y.length; i++) y[i] = at(x, i * r); return y; }
+/* x read between its samples (a curve through four of them) */
+const at = (x, p) => { const i = Math.floor(p), f = p - i, a = x[i - 1] || 0, b = x[i] || 0, c = x[i + 1] || 0, d = x[i + 2] || 0; return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a))); };
+/* read at another speed (above 1: higher and shorter), what would fold back taken out (a windowed sinc) */
+function speed(x, r, taps = 16) {
+  const y = new Float32Array(Math.max(1, Math.floor(x.length / r))), c = 0.95 / Math.max(1, r), H = Math.ceil(taps / c), T = 64, K = new Float32Array((H + 1) * T + 2);
+  for (let i = 0; i < K.length; i++) { const t = i / T, w = t < H ? 0.42 + 0.5 * Math.cos(Math.PI * t / H) + 0.08 * Math.cos(2 * Math.PI * t / H) : 0; K[i] = w * (i ? Math.sin(Math.PI * c * t) / (Math.PI * t) : c); }
+  for (let i = 0; i < y.length; i++) { const p = i * r, a = Math.max(0, Math.ceil(p - H)), b = Math.min(x.length - 1, Math.floor(p + H)); let s = 0; for (let j = a; j <= b; j++) { const t = Math.abs(p - j) * T, q = Math.floor(t); s += x[j] * (K[q] + (K[q + 1] - K[q]) * (t - q)); } y[i] = s; }
+  return y;
+}
+/* a wave as tables, a cycle each, more and more harmonics: osc() reads the ones that stay under the top, so nothing folds back */
+function bankOf(amp, phase = () => 0) {
+  const T = 4096, B = []; let y = new Float32Array(T + 3), k = 1;
+  for (const M of [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 19, 24, 30, 38, 48, 60, 76, 96, 120, 152, 190, 240, 300]) { y = y.slice(); for (; k <= M; k++) { const g = amp(k), p = phase(k); if (g) for (let i = 0; i < T + 3; i++) y[i] += g * Math.sin(2 * Math.PI * k * (i - 1) / T + p); } B.push({ M, y }); }
+  return B;
+}
+const SAW = bankOf(k => -2 / Math.PI / k), SQR = bankOf(k => k & 1 ? 4 / Math.PI / k : 0), SINE = bankOf(k => k === 1 ? 1 : 0);
+function osc(B, ph = 0) {                                 /* -> a function: a sample further, st = cycles a sample */
+  const T = B[0].y.length - 3; let last = -1, lo, hi, u = 0;
+  return st => {
+    if (st !== last) { last = st; const L = 0.45 / st; let i = 0; while (i + 1 < B.length && B[i + 1].M <= L) i++; hi = B[i].y; lo = B[Math.max(0, i - 1)].y; u = i + 1 < B.length ? Math.min(1, (L - B[i].M) / (B[i + 1].M - B[i].M)) : 1; }
+    ph += st; ph -= Math.floor(ph); const p = ph * T, i = Math.floor(p), f = p - i, rd = y => { const a = y[i], b = y[i + 1], c = y[i + 2], d = y[i + 3] ?? c; return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a))); };
+    return u >= 1 ? rd(hi) : rd(lo) * (1 - u) + rd(hi) * u;
+  };
+}
+/* DIRT 0..1: 0 = left as it is; then into a soft wall, harder and harder, at twice the rate (what would fold back stays out) */
+function dirty(x, d) { if (d < 0.01) return x; const p = peakOf(x) || 1, k = 0.6 * 20 ** d / p, w = Math.min(1, d * 5), up = speed(x, 0.5, 6), y = speed(shape(up, v => Math.tanh(v * k)), 2, 6); toPeak(y, p); return shape(x, (v, i) => v * (1 - w) + (y[i] || 0) * w); }
+/* louder without saturation: the gain goes down before a peak and back after it, slowly enough not to bend a bass */
+function limit(x, top) {
+  const B = 64, n = Math.ceil(x.length / B) + 1, g = new Float32Array(n).fill(1), m = new Float32Array(n), s = new Float32Array(n + 1);
+  for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a * g[i / B | 0] > top) g[i / B | 0] = top / a; }
+  for (let k = 0; k < n; k++) { let v = 1; for (let d = -11; d <= 11; d++) v = Math.min(v, g[k + d] ?? 1); m[k] = v; }
+  for (let k = 0; k <= n; k++) { let v = 0; for (let d = -10; d < 10; d++) v += m[Math.max(0, Math.min(n - 1, k + d))]; s[k] = v / 20; }
+  return shape(x, (v, i) => { const k = i / B | 0, f = i / B - k; return v * (s[k] * (1 - f) + s[k + 1] * f); });
+}
 function fft(re, im, inv) {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
@@ -68,10 +99,10 @@ const FXS = [
   /* GRAIN */
   { n: 'CRUNCH', d: 0.5, f: (x, a) => { const p = unit(x); return filt(crush(shape(p, v => Math.tanh(v * (1 + 5 * a))), 12 - 4 * a, SR * (0.95 - 0.5 * a)), 'lp', 9500 - 3500 * a); } },
   { n: 'CRUSH', d: 0.5, f: (x, a) => crush(unit(x), 8 - 5 * a, 11025 * 2 ** (-3 * a)) },
-  { n: 'TAPE', d: 0.5, f: (x, a) => { const r = rng(3), w = wow(unit(x), 10 + 60 * a, 0.9); return filt(shape(w, v => Math.tanh(v * (1.2 + 2 * a)) + r() * 0.004 * a), 'lp', 9000 - 5500 * a); } },
+  { n: 'TAPE', d: 0.5, f: (x, a) => { const r = rng(3), w = wow(unit(x), 10 + 60 * a, 0.9); return filt(shape(w, v => Math.tanh(v * (0.5 + 0.9 * a)) + r() * 0.002 * a), 'lp', 9000 - 5500 * a); } },
   { n: 'VINYL', d: 0.5, f: (x, a) => { const r = rng(5), w = wow(filt(filt(unit(x), 'hp', 60 + 200 * a), 'lp', 10000 - 5500 * a), 6 + 30 * a, 0.55); let c = 0; return shape(w, v => { const q = r(); if (q > 1 - 0.0012 * (0.3 + a)) c = r() * (0.1 + 0.25 * a); c *= 0.75; return v + c + r() * 0.006 * a; }); } },
   { n: 'RADIO', d: 0.5, f: (x, a) => { const b = unit(filt(filt(filt(x, 'hp', 250 + 450 * a), 'hp', 250 + 350 * a), 'lp', 4500 - 2200 * a)); return filt(shape(b, v => Math.max(-0.6, Math.min(0.6, v * (1.5 + 3 * a)))), 'lp', 5000 - 1500 * a); } },
-  { n: 'FAT', d: 0.5, f: (x, a) => { const u = unit(x), lo = filt(u, 'lp', 160), sub = unit(filt(shape(lo, v => Math.tanh(v * 4)), 'lp', 220)), k = Math.min(1, peakOf(lo) * 2); return shape(u, (v, i) => Math.tanh((v + sub[i] * k * a * 0.9) * (1 + 2.2 * a))); } },
+  { n: 'FAT', d: 0.5, f: (x, a) => { const u = unit(x), lo = filt(u, 'lp', 160), sub = unit(filt(lo, 'lp', 160)), k = Math.min(1, peakOf(lo) * 2); return limit(shape(u, (v, i) => (v + sub[i] * k * a * 0.8) * (1 + a)), 1); } },
   { n: 'BURN', d: 0.5, f: (x, a) => { const u = filt(unit(x), 'hp', 70); return filt(shape(u, v => Math.sin(Math.tanh(v * (3 + 14 * a)) * Math.PI * (0.5 + 0.45 * a))), 'lp', 8000 - 3000 * a); } },
   { n: 'RING', d: 0.35, f: (x, a) => { const w = 2 * Math.PI * 40 * 2 ** (5.5 * a) / SR; return shape(x, (v, i) => v * Math.sin(w * i)); } },
   /* TIME */
@@ -89,7 +120,7 @@ const FXS = [
   { n: 'ROOM', d: 0.4, tail: 1, f: (x, a) => inRoom(x, roomOf(0.25 + 0.7 * a, 180, 6500), 0.2 + 0.6 * a) },
   { n: 'HALL', d: 0.5, tail: 1, f: (x, a) => inRoom(x, roomOf(1.2 + 3 * a, 220, 5000, 300), 0.3 + 0.6 * a) },
   { n: 'SHIMMER', d: 0.5, tail: 1, f: (x, a) => { const w = convolve(x, roomOf(1.5 + 2.5 * a, 300, 6000)), up = stretch(speed(w, 2), 2), s = mixOf(w, longer(up, w.length), 0.6); toPeak(s, peakOf(x)); return cutTail(shape(s, (v, i) => (x[i] || 0) * (1 - a * 0.5) + v * (0.3 + 0.6 * a)), x.length); } },
-  { n: 'DUB', d: 0.5, tail: 1, f: (x, a, bpm) => { const s = beatN(bpm, 0.75), fb = 0.3 + 0.5 * a, m = Math.min(12, Math.ceil(Math.log(0.01) / Math.log(fb))); let e = unit(x); const p = peakOf(x), y = longer(x, x.length + s * m); for (let k = 1; k <= m; k++) { e = filt(filt(shape(e, v => Math.tanh(v * 1.1)), 'lp', 3800), 'hp', 180); const g = p * fb ** k; for (let i = 0; i < e.length; i++) y[s * k + i] += e[i] * g; } return cutTail(y, x.length); } },
+  { n: 'DUB', d: 0.5, tail: 1, f: (x, a, bpm) => { const s = beatN(bpm, 0.75), fb = 0.3 + 0.5 * a, m = Math.min(12, Math.ceil(Math.log(0.01) / Math.log(fb))); let e = unit(x); const p = peakOf(x), y = longer(x, x.length + s * m); for (let k = 1; k <= m; k++) { e = filt(filt(e, 'lp', 3800), 'hp', 180); const g = p * fb ** k; for (let i = 0; i < e.length; i++) y[s * k + i] += e[i] * g; } return cutTail(y, x.length); } },
   { n: 'CHORUS', d: 0.5, f: (x, a) => shape(x, (v, i) => { let s = v; for (let k = 0; k < 3; k++) s += at(x, i - 200 - 90 * k - (15 + 50 * a) * Math.sin(2 * Math.PI * ((0.35 + 0.17 * k) * i / SR + k / 3))) * (0.3 + 0.6 * a); return s; }) },
   { n: 'SWELL', d: 0.5, cut: 1, f: (x, a) => { const s = Math.round(SR * (0.4 + 1.6 * a)), h = x.slice(0, Math.min(x.length, SR >> 1)).reverse(), w = longer(convolve(h, roomOf(s / SR, 200, 5500)), s + h.length).reverse(); toPeak(w, peakOf(x) * 0.7); const y = longer(w, s + x.length); for (let i = 0; i < x.length; i++) y[s + i] = x[i] + (i < h.length ? w[s + i] * (1 - i / h.length) * 0.5 : 0); return fadeEnds(y, 400, 0); } },   /* (its echo, backwards, before it) */
   { n: 'RISE', d: 0.6, f: (x, a) => filt(filt(x, 'lp', i => 9500 * 2 ** ((i / x.length - 1) * (2 + 5 * a)), 1.2), 'hp', 30) },
@@ -116,6 +147,6 @@ const TOOLS = [
   ['TRIM', x => { const p = peakOf(x) * 0.01; let i = 0, j = x.length; while (i < j && Math.abs(x[i]) < p) i++; while (j > i && Math.abs(x[j - 1]) < p) j--; i = Math.max(0, i - 40); j = Math.min(x.length, j + 400); return j - i < 64 ? null : { x: x.slice(i, j), a: 0, b: j - i }; }],
   ['FADE IN', (x, a, b) => { const z = x.slice(); fadeRamp(z, a, b, 0); return { x: z, a, b }; }],
   ['FADE OUT', (x, a, b) => { const z = x.slice(); fadeRamp(z, a, b, 1); return { x: z, a, b }; }],
-  ['LOUDER', (x, a, b) => { const z = x.slice(), p = peakOf(z.subarray(a, b)) || 1; for (let i = a; i < b; i++) z[i] = Math.tanh(z[i] / p * 1.6) / Math.tanh(1.6) * 0.98; return { x: z, a, b }; }],
+  ['LOUDER', (x, a, b) => { const z = x.slice(), p = peakOf(z.subarray(a, b)) || 1; z.set(limit(shape(z.subarray(a, b), v => v / p * 1.8), 0.98), a); return { x: z, a, b }; }],
 ];
 function fadeRamp(z, a, b, out) { const n = b - a; for (let i = 0; i < n; i++) { const t = out ? 1 - i / n : i / n; z[a + i] *= t * t * (3 - 2 * t); } }

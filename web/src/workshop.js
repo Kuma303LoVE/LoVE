@@ -8,12 +8,12 @@ words({
   wsFxHelp: 'START and END choose the part the tools and the effects change, and what BOUNCE keeps. A pad puts its effect on, DOSE says how much of the last one; another pad goes over it.',
   voTabs: ['VOICE', 'OBJECTS'], obSets: ['NOISE · NOTE', 'BRIGHT', 'MOVE', 'PULSE', 'SPACE'], obChord: 'tuned to', obDice: '⚄ ANOTHER', obGo: 'MAKE', obOwn: 'ITS OWN',
   obHelp: 'Sounds from the riser to the hit, tuned to the chord chosen: a RISER ends on it, a DROP falls to its root. NOISE · NOTE: from breath to the chord. MOVE: how far it goes. PULSE: its beating (BUBBLES, MACHINE: how many). ANOTHER: the same settings, another throw of the dice.', voText: 'type a few words', voLang: ['ENGLISH', 'FRENCH'], voFrom: 'sings', voFroms: ['THE TEXT', 'THE SOUND IN THE BOX'], voVoice: 'voice', voChords: 'chords', voKey: 'key', voOct: 'octave', voLen: 'length',
-  voLens: ['AS SAID', '1 BEAT', '2 BEATS', '1 BAR', '2 BARS', '4 BARS'], voOne: 'ONE CHORD', voEach: 'A CHORD A WORD', voClear: 'CLEAR', voHit: 'HIT', voSpace: 'SPACE', voPace: 'SPEED', voLevel: 'level', voGo: 'SING', voNoBox: 'Nothing in the box: put a sound there first, or record your voice.', voNone: 'Nothing to sing: type a word.',
+  voLens: ['AS SAID', '1 BEAT', '2 BEATS', '1 BAR', '2 BARS', '4 BARS'], voOne: 'ONE CHORD', voEach: 'A CHORD A WORD', voClear: 'CLEAR', voHit: 'HIT', voSpace: 'SPACE', voPace: 'SPEED', voDirt: 'DIRT', voLevel: 'level', voGo: 'SING', voNoBox: 'Nothing in the box: put a sound there first, or record your voice.', voNone: 'Nothing to sing: type a word.',
   voHelp: 'The text, or a voice of yours in the box (● RECORD), sung on the chords of OMNI\'s banks. A CHORD A WORD: click the chords in their order, each word takes the next one. HIT: a hit tuned to the chord, under the voice (OFF: the voice alone). A setting turned is heard at once; an effect put on it since, SING starts again.'
 });
 Object.assign(SM, { hist: [], redo: [], last: null, cell: null });
-const VO = { text: 'love', pace: 50, fr: null, from: 0, voice: 0, group: 2, bank: 12, key: 0, oct: 0, each: false, list: [0], hit: 1, level: 80, space: 50, len: 0, made: null, src: null, run: 0, tab: 0 };
-const OB = { type: 0, len: 0, oct: 0, set: OBJECTS[0].set.slice(), seed: 1 };
+const VO = { text: 'love', pace: 50, dirt: 0, fr: null, from: 0, voice: 0, group: 2, bank: 12, key: 0, oct: 0, each: false, list: [0], hit: 1, level: 80, space: 35, len: 0, made: null, src: null, run: 0, tab: 0 };
+const OB = { type: 0, dirt: 0, len: 0, oct: 0, set: OBJECTS[0].set.slice(), seed: 1 };
 const paceOf = v => v < 50 ? 0.4 ** ((50 - v) / 50) : 3 ** ((v - 50) / 50);   /* the SPEED fader: x0.4, x1 in the middle, x3 */
 const VO_BEATS = [0, 1, 2, 4, 8, 16];
 /* ---------------------------------------------------------------- undo */
@@ -158,7 +158,7 @@ const wsStale = () => !VO.made || SM.x !== VO.made || VO.by !== VO.tab;
 async function obMake(again) {
   if (again && wsStale()) return; const run = ++VO.run; SM.prog.textContent = L('wsWait'); await sleep(0); if (run !== VO.run) return;
   try { const beats = VO_BEATS[OB.len], [matter, bright, move, pulse, space] = OB.set;
-    wsMade(objectMake({ type: OB.type, chord: OMNI.banks[VO.bank][1][VO.list[0]], key: VO.key, oct: OB.oct, len: beats ? beatN(TB.bpm, beats) : 0, bpm: TB.bpm, matter, bright, move, pulse, space, seed: OB.seed }), OBJECTS[OB.type].n, again); } catch (e) { fail(e); } finally { SM.prog.textContent = ''; }
+    wsMade(objectMake({ type: OB.type, chord: OMNI.banks[VO.bank][1][VO.list[0]], key: VO.key, oct: OB.oct, len: beats ? beatN(TB.bpm, beats) : 0, bpm: TB.bpm, matter, bright, move, pulse, space, dirt: OB.dirt / 100, seed: OB.seed }), OBJECTS[OB.type].n, again); } catch (e) { fail(e); } finally { SM.prog.textContent = ''; }
 }
 async function voSing(again) {                            /* again: a setting turned */
   if (again && wsStale()) return;
@@ -168,7 +168,7 @@ async function voSing(again) {                            /* again: a setting tu
     else { const s = VO.text.trim() && await sayText(VO.text.trim(), VO.fr, paceOf(VO.pace)); if (!s) { log(L('voNone'), 'bad'); return; } x = s.x; words = s.words; slow = s.slow; }
     if (run !== VO.run || (again && wsStale())) return;
     const bank = OMNI.banks[VO.bank][1], beats = VO_BEATS[VO.len];
-    const r = voiceMake({ x, words, slow, chords: VO.list.map(i => bank[i]), key: VO.key, oct: VO.oct, voice: VO.voice, len: beats ? Math.round(beats * 60 / TB.bpm * SR) : 0, hit: VO.hit - 1, hitLevel: VO.level / 100, space: VO.space / 100 });
+    const r = voiceMake({ x, words, slow, chords: VO.list.map(i => bank[i]), key: VO.key, oct: VO.oct, voice: VO.voice, len: beats ? Math.round(beats * 60 / TB.bpm * SR) : 0, hit: VO.hit - 1, hitLevel: VO.level / 100, space: VO.space / 100, dirt: VO.dirt / 100 });
     wsMade(r, VO.from ? 'VOICE' : VO.text, again);
   } catch (e) { fail(e); } finally { if (run === VO.run) SM.prog.textContent = ''; }
 }
@@ -187,6 +187,7 @@ function voBox() {
     const g = el('div', 'vokinds'); OBJECTS.forEach((o, i) => g.appendChild(button(o.n, () => { OB.type = i; OB.set = o.set.slice(); draw2(); obMake(!wsStale()); }, 'sm' + (i === OB.type ? ' on' : '')))); w.appendChild(g);
     { const t = el('div', 'tools'); t.append(button(L('obGo'), () => obMake(), 'pri'), button(L('obDice'), () => { OB.seed = OB.seed % 999 + 1; obMake(!wsStale()); })); w.appendChild(t); }
     L('obSets').forEach((t, k) => { const i = el('input'); i.type = 'range'; i.min = 0; i.max = 100; i.value = Math.round(OB.set[k] * 100); i.onchange = () => { OB.set[k] = i.value / 100; voTurn(); }; const r = el('label', 'wsdose'); r.append(el('span', 'dim', t), i); w.appendChild(r); });
+    { const i = el('input'); i.type = 'range'; i.min = 0; i.max = 100; i.value = OB.dirt; i.id = 'obdirt'; i.onchange = () => { OB.dirt = +i.value; voTurn(); }; const r = el('label', 'wsdose'); r.append(el('span', 'dim', L('voDirt')), i); w.appendChild(r); }
     chords(L('obChord'), false);
     line(L('voOct'), select([-1, 0, 1].map(n => [n, plus(n)]), OB.oct, v => { OB.oct = +v; voTurn(); }), el('span', 'dim', L('voLen')), select([L('obOwn'), ...L('voLens').slice(1)].map((t, i) => [i, t]), OB.len, v => { OB.len = +v; voTurn(); }));
     return w;
@@ -205,5 +206,6 @@ function voBox() {
   line(L('voOct'), select([-1, 0, 1].map(n => [n, plus(n)]), VO.oct, set('oct', 1)), el('span', 'dim', L('voLen')), select(L('voLens').map((t, i) => [i, t]), VO.len, set('len', 1)));
   line(L('voHit'), select([[0, L('off')], ...HITS.map((h, i) => [i + 1, h.n])], VO.hit, v => { VO.hit = +v; voTurn(); }), el('span', 'dim', L('voLevel')), range('level', 0, 100));
   line(L('voSpace'), range('space', 0, 100));
+  { const i = range('dirt', 0, 100); i.id = 'vodirt'; line(L('voDirt'), i); }
   return w;
 }
