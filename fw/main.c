@@ -51,7 +51,7 @@
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
 
-#define VERSION "0.9 B6.9"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
+#define VERSION "0.9 B6.11"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 #ifndef BUILD
 #define BUILD "TEST"                           /* (fw/build.sh: four letters worked out from the sources: other sources, another build; the same, the same) */
 #endif
@@ -1756,8 +1756,7 @@ COLD static int gd_row(void) { int c = gd_kit(), n = last_note; return !c ? n & 
 COLD static int gd_note(int st)
 {
     int c = gd_kit(), r = gd_row();
-    if (c) for (int n = 60 + r; n < 128; n += c) if (seq_step_has(&Q, trk, st, n)) return n;
-    return c ? 60 + r : r;
+    return c ? seq_kit_note(&Q, trk, st, r, c) : r;
 }
 COLD static int gd_has(int st) { return seq_step_has(&Q, trk, st, gd_note(st)); }
 /* a black key picks a sound: PULSE's by its map; a KIT's in their order, the first ones' keys again: the 12th and on */

@@ -348,6 +348,15 @@ SEQ_COLD int seq_hit_find(const seq_t *s, int trk, int step, int note)
     for (int i = 0; i < p->n; i++) if (step_of(p, p->ev[i].tick) == step && p->ev[i].note == note) return i;
     return -1;
 }
+SEQ_COLD int seq_kit_note(const seq_t *s, int trk, int step, int row, int kit)
+{
+    const seq_pat *p = &s->t[trk].pat[s->t[trk].cur]; int n = 128;
+    for (int i = 0; i < p->n; i++) {
+        int m = p->ev[i].note;
+        if (m < n && m >= 60 && (m - 60) % kit == row && step_of(p, p->ev[i].tick) == step) n = m;
+    }
+    return n < 128 ? n : 60 + row;
+}
 SEQ_COLD int seq_hit_get(const seq_t *s, int trk, int step, int note, int *vel, int *rat)
 {
     int i = seq_hit_find(s, trk, step, note);

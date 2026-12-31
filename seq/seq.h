@@ -174,6 +174,7 @@ int seq_move_put(seq_t *s, int trk, int step, int param, int was, int value, int
 void seq_step_cond(seq_t *s, int trk, int step, int cond);
 void seq_step_ratchet(seq_t *s, int trk, int step, int n);
 int seq_hit_find(const seq_t *s, int trk, int step, int note);         /* a sound of a step: its event, -1 */
+int seq_kit_note(const seq_t *s, int trk, int step, int row, int kit);   /* the lowest note of the step that a kit of `kit` sounds, from note 60, plays as its sound `row`; 60 + row if none. One pass */
 int seq_hit_get(const seq_t *s, int trk, int step, int note, int *vel, int *rat);   /* 0: not there */
 void seq_hit_set(seq_t *s, int trk, int step, int note, int vel, int rat);         /* -1: unchanged (undoable) */
 int seq_step_flags(const seq_t *s, int trk, int step);                 /* SEQ_SLIDE | SEQ_ACCENT of the step */

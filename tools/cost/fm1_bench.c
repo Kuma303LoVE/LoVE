@@ -51,7 +51,7 @@ static void material(void)
 }
 void bench_start(int sc)
 {
-    int flt = sc / 100, sub, alt; sc %= 100;                 /* + 100 x ACID's FILTER, 1 PURE .. 7 WASP */
+    int body = sc / 1000, flt = sc / 100 % 10, sub, alt; sc %= 100;   /* + 100 x ACID's FILTER, 1 PURE .. 7 WASP; + 1000: its BODY */
     sub = sc >= 50; alt = sc / 10 % 5;
     sc %= 10;
     scene = sc; last = -1; bench_hash = 2166136261u;
@@ -70,6 +70,9 @@ void bench_start(int sc)
     if (!acid) S.trk[2].mute = 1;
     if (sc == 4) { put(2, SP_E5, alt); if (sub) put(2, SP_A_SUB, 80); }
     if (flt) { put(2, SP_FTYPE, flt); put(2, SP_E1, 100); }
+#ifdef SP_A_BODY
+    if (body) put(2, SP_A_BODY, 1);
+#endif
     if (sc >= 6) {
         material(); S.trk[1].mute = 1;
         if (sc == 7) { gb_patch_default(&S.trk[0].patch, ENG_SLICE); put(0, SP_E0, 1); put(0, SP_E5, alt); }
