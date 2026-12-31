@@ -285,6 +285,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   await tab('kits'); await shot('kits');
   await pg.evaluate(() => act(11, 4, 5, (-3) & 255)); await pg.waitForTimeout(400); s = await LVs(); check(s.pads[4].tune === 5 && s.pads[4].dec === -3, 'KITS: a pad\'s TUNE and DECAY');
   /* SAMPLES, PROJECTS, banks */
+  await pg.evaluate(() => { SM.follow = false; });   /* (what DUST plays not opened by itself, till the workshop's own check) */
   await tab('samples'); await pg.waitForTimeout(500); check(await pg.evaluate(() => SM.slots && SM.slots.length === 24 && POOL.total === 420), 'SAMPLES: the pool\'s 24 slots read'); await shot('samples');
   check(await pg.evaluate(() => /KB free of 420 KB \(about \d+ s at 22 kHz\).*KB \(\d+ s\)/.test(document.querySelector('.poolmap').textContent)), 'SAMPLES: the room left told in seconds too');
   await tab('projects'); await shot('projects');
@@ -340,7 +341,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     return { names, rows, nz: SM.slots[5].nz, magic: String.fromCharCode(...b.slice(24, 28)), c1: String.fromCharCode(...sh.slice(10, 14)), c1s: Array.from(sh.slice(16, 20)), c2p: sh[29], eng: ENGINES[s.e], src: s.v[0], back: await retryBusy(() => ask(ED.SET, [0, 0, ...w16(2)]), 80) };   /* (DUST back on the break, U2, for what follows) */
   });
   console.log('  kit:', JSON.stringify(kt));
-  check(kt.names.join() === 'KICK G,SNARE-,HA HAT' && kt.rows === 9, 'KIT: the cells named by their files, 6 capitals; a line each with its settings (' + kt.names + ', ' + kt.rows + ')');
+  check(kt.names.join() === 'KICK G,SNARE-,HA HAT' && kt.rows === 3, 'KIT: the cells named by their files, 6 capitals; the chosen one with its settings (' + kt.names + ', ' + kt.rows + ')');
   check(kt.nz === 3 && kt.magic === 'KCEL' && kt.c1 === 'CLAP' && kt.c1s.join() === '70,251,40,2' && kt.c2p === 4, 'KIT: sent with its sheet: names, VOLUME PITCH DECAY PLAY (' + JSON.stringify(kt) + ')');
   check(kt.eng === 'SLICE' && kt.src === 6, 'KIT: DUST plays it (' + kt.eng + ', SRC ' + kt.src + ')');
   /* the sequencer on that kit: a row a sound, by its name; off the kit, the notes again */
@@ -351,6 +352,31 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
   const ks2 = await pg.evaluate(async () => { const v = (await getSound(0)).v; await retryBusy(() => ask(ED.SET, [0, 0, ...w16(2)]), 80); await ask(ED.SET, [0, 45, ...w16(1)]); await rollLoad(); const o = !R.kit && R.rows === 30; await ask(ED.SET, [0, 45, ...w16(v[45])]); await showTab('samples'); return o; });
   check(ks.n === 3 && ks.rows === 3 && ks.lo === 60 && ks.names === 'KICK G,CLAP,HA HAT,KICK G' && ks.up === 5 && !ks.scale && ks2, 'SEQ: a kit on DUST, a row a sound by its name (' + JSON.stringify(ks) + ', ' + ks2 + ')');
   await shot('samples-kit'); await pg.evaluate(() => { Object.assign(SM, window.__was); drawSamples(); });
+  /* the WORKSHOP: a word sung, an effect, its dose, undone, sent to U10, DUST plays it at its root; in KIT, a cell of its own, changed in the box */
+  const ws = await pg.evaluate(async () => {
+    const was = { mode: SM.mode, slot: SM.slot, name: SM.name, files: SM.files, x: SM.x, a: SM.a, b: SM.b, cuts: SM.cuts, cell: null, kit: SM.kit, root: SM.root }, o = {};
+    SM.mode = 0; SM.slot = 9; SM.name = 'SAMPLE'; SM.x = null; wsFresh(); drawSamples(); o.drop = !!document.querySelector('.wave .drop');
+    await voSing(); o.sung = SM.x.length; o.name = SM.name; o.root = SM.root; VO.voice = 1; await voSing(true); o.again = SM.hist.length;
+    const x = SM.x; await wsFx(17); o.hall = SM.x !== x && SM.last.i === 17; await wsFx(17, 1); o.undo = SM.hist.length; o.dosed = SM.x.length; [...document.querySelectorAll('.shopbox .btn')].find(b => b.textContent === L('wsUndo')).click(); o.back = SM.x === x;
+    window.confirm = () => true; await uploadSamples(); await sleep(800); await readSlots(); o.nz = SM.slots[9].nz; o.on = SM.slots[9].name;
+    SM.mode = 1; SM.kit = Array(16).fill(null); drawSamples(); await voSing(); await voSing(); VO.tab = 1; await obMake(); OB.set[2] = 0.9; await obMake(true); OB.seed = 2; await obMake(true); o.obj = SM.kit[2].name + SM.kit.filter(c => c).length; VO.tab = 0; wsCell(1); wsTool(TOOLS[0]); o.cells = SM.kit.filter(c => c).length; o.cell = SM.cell; o.kept = SM.kit[1].x === SM.x && SM.kit[0].x !== SM.x;
+    /* BOUNCE: a low sound at a low rate, its silence out, sent byte for byte, read back the same; a kit's too */
+    const lowS = Float32Array.from({ length: 22050 }, (_, i) => i < 11025 ? 0.5 * Math.sin(2 * Math.PI * 60 * i / 22050) * Math.exp(-i / 2500) : 0), hiss = (r => Float32Array.from({ length: 9000 }, (_, i) => 0.4 * r() * Math.exp(-i / 2000)))(rng(3));
+    SM.mode = 1; smNew(); SM.name = 'BOUNCE'; SM.kit[0] = { x: lowS, name: 'LOW', vol: 100, pit: 0, dec: 127, ply: 1 }; SM.kit[2] = { x: hiss, name: 'HISS', vol: 100, pit: 0, dec: 127, ply: 1 }; wsCell(0); o.dirty = smDirty(); await wsBounce(); o.low = SM.kit[0].enc.rate; o.lowN = SM.x.length; o.undone = SM.hist.length; await wsBounceAll(); o.hiss = SM.kit[2].enc.rate;
+    SM.slot = 9; await uploadSamples(); o.clean = !smDirty(); const e0 = SM.kit[0].enc.data, e2 = SM.kit[2].enc.data; SM.kit = Array(16).fill(null); SM.x = null; SM.clean = null; SM.open = SM.seen = SM.on = -1; await readSlots(); SM.follow = true; await followDust(true); SM.follow = false;
+    const eq = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]); o.follow = SM.open === 9 && SM.name === 'BOUNCE'; o.same = !!SM.kit[0] && !!SM.kit[2] && eq(SM.kit[0].enc.data, e0) && eq(SM.kit[2].enc.data, e2) && !SM.kit[1] && !smDirty();
+    SM.kit[0].name = 'SUB'; o.dirty2 = smDirty(); await uploadSamples(); const b2 = await smpRead(9); o.resent = eq(b2.slice(512, 512 + e0.length), e0);
+    await kitFiles([new File([kWav(hiss)], 'a.wav'), new File([kWav(hiss)], 'a.wav')], 4); o.files = [4, 5].map(k => SM.kit[k] && SM.kit[k].name).join(); SM.clean = smSig(); SM.follow = true; await sndLoad(0, SLOT_SND + 1); { const t0 = performance.now(); do { await sleep(200); await followDust(true); } while ((SM.busy || SM.mode !== 2) && performance.now() - t0 < 6000); o.settled = Math.round(performance.now() - t0); } o.mode = [SM.mode, SM.dm, SM.open].join(); SM.follow = false;
+    await retryBusy(() => ask(ED.SAMPLE, [4, 9]), 80); stopSample(); Object.assign(SM, was); wsFresh(); drawSamples(); await readSlots(); return o; });
+  console.log('  workshop:', JSON.stringify(ws));
+  check(ws.drop && ws.sung > 20000 && ws.name === 'LOVE' && ws.root === 60 && ws.again === 0, 'WORKSHOP: a word sung in the box, another voice in its place');
+  check(ws.hall && ws.undo === 1 && ws.dosed > ws.sung && ws.back, 'WORKSHOP: an effect, its dose, undone in one go');
+  check(ws.nz === 1 && ws.on === 'LOVE', 'WORKSHOP: sent to the FM-1');
+  check(ws.low === 11025 && ws.hiss === 22050 && ws.lowN < 21000 && ws.undone === 1, 'BOUNCE: a low sound at 11 kHz, a hiss at 22, the silence out, undone in one go (' + [ws.low, ws.hiss, ws.lowN] + ')');
+  check(ws.dirty && ws.clean && ws.follow && ws.same && ws.dirty2 && ws.resent, 'KIT: what DUST plays opened by itself, byte for byte, sent again the same');
+  check(ws.mode === '2,2,1', 'SAMPLES: DUST put on SLICE on the FM-1, the page goes there too (' + ws.mode + ', ' + ws.settled + ' ms)');
+  check(ws.files === 'A,A2', 'KIT: files dropped on a cell, the next in the next (' + ws.files + ')');
+  check(ws.cells === 3 && ws.obj === 'RISER3' && ws.cell === 1 && ws.kept, 'WORKSHOP: in KIT, a cell each (two words, a RISER), the one in the box changed');
   /* DUST alone plays samples: a break has no other track to go to */
   const bd2 = await pg.evaluate(async () => { SM.mode = 2; drawSamples();
     const o = [...document.querySelectorAll('#tab_samples select')].some(x => [...x.options].some(o => /HALO|ACID|PULSE/.test(o.textContent))); Object.assign(SM, window.__was); drawSamples(); return o; });
@@ -393,7 +419,7 @@ let fails = 0; const check = (c, w) => { console.log((c ? 'ok   ' : 'FAIL ') + w
     check(a.g === 'SOUND,SOURCE,FILTER,HIT,AMP,MIX' && a.n === 16 && a.model === '0' && a.btn === 'KICK' && a.want && a.lab.join() === a.want.join(), 'CELL: KICK, its pages and knobs as the FM-1 names them (' + JSON.stringify(a) + ')');
     let r = await pg.evaluate(() => live(19, 0, 4, 90).then(s => ({ v: s.cell.k[4].v, kit: s.pkit })));
     check(r.v === 90 && r.kit === 1, 'CELL: TONE set on INIT, the first KIT its copy (' + JSON.stringify(r) + ')');
-    r = await pg.evaluate(async () => { const k = [...document.querySelectorAll('#tab_kits .knob')].find(k => k.dataset.f === '5'), b = k.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + 15, v: LV.cell.k[5].v }; });
+    r = await pg.evaluate(async () => { const k = [...document.querySelectorAll('#tab_kits .knob')].find(k => k.dataset.f === '5'); k.scrollIntoView({ block: 'center' }); const b = k.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + 15, v: LV.cell.k[5].v }; });
     await pg.mouse.move(r.x, r.y); await pg.mouse.down(); await pg.mouse.move(r.x, r.y - 40, { steps: 5 }); await pg.mouse.up(); await pg.waitForTimeout(700);
     const r2 = await pg.evaluate(() => LV.cell.k[5].v); check(r2 > r.v, 'CELL: RESO dragged up, the FM-1 follows (' + r.v + ' -> ' + r2 + ')');
     r = await pg.evaluate(() => Promise.all([live(19, 0, 16, -20 & 255), live(19, 0, 17, 2), live(19, 0, 18, -10 & 255), live(19, 0, 6, 1)]).then(() => LV.cell.k));
