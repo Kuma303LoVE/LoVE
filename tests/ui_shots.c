@@ -8,6 +8,7 @@
 #include "../app/vis.h"
 #include "../engine/engine.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define TW 120
