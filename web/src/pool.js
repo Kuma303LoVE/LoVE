@@ -42,6 +42,16 @@ async function poolTidy() {
   const l = await bankList();
   for (let b = 1; b < l.length; b++) if (l[b].on) { const img = await retryBusy(() => bankRead(b), 80); await retryBusy(() => bankWrite(b, img), 80); }
 }
+/* a menu at the pointer: items = [its word, what it does, its key, its class], '-' a line, null left out */
+function ctxMenu(x, y, title, items) {
+  let m = $('clipmenu'); if (m) m.remove(); const off = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !m.contains(e.target)) shut(); }, shut = () => { m.remove(); for (const t of ['pointerdown', 'keydown']) document.removeEventListener(t, off, true); };
+  m = el('div', 'menu'); m.id = 'clipmenu'; wear(m, THEX[0]); m.style.cssText += ';position:fixed;left:0;top:0;z-index:50'; m.appendChild(el('div', 'dim mt', title));
+  for (const it of items) { if (it === '-') { m.appendChild(el('hr')); continue; } if (!it) continue;
+    const b = el('div', 'mi' + (it[3] ? ' ' + it[3] : '')); b.append(el('span', '', L(it[0])), el('span', 'dim', it[2] === 'Del' ? L('kDel') : it[2] || '')); b.onclick = () => { shut(); it[1](); }; m.appendChild(b); }
+  m.oncontextmenu = e => e.preventDefault(); document.body.appendChild(m); const r = m.getBoundingClientRect(); m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 4)) + 'px'; m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 4)) + 'px';
+  for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, off, true); return m;
+}
+const onCtx = (d, f) => { d.oncontextmenu = e => { e.preventDefault(); if (!learnMode) f(e.clientX, e.clientY); }; return d; };
 /* the pool drawn: the two rooms, each slot a bar where it is (its data dark in its place), the free room; onPick(k) */
 function poolMap(sel, onPick) {
   const w = el('div', 'poolmap');
@@ -60,7 +70,7 @@ function poolMap(sel, onPick) {
       d.style.cssText = 'position:absolute;top:2px;bottom:2px;cursor:pointer;overflow:hidden;font-size:15px;line-height:30px;padding-left:3px;white-space:nowrap;color:#0A0A0C;' +
         'left:' + ((s.at - a) / (b - a) * 100) + '%;width:calc(' + (s.place / (b - a) * 100) + '% - 2px);background:' + (k === sel ? 'var(--ink)' : POOL_COL);
       d.textContent = s.place >= 12 ? slotLabel(k) : '';
-      d.onclick = () => onPick && onPick(k);
+      d.onclick = () => onPick && onPick(k); onCtx(d, (x, y) => slotMenu(k, x, y));
       room.appendChild(d);
     });
     bar.appendChild(room);
@@ -77,7 +87,7 @@ function slotGrid(sel, onPick) {
     d.append(el('b', '', 'U' + (k + 1) + ' '), el('span', s && s.nz ? '' : 'dim', s && s.nz ? s.name : L('emptySlot')), el('br'),
       el('span', 'dim', s && s.nz ? s.kb + ' KB · ' + s.nz + L('zones') : s && k === sel ? L('poolMost').replace('{m}', s.most).replace('{ms}', poolSec(s.most)) : ''));   /* (an empty slot: its room only when chosen, the same for all) */
     d.lastChild.style.fontSize = '15px';
-    d.onclick = () => onPick(k); if (s && s.nz && typeof renameSlot === 'function') { d.ondblclick = () => renameSlot(k); d.title = L('onRen'); } g.appendChild(d);   /* (double-click: rename) */
+    d.onclick = () => onPick(k); onCtx(d, (x, y) => slotMenu(k, x, y)); if (s && s.nz) { d.ondblclick = () => renameSlot(k); d.title = L('onRen'); } g.appendChild(d);   /* (double-click: rename) */
   }
   return g;
 }

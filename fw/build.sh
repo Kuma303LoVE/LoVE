@@ -77,6 +77,8 @@ node tools/mkfwsc.js $O/fw.area $O/LoVE.fwsc | tail -1
 node tests/fwsc_test.js $O/fw.area
 # the web editor's DX7 banks (tests/editor_test.js)
 node tests/editor_test.js web/editor.html | tail -1
+# its samples' workshop and small voice (tests/studio_test.js)
+node tests/studio_test.js web/editor.html
 # the whole editor in Chromium against the PC twin (tests/editor_e2e.js; EDITOR_E2E=0 to skip)
 if [ "${EDITOR_E2E:-1}" = 1 ] && [ -x build/twin ]; then node tests/editor_e2e.js web/editor.html build/e2e | tail -1; fi
 # the installer page in Chromium, as a user goes through it (tests/installer_e2e.js; INSTALLER_E2E=0 to skip)
