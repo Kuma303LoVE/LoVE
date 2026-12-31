@@ -150,6 +150,13 @@ body.simple .adv{display:none}
 .wsdose{display:flex;gap:10px;align-items:center;margin:8px 0}.wsdose input{flex:1}.wsdose span{min-width:130px}.wsdose b{min-width:50px;text-align:right}
 .vochords{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}.vochords .btn{min-height:36px;padding:2px;text-transform:none}
 .vokinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:8px 0}.vokinds .btn{min-height:36px;padding:2px}.shopvoice .wsdose{margin:3px 0}.shopvoice .wsdose span{min-width:92px}
+.smptop{display:flex;flex-direction:column}.smptop .tools{margin:2px 0}.smpwork{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0}
+.cells{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:8px 0}
+.kcell{background:var(--tile);padding:3px 7px;height:60px;cursor:pointer;overflow:hidden;user-select:none}.kcell.has{background:var(--key)}.kcell:hover{background:var(--lit)}.kcell .row{flex-wrap:nowrap;gap:6px}.kcell b{white-space:nowrap}
+.kcell canvas{width:100%;height:28px;display:block;pointer-events:none}.kcell.on{box-shadow:inset 0 0 0 2px var(--acc)}.kcell.has.on{background:var(--soft)}.kcell.has.on *{color:var(--on)}.kcell.over{box-shadow:inset 0 0 0 3px var(--rose)}
+.cellset .cellk{display:flex;gap:6px;align-items:center}.cellset .cellk input{width:90px}.cellset .cellk b{min-width:32px}
+@media (max-width:1100px){.cells{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.onslots summary{cursor:pointer;font-weight:700;color:var(--value)}
 .onslots{border-top:1px solid var(--line);margin-top:12px;padding-top:8px}
 @media (max-width:1100px){.shop{grid-template-columns:minmax(0,1fr)}.wsfx{grid-template-columns:repeat(4,minmax(0,1fr))}.wsfx span{grid-column:1/-1}}
 </style></head>
@@ -3109,12 +3116,14 @@ async function sayLoad() {
   const w = (await WebAssembly.instantiate(m, imp)).exports; if (w._initialize) w._initialize(); return sayW = w;
 }
 /* text -> { x, words: where each word starts } ; one flat note, low: the vocoder gives it its notes */
-async function sayText(text, french, wpm = 130, pitch = 30) {
+/* pace: 1 = as said (130 words a minute). eSpeak goes no slower than 80: below, .slow tells the vocoder how much longer to hold */
+async function sayText(text, french, pace = 1, pitch = 30) {
+  const wpm = Math.max(80, Math.round(130 * pace)), slow = Math.max(1, 80 / (130 * pace));
   const w = await sayLoad(), b = new TextEncoder().encode(text + '\0'), p = w.say_buf(b.length); new Uint8Array(w.memory.buffer).set(b, p);
   const n = w.say(p, french ? 1 : 0, wpm, pitch); if (n <= 0) return null;
   const x = Float32Array.from(new Int16Array(w.memory.buffer, w.say_pcm(), n), v => v / 32768), wd = Array.from(new Int32Array(w.memory.buffer, w.say_words(), 2 * w.say_nwords())).filter((v, i) => !(i & 1));
   let i = 0, j = n; while (i < j && Math.abs(x[i]) < 0.004) i++; while (j > i && Math.abs(x[j - 1]) < 0.004) j--;
-  return j - i < 512 ? null : { x: x.slice(i, j), words: wd.map((v, k) => k ? Math.max(0, v - i) : 0) };
+  return j - i < 512 ? null : { x: x.slice(i, j), words: wd.map((v, k) => k ? Math.max(0, v - i) : 0), slow };
 }
 /* ---------------------------------------------------------------- the vocoder: the voice as a filter that moves (LPC, a frame each 5 ms), then
  * the chord's notes through it, breath where the voice is not on a note */
@@ -3199,7 +3208,7 @@ const HITS = [
 /* ---------------------------------------------------------------- the whole: o = { x: a voice, words, chords: OMNI's, key, oct, voice, len: samples (0: as said, a little held),
  * hit: -1 none, hitLevel, space 0..1 } -> { x, root: the note that plays it back as made }. With several chords, a new one on each word (a voice of yours: evenly) */
 function voiceMake(o) {
-  const v = VOICES[o.voice], pre = o.hit >= 0 ? Math.round(0.07 * SR) : 0, n = Math.max(SR >> 3, o.len || Math.round(o.x.length * (o.words && o.words.length === 1 ? 2 : 1.25))), list = o.chords.length ? o.chords : [0];
+  const v = VOICES[o.voice], pre = o.hit >= 0 ? Math.round(0.07 * SR) : 0, n = Math.max(SR >> 3, o.len || Math.round(o.x.length * (o.words && o.words.length === 1 ? 2 : 1.25) * (o.slow || 1))), list = o.chords.length ? o.chords : [0];
   const notes = list.map(c => chordNotes(c, o.key, o.oct + (v.oct || 0))); let at = [0];
   if (list.length > 1) at = o.words && o.words.length > 1 ? wordsAt(o, v, n) : list.map((_, i) => Math.round(i * n / list.length));
   const ch = at.map((p, i) => ({ at: p, notes: notes[i % notes.length], c: list[i % list.length] })), dry = toPeak(sing(o.x, n, ch, v), 0.9);
@@ -3261,11 +3270,11 @@ function objectMake(o) {
 /* Samples: audio files into the pool's 24 slots (pool.js; a slot: engine/sample.h, its sounds by curves.js, at 22.05 kHz),
  * heard, trimmed, looped first. */
 words({
-  onTitle: 'On your FM-1', onSounds: ' sounds', onKB: ' KB', rootBig: 'ROOT NOTE (the note this sound plays: any note is fine, the FM-1 tunes it on every key)', detect: 'DETECT', detected: 'Root note found: {n} ({c} cents)', noPitch: 'No clear note in this sound: set it by ear.', onTabs: ['SAMPLE · instruments', 'KIT · a sound a key', 'SLICE · a break in slices'], onEdit: 'EDIT', onOpened: '{n} opened: change it, then SEND puts it back in U{k}.', onFree: '{f} KB free', onNew: '+ NEW', onNoneHere: 'none of this kind on the FM-1',
-  onPlay: 'PLAY ON DUST', onRen: 'RENAME', onRenAsk: 'New name for U{k} (8 letters at most, shown on the FM-1):', onRenDone: 'U{k} renamed {n}.', onDel: 'DELETE', onSureDel: 'Delete {n} from the FM-1? It is gone for good (keep a backup first if you want it).', onPlayed: 'DUST now plays {n}.', kitWhere: 'On the FM-1: DUST, EDIT, MODE (KNOB 1) on KIT: DUST plays your kit (SOURCE, KNOB 2, goes from one kit of yours to the next); the white keys = cells 1 to 16. Or here: KIT tab, PLAY ON DUST.', kitPlayed: 'DUST plays {n} as its KIT: white keys = cells 1 to 16 (on the FM-1: EDIT, MODE KIT, SOURCE {n}).',
+  onTitle: 'On your FM-1', onSounds: ' sounds', onKB: ' KB', rootBig: 'ROOT NOTE (the note this sound plays: any note is fine, the FM-1 tunes it on every key)', detect: 'DETECT', detected: 'Root note found: {n} ({c} cents)', noPitch: 'No clear note in this sound: set it by ear.', onTabs: ['SAMPLE · instruments', 'KIT · a sound a key', 'SLICE · a break in slices'], onOpened: '{n} opened: change it, then SEND puts it back in U{k}.', onFree: '{f} KB free', onNew: '+ NEW', onNoneHere: 'none of this kind on the FM-1',
+  onPlay: 'PLAY ON DUST', onRen: 'RENAME', onRenAsk: 'New name for U{k} (8 letters at most, shown on the FM-1):', onRenDone: 'U{k} renamed {n}.', onDel: 'DELETE', onSureDel: 'Delete {n} from the FM-1? It is gone for good (keep a backup first if you want it).', onPlayed: 'DUST now plays {n}.', kitWhere: 'On the FM-1: DUST, EDIT, MODE (KNOB 1) on KIT: DUST plays your kit (SOURCE, KNOB 2, goes from one kit of yours to the next); the white keys = cells 1 to 16. The kit DUST takes opens here by itself.', kitPlayed: 'DUST plays {n} as its KIT: white keys = cells 1 to 16 (on the FM-1: EDIT, MODE KIT, SOURCE {n}).',
   onFactory: 'No factory sounds: DUST plays only your samples, all in this list.',
   smpTitle: 'Your samples (24 slots)', smpHelp: 'An instrument (one sound on every key, its root note), a kit (up to 16 files, one per pad, in the pads\' order) or a BREAK cut into slices for SLICE. The FM-1 keeps 24 samples in 420 KB, each as long as it needs: one may take up to 396 KB, about 33 s at 22 kHz, 46 s at 16 kHz, 67 s at 11 kHz (QUALITY AUTO: the best that fits the room left).\nInstrument: drag START and END (and LOOP) on the sound; ▶ hears the part kept.\nBREAK: START and END around the bars, then AUTO (a slice per hit), GRID (equal slices) or by hand: double-click adds a cut or takes one out, drag one to move it, click a slice (or its number) to hear it; SNAP puts the cuts on the 16ths of the bars. Up to 16 slices. Once sent: DUST plays it with SLICE (its SOURCE this slot; slice 1 on the lowest key), the break as its pattern playing, the tempo of the break.\n● RECORD takes the computer\'s audio input.',
-  smpChoose: 'Choose audio files…', smpNone: 'Nothing to send yet: choose a file, record, or EDIT one of the FM-1\'s.', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['SAMPLE (an instrument)', 'KIT (a sound a key)', 'SLICE (a break in slices)'], kitHelp: 'KIT: a sound in each of the 16 cells (cell 1 = the lowest white key on DUST). Click an empty cell (or drop a file on it) to fill it; ▶ hears it, ✕ empties it. Each cell keeps its NAME (shown on the FM-1, 6 letters) and how it plays, as on the FM-1\'s KIT pages: PLAY ONE the whole sound, GATE while the key is held, LOOP looped while held, TOGGLE a tap starts the loop, the next stops it; VOLUME; PITCH in semitones; DECAY shortens the sound (OFF: all of it).', kitCols: ['NAME', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], kitAdd: '+ a file', kitOn: 'Once sent, DUST plays it as its KIT', loop: 'loop', loops: ['no loop', 'loop'],
+  smpChoose: 'Choose audio files…', smpNone: 'Nothing to send yet: choose a file, record, or open one of the FM-1\'s.', smpSend: 'Send to the FM-1', smpErase: 'Empty the slot', slot: 'slot', mode: 'as', modes: ['SAMPLE (an instrument)', 'KIT (a sound a key)', 'SLICE (a break in slices)'], kitHelp: 'KIT: a sound in each of the 16 cells (cell 1 = the lowest white key on DUST). Drop files on a cell: the ones after go in the next cells. Click a cell: it is heard, and opens in the box; drag it onto another: they change places.', kitCols: ['NAME', 'PLAY', 'VOLUME', 'PITCH', 'DECAY'], loop: 'loop', loops: ['no loop', 'loop'],
   quality: 'quality', quals: ['AUTO', '22 kHz', '16 kHz', '11 kHz'], smpRec: '● RECORD', smpRecStop: '■ STOP', noMic: 'No audio input: ', wav: '⇩ WAV',
   brkAuto: 'AUTO', brkUpTo: 'up to', brkGrid: 'GRID', brkSnap: 'SNAP 1/16', brkClear: 'CLEAR', bars: 'bars', slicesN: ' slices', max16: '16 slices at most.',
   after: 'Once sent:', onTrk: 'DUST plays it (SLICE)', patOn: 'the break as its pattern', tempoOn: 'its tempo', surePat: 'And replace the notes of the pattern playing on {t}?', brkDone: 'Ready: {t} plays the break ({how}, U{k}): press PLAY.',
@@ -3276,43 +3285,65 @@ words({
   sureBk: 'Write this backup on the FM-1: its project and your sounds? What is there now is replaced.', restored: 'Restored: ', oneP: 'PROJECT'
 });
 /* ---------------------------------------------------------------- samples */
-const SM = { kit: Array(16).fill(null), doKit: true, slots: null, slot: 0, mode: 0, loop: 0, root: 60, name: 'SAMPLE', norm: true, files: [], x: null, a: 0, b: 0, ls: 0, src: null,
-  cuts: [], bars: 1, auto: 16, grid: 16, quality: 0, fileNm: '', doTrack: true, doPat: true, doTempo: true, playing: -1, ctx: null, rec: null };
-async function readSlots(first) { await readPool(); if (!POOL.ok) return; SM.slots = POOL.slots; if (first) SM.slot = firstEmpty(SM.slot); drawSlots(); showInfo(); }
-function drawSlots() {                                     /* the pool's map, then its 24 slots */
-  const E = SM.slotsEl; if (!E) return; E.innerHTML = '';
+const SM = { kit: Array(16).fill(null), doKit: true, slots: null, slot: 0, mode: 1, loop: 0, root: 60, name: 'KIT', norm: true, files: [], x: null, a: 0, b: 0, ls: 0, src: null,
+  cuts: [], bars: 1, auto: 16, grid: 16, quality: 0, fileNm: '', doTrack: true, doPat: true, doTempo: true, playing: -1, ctx: null, rec: null, enc: null, open: -1, on: -1, clean: null, follow: true, map: false, dm: -1, lastOf: [] };
+async function readSlots(first) { SM.readAt = performance.now(); await readPool(); if (!POOL.ok) return; SM.slots = POOL.slots; if (first) SM.slot = firstEmpty(SM.slot); drawSlots(); showInfo(); }
+function drawSlots() {                                     /* what is on the FM-1, where it goes, the memory */
   const pick = k => { SM.slot = k; if (DEF_NM.test(SM.name)) { SM.name = defName(SM.mode, k); if (SM.nmEl) SM.nmEl.value = SM.name; } drawSlots(); showInfo(); };
-  E.append(onFm1(), poolMap(SM.slot, pick), slotGrid(SM.slot, pick));
+  if (SM.tabsEl) [...SM.tabsEl.children].forEach((b, m) => { b.textContent = (m === SM.dm ? '● ' : '') + L('onTabs')[m]; b.title = m === SM.dm ? L('wsMode') : ''; });
+  if (SM.onEl) { SM.onEl.innerHTML = ''; SM.onEl.append(...onFm1()); }
   if (SM.slotSel) { fill(SM.slotSel, Array.from({ length: POOL.slots.length || POOL_N }, (_, k) => { const s = POOL.slots[k]; return [k, 'U' + (k + 1) + ' ' + (s && s.nz ? s.name : L('emptySlot'))]; })); SM.slotSel.value = SM.slot; SM.slotSel.onchange = () => pick(+SM.slotSel.value); }
+  const E = SM.slotsEl; if (!E) return; E.innerHTML = '';
+  E.append(poolMap(SM.slot, pick), slotGrid(SM.slot, pick));
 }
 /* the three modes as three tabs (SAMPLE, KIT, SLICE), each listing what of its kind is on the FM-1: edit it (read back into
  * this page), play it on DUST, delete it */
 const DEF_NM = /^(SAMPLE|KIT|BREAK|KIT U\d+)?$/;                 /* a name not chosen: the mode's own */
 const defName = (m, k) => m === 1 ? 'KIT U' + (k + 1) : m === 2 ? 'BREAK' : 'SAMPLE';
 function modeTabs() {
-  const t = el('div', 'tools'); t.style.cssText = 'gap:4px;margin:2px 0 8px';
-  [0, 1, 2].forEach(m => t.appendChild(button(L('onTabs')[m], () => { if (SM.mode === m) return; SM.mode = m; SM.cell = null; if (DEF_NM.test(SM.name)) SM.name = defName(m, SM.slot); if (m === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); } drawSamples(); }, SM.mode === m ? 'on' : '')));
+  const t = SM.tabsEl = el('div', 'tools'); t.style.cssText = 'gap:4px;margin:2px 0 8px';
+  [0, 1, 2].forEach(m => t.appendChild(button(L('onTabs')[m], () => { if (SM.mode !== m) smTab(m); }, SM.mode === m ? 'on' : '')));
   return t;
 }
-function onFm1() {
-  const w = el('div', 'onfm1'); w.style.cssText = 'margin:4px 0 10px';
-  w.append(el('b', '', L('onTitle') + ' · ' + L('onTabs')[SM.mode]), el('span', 'dim', '  ' + (POOL.ok ? L('onFree').replace('{f}', POOL.free) : '')));
-  const all = POOL.slots.map((s, k) => [s, k]).filter(([s]) => s.nz);
-  const mine = all.filter(([, k]) => slotKind(k) === SM.mode);
-  if (!mine.length) w.append(el('div', 'dim', '— ' + L('onNoneHere')));
-  for (const [s, k] of mine) {
-    const r = el('div', 'row'); r.style.cssText = 'display:flex;gap:8px;align-items:center;margin:3px 0;flex-wrap:wrap';
-    r.append(el('b', '', slotLabel(k)), el('span', 'dim', 'U' + (k + 1) + (s.nz > 1 ? ' · ' + s.nz + L('onSounds') : '') + ' · ' + s.kb + L('onKB')),
-      button(L('onEdit'), () => openSlot(k), 'sm'),
-      button(L('onPlay'), async () => { try { await slotOnDust(k); log(L(SM.mode === 1 ? 'kitPlayed' : 'onPlayed').replace(/\{n\}/g, slotLabel(k)), 'ok'); } catch (e) { fail(e); } }, 'sm'),
-      button(L('onRen'), () => renameSlot(k), 'sm'),
-      button(L('onDel'), async () => { if (!confirm(L('onSureDel').replace('{n}', slotLabel(k)))) return; try { await retryBusy(() => ask(ED.SAMPLE, [4, k]), 80); readSlots(); } catch (e) { fail(e); } }, 'sm red'));
-    w.appendChild(r);
-  }
-  w.appendChild(button(L('onNew'), () => { SM.slot = firstEmpty(SM.slot); SM.x = null; SM.cell = null; wsFresh(); SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); SM.name = defName(SM.mode, SM.slot); drawSamples(); }, 'sm'));
-  const f = el('div', 'dim', L('onFactory')); f.style.cssText = 'font-size:15px;margin-top:8px'; w.appendChild(f);
-  return w;
+/* another tab: what is not sent yet comes along (a file loaded, then seen as a break); else that kind's slot last open, or its first one */
+function smTab(m) {
+  const mine = POOL.slots.map((s, k) => k).filter(k => POOL.slots[k].nz && slotKind(k) === m), last = SM.lastOf[m], to = mine.includes(SM.on) ? SM.on : mine.includes(last) ? last : mine[0];
+  if (!smDirty()) { SM.mode = m; if (to !== undefined) { openSlot(to); return; } smNew(); drawSamples(); return; }
+  SM.mode = m; SM.open = -1; SM.cell = m === 1 ? 0 : null;
+  if (m === 1) { SM.x = SM.kit[0] ? SM.kit[0].x : null; if (SM.x) wholeSound(); wsFresh(); }
+  if (DEF_NM.test(SM.name)) SM.name = defName(m, SM.slot); if (m === 2 && SM.x && !SM.cuts.length) { SM.bars = SM.bars || barsFor(partDur()); autoCuts(SM.auto); }
+  drawSamples();
 }
+function onFm1() {                                        /* this kind's slots on the FM-1, a button each: ● the one DUST plays, lit the one open here */
+  const o = [], mine = POOL.slots.map((s, k) => k).filter(k => POOL.slots[k].nz && slotKind(k) === SM.mode), cur = mine.includes(SM.open) ? SM.open : -1;
+  o.push(el('span', 'dim', L('onTitle')));
+  if (!mine.length) o.push(el('span', 'dim', '— ' + L('onNoneHere')));
+  for (const k of mine) o.push(button((k === SM.on ? '● ' : '') + slotLabel(k), () => { if (k === SM.open && !smDirty()) return; if (smDirty() && !confirm(L('wsLeave'))) return; openSlot(k); }, k === cur ? 'on' : '', 'U' + (k + 1) + ' · ' + POOL.slots[k].kb + ' KB · ' + POOL.slots[k].nz + L('onSounds')));
+  o.push(button(L('onNew'), () => { if (smDirty() && !confirm(L('wsLeave'))) return; smNew(); drawSamples(); }));
+  if (cur >= 0) o.push(el('span', 'grow'), SM.on === cur ? el('b', '', L('wsPlays')) : button(L('onPlay'), async () => { try { await slotOnDust(cur); SM.on = SM.seen = cur; drawSlots(); log(L(SM.mode === 1 ? 'kitPlayed' : 'onPlayed').replace(/\{n\}/g, slotLabel(cur)), 'ok'); } catch (e) { fail(e); } }),
+    button(L('onDel'), async () => { if (!confirm(L('onSureDel').replace('{n}', slotLabel(cur)))) return; try { await retryBusy(() => ask(ED.SAMPLE, [4, cur]), 80); smNew(); await readSlots(); drawSamples(); } catch (e) { fail(e); } }, 'red'));
+  if (SM.on >= 0 && SM.on !== SM.open && SM.open >= 0 && smDirty()) o.push(button(L('wsOpenOn').replace('{n}', slotLabel(SM.on)), () => { if (confirm(L('wsLeave'))) openSlot(SM.on); }, 'pri'));
+  return o;
+}
+function smNew() { SM.open = -1; SM.slot = firstEmpty(SM.slot); SM.x = null; SM.cell = SM.mode === 1 ? 0 : null; wsFresh(); SM.files = []; SM.cuts = []; SM.kit = Array(16).fill(null); SM.name = defName(SM.mode, SM.slot); SM.clean = smSig(); }
+/* what is here, to know if it is on the FM-1 as it is: SM.clean = the same when it was opened or sent */
+const smSig = () => [SM.mode, SM.name, ...(SM.mode === 1 ? SM.kit.flatMap(c => c ? [c.x, c.name, c.vol, c.pit, c.dec, c.ply] : [null]) : [SM.x, SM.a, SM.b, SM.loop, SM.loop ? SM.ls : 0, SM.mode ? 0 : SM.root, ...SM.cuts])];
+function smDirty() { if (SM.mode === 1 ? !SM.kit.some(c => c) : !SM.x) return false; const a = smSig(), b = SM.clean; return !b || a.length !== b.length || a.some((v, i) => v !== b[i]); }
+/* what DUST plays now: its slot k (-1: none) by its engine's SOURCE, its MODE m (0 SAMPLE 1 KIT 2 SLICE) */
+async function dustSlot() {
+  const s = await getSound(0), k = s.d.p.findIndex(d => d && d.fmt === PF.SLOT); if (k < 0) return { k: -1, m: -1 };
+  const v = s.v[k] - (s.d.name === 'SLICE' ? 1 : s.d.p[k].max - 23); const ok = v >= 0 && v < POOL_N && POOL.slots[v] && POOL.slots[v].nz, kind = ok ? slotKind(v) : -1;
+  return { k: ok ? v : -1, m: s.d.name === 'SAMPLE' ? 0 : kind > 0 ? kind : SM.dm > 0 ? SM.dm : 2 };
+}
+/* the page follows the FM-1: what DUST plays is opened here when DUST takes another, unless something here is not sent yet */
+let dustAt = 0;
+async function followDust(now) {
+  if (!SM.follow || !POOL.ok || SM.busy || liveBusy || tab !== 'samples' || (!now && performance.now() - dustAt < 1500)) return; dustAt = performance.now(); SM.busy = true;
+  try { const { k, m } = await dustSlot(), other = m !== SM.dm; if (k !== SM.on || other) { SM.on = k; SM.dm = m; drawSlots(); }
+    if (k >= 0 && k !== SM.seen) { SM.seen = k; if (k !== SM.open && !smDirty()) await openSlot(k); else drawSlots(); } else if (k < 0) SM.seen = -1;
+    if (other && m >= 0 && m !== SM.mode && !smDirty()) smTab(m); } catch (e) { /* again next time */ } finally { SM.busy = false; }
+}
+liveHooks.push(() => { followDust(); });
 /* a slot renamed: only its header rewritten on the FM-1, the sound kept */
 async function renameSlot(k) {
   const v = prompt(L('onRenAsk').replace('{k}', k + 1), slotLabel(k)); if (v === null) return;
@@ -3328,26 +3359,26 @@ async function openSlot(k) {
     const parts = [];
     for (let i = 0; i < nz; i++) {
       const b = 32 + 28 * i, off = dv.getUint32(b, true), n = dv.getUint32(b + 4, true), R = dv.getUint32(b + 16, true) * 44100 / 65536;
-      const y = ofCurves(d.subarray(512 + off), n);
+      const raw = d.slice(512 + off, 512 + off + curveBytes(n)), y = ofCurves(raw, n);
       const m = Math.max(1, Math.round(n * 22050 / R)), x = new Float32Array(m);   /* back at 22.05 kHz */
       for (let j = 0; j < m; j++) { const t = j * R / 22050, a = Math.floor(t), f = t - a; x[j] = (y[a] || 0) * (1 - f) + (y[a + 1] || 0) * f; }
-      parts.push({ x, ls: Math.round(dv.getUint32(b + 8, true) * 22050 / R), root: dv.getInt16(b + 20, true) >> 4, looped: d[b + 27] });
+      parts.push({ x, enc: { x, data: raw, n, rate: Math.round(R) }, ls: Math.round(dv.getUint32(b + 8, true) * 22050 / R), root: dv.getInt16(b + 20, true) >> 4, looped: d[b + 27] });
     }
     if (!parts.length) return;
-    SM.slot = k; SM.files = []; SM.cell = null; wsFresh(); SM.name = slotLabel(k).slice(0, 8);
-    if (nz === 1) { SM.mode = 0; const p = parts[0]; SM.x = p.x; SM.a = 0; SM.b = p.x.length; SM.loop = p.looped ? 1 : 0; SM.ls = p.looped ? p.ls : Math.floor(p.x.length * 0.1); SM.root = p.root; SM.cuts = []; }
+    SM.slot = SM.open = k; SM.files = []; SM.cell = null; SM.enc = null; wsFresh(); SM.name = slotLabel(k).slice(0, 8);
+    if (nz === 1) { SM.mode = 0; const p = parts[0]; SM.x = p.x; SM.enc = p.enc; SM.a = 0; SM.b = p.x.length; SM.loop = p.looped ? 1 : 0; SM.ls = p.looped ? p.ls : Math.floor(p.x.length * 0.1); SM.root = p.root; SM.cuts = []; }
     else if (slotKind(k) === 1) {
       SM.mode = 1; SM.kit = Array(16).fill(null); const sh = kcel ? d.slice(512 + len - 160, 512 + len) : null;
       parts.forEach((p, i) => { if (i >= 16) return; const q = 10 * i, nm = sh ? String.fromCharCode(...sh.slice(q, q + 6)).replace(/\0.*$/, '').trim() : '';
         if (p.x.length <= 600 && !p.x.some(v => Math.abs(v) > 1e-3)) return;   /* (an empty cell: sent silent) */
-        SM.kit[i] = { x: p.x, name: nm || 'SON' + (i + 1), vol: sh ? sh[q + 6] : 100, pit: sh ? (sh[q + 7] << 24 >> 24) : 0, dec: sh ? sh[q + 8] || 127 : 127, ply: sh ? sh[q + 9] || 1 : 1 }; });
-      SM.cell = SM.kit.findIndex(c => c); if (SM.cell < 0) SM.cell = null; SM.x = (SM.kit[SM.cell] || parts[0]).x; wholeSound();
+        SM.kit[i] = { x: p.x, enc: p.enc, name: nm || 'SON' + (i + 1), vol: sh ? sh[q + 6] : 100, pit: sh ? (sh[q + 7] << 24 >> 24) : 0, dec: sh ? sh[q + 8] || 127 : 127, ply: sh ? sh[q + 9] || 1 : 1 }; });
+      SM.cell = Math.max(0, SM.kit.findIndex(c => c)); SM.x = (SM.kit[SM.cell] || parts[0]).x; wholeSound();
     } else {
       SM.mode = 2; let tot = 0; for (const p of parts) tot += p.x.length; const x = new Float32Array(tot); SM.cuts = []; let o = 0;
       parts.forEach((p, i) => { x.set(p.x, o); o += p.x.length; if (i + 1 < parts.length) SM.cuts.push(o); });
       SM.x = x; SM.a = 0; SM.b = tot; SM.bars = barsFor(partDur());
     }
-    drawSamples(); log(L('onOpened').replace('{n}', slotLabel(k)).replace('{k}', k + 1), 'ok');
+    SM.lastOf[SM.mode] = k; SM.clean = smSig(); drawSamples(); log(L('onOpened').replace('{n}', slotLabel(k)).replace('{k}', k + 1), 'ok');
   } catch (e) { fail(e); }
 }
 const noteName = m => ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][m % 12] + (Math.floor(m / 12) - 1) + (m % 12 === 0 ? ' (do)' : '');
@@ -3376,8 +3407,12 @@ const RATES = [22050, 16000, 11025], CUTMIN = 256;
 const bounds = () => [SM.a, ...SM.cuts, SM.b];
 /* what goes, in samples at 22.05 kHz: the part kept, the KIT's cells up to its last (an empty one: a short silence), the break's slices; what that takes at a
  * rate, and the room there is for it in the chosen slot (bytes: less its header, the cells' sheet) */
-const partLens = () => SM.mode === 1 ? SM.kit.slice(0, SM.kit.reduce((m, c, i) => c ? i + 1 : m, 0)).map(c => c ? c.x.length : 512) : bounds().slice(1).map((v, j) => v - bounds()[j]);
-const smpNeed = r => partLens().reduce((t, n) => t + curveBytes(Math.ceil(n * r / 22050)), 0);
+const encOf = (e, x) => e && e.x === x ? e : null;           /* (its bytes for the FM-1, made by BOUNCE or read from it: good while the sound is the same) */
+const outParts = () => SM.mode === 1 ? SM.kit.slice(0, SM.kit.reduce((m, c, i) => c ? i + 1 : m, 0)).map(c => c ? { len: c.x.length, x: () => c.x, enc: encOf(c.enc, c.x) } : { len: 512, x: () => new Float32Array(512) })
+  : bounds().slice(1).map((v, j) => ({ len: v - bounds()[j], x: () => SM.x.slice(bounds()[j], v), enc: !SM.mode && SM.a === 0 && SM.b === SM.x.length ? encOf(SM.enc, SM.x) : null }));
+const partLens = () => outParts().map(p => p.len);
+const partBytes = (p, r) => p.enc && p.enc.rate <= r ? p.enc.data.length : curveBytes(Math.ceil(p.len * r / 22050));
+const smpNeed = r => outParts().reduce((t, p) => t + partBytes(p, r), 0);
 const smpRoom = () => (POOL.ok ? slotRoom(SM.slot) : 0x14000) - 512 - (SM.mode === 1 ? 160 : 0);
 const partDur = () => (SM.b - SM.a) / 22050;
 const bpmOf = () => SM.bars * 240 / partDur();
@@ -3411,9 +3446,9 @@ function gridCuts(n) { SM.cuts = []; for (let i = 1; i < n; i++) SM.cuts.push(SM
 function snapCuts() { const st = (SM.b - SM.a) / (SM.bars * 16); SM.cuts = SM.cuts.map(c => SM.a + Math.round((c - SM.a) / st) * st); normCuts(); }
 const rateFor = () => SM.quality ? RATES[SM.quality - 1] : RATES.find(r => smpNeed(r) <= smpRoom()) || RATES[2];
 function showInfo() {
-  if (!SM.info) return; if (!SM.x) { SM.info.textContent = ''; return; }
+  if (!SM.info) return; if (SM.boxInfo) SM.boxInfo.textContent = SM.x ? (SM.files[0] ? SM.files[0].name + ' · ' : '') + partDur().toFixed(2) + L('sec') : ''; if (SM.mode === 1 ? !SM.kit.some(c => c) : !SM.x) { SM.info.textContent = ''; return; }
   const n = partLens().reduce((t, m) => t + m, 0), r = rateFor(), b = smpNeed(r), room = smpRoom();
-  let t = (SM.files[0] ? SM.files[0].name + ' · ' : '') + (n / 22050).toFixed(2) + L('sec') + ' · ' + (r / 1000).toFixed(r % 1000 ? 2 : 0) + ' kHz · ' + Math.ceil(b / 1024) + ' / ' + Math.floor(room / 1024) + ' KB';
+  let t = (n / 22050).toFixed(2) + L('sec') + ' · ' + (r / 1000).toFixed(r % 1000 ? 2 : 0) + ' kHz · ' + Math.ceil(b / 1024) + ' / ' + Math.floor(room / 1024) + ' KB';
   if (b > room) t += ' · ' + L('tooLong') + (curveMost(room) / r).toFixed(1) + L('sec');
   if (SM.mode === 2) t += ' · ' + (SM.cuts.length + 1) + L('slicesN') + ' · ' + bpmOf().toFixed(1) + ' BPM';
   SM.info.textContent = t; if (SM.bpmEl) SM.bpmEl.textContent = '≈ ' + bpmOf().toFixed(1) + ' BPM';
@@ -3422,27 +3457,21 @@ function redraw() { drawWave(); drawPads(); showInfo(); }
 const pickFiles = () => { const f = $('files'); f.value = ''; f.onchange = () => loadFiles([...f.files]); f.click(); };
 function drawSamples() {
   const P = $('tab_samples'); P.innerHTML = '';
-  const c = card(P, L('smpTitle'), '', L('smpHelp'), 'wide');
-  c.appendChild(modeTabs());
-  const r = el('div', 'tools');
-  const lp = select(L('loops').map((t, i) => [i, t]), SM.loop, v => { SM.loop = +v; drawWave(); });
-  const nm = el('input', 'txt'); SM.nmEl = nm; nm.maxLength = 8; nm.value = SM.name; nm.style.width = '100px'; nm.oninput = () => SM.name = nm.value;
-  const nl = el('label', 'dim'); const nc = el('input'); nc.type = 'checkbox'; nc.checked = SM.norm; nc.onchange = async () => { SM.norm = nc.checked; if (SM.mode === 1 || !SM.files.length) return;   /* (a kit: the files that come after) */
-    const { a, b, ls, cuts, bars } = SM; await loadFiles(SM.files); if (SM.x && b <= SM.x.length) { Object.assign(SM, { a, b, ls, cuts, bars }); drawSamples(); } }; nl.append(nc, ' ' + L('norm'));
-  const q = select(L('quals').map((t, i) => [i, t]), SM.quality, v => { SM.quality = +v; showInfo(); });
-  const rb = button(SM.rec ? L('smpRecStop') : L('smpRec'), () => recSample(rb), SM.rec ? 'red on' : 'red');
-  r.append(button(L('smpChoose'), pickFiles, 'pri'), rb);   /* (the mode: the tabs above) */
-  if (SM.mode === 0) r.append(lp);
-  r.append(el('span', 'dim', L('sname')), nm, nl, el('span', 'dim', L('quality')), q);
-  c.appendChild(r); SM.prog = el('span', 'dim');
+  const c = card(P, L('smpTitle'), '', L('smpHelp'), 'wide'); if (SM.mode === 1 && SM.cell === null) SM.cell = 0;
+  const top = el('div', 'smptop'); SM.onEl = el('div', 'tools'); top.append(modeTabs(), SM.onEl); c.appendChild(top);
+  const r = el('div', 'tools smpwork'), nm = el('input', 'txt'); SM.nmEl = nm; nm.maxLength = 8; nm.value = SM.name; nm.style.width = '110px'; nm.oninput = () => SM.name = nm.value;
+  const q = select(L('quals').map((t, i) => [i, t]), SM.quality, v => { SM.quality = +v; showInfo(); }); SM.slotSel = select([], SM.slot); SM.info = el('span', 'dim'); SM.prog = el('b', '');
+  r.append(el('span', 'dim', L('sname')), nm); if (SM.mode === 1) r.append(button(L('wsBounceAll'), wsBounceAll, '', L('wsBounceTip')));
+  r.append(SM.info, el('span', 'grow'), SM.prog, el('span', 'dim', L('quality')), q, button(L('smpSend'), uploadSamples, 'pri'), SM.slotSel); c.appendChild(r);
+  SM.padsEl = el('div', ''); if (SM.mode === 1) c.appendChild(SM.padsEl);
   const shop = el('div', 'shop'); shop.append(wsBox(), voBox()); c.appendChild(shop);   /* the sound, and the voice beside it (workshop.js) */
   if (SM.mode === 0) {                                    /* the root note, plain: a note name, found by ear or by DETECT */
     const rr = el('div', 'tools'); rr.style.marginTop = '6px';
     const ns = select(Array.from({ length: 97 }, (_, i) => [i + 12, noteName(i + 12)]), Math.round(SM.root), v => { SM.root = +v; });
     rr.append(el('b', '', L('rootBig')), ns, button(L('detect'), () => { const f = SM.x && detectPitch(SM.x.subarray(SM.a, SM.b)); if (!f) { log(L('noPitch'), 'bad'); return; }
       const m = 69 + 12 * Math.log2(f / 440); SM.root = Math.round(m * 16) / 16; ns.value = Math.round(SM.root);
-      log(L('detected').replace('{n}', noteName(Math.round(m))).replace('{c}', Math.round((m - Math.round(m)) * 100)), 'ok'); }, 'sm'));
-    c.appendChild(rr);
+      log(L('detected').replace('{n}', noteName(Math.round(m))).replace('{c}', Math.round((m - Math.round(m)) * 100)), 'ok'); }, 'sm'),
+      select(L('loops').map((t, i) => [i, t]), SM.loop, v => { SM.loop = +v; drawWave(); })); c.appendChild(rr);
   }
   if (SM.mode === 2) {                                    /* the break's tools */
     const bt = el('div', 'tools'); bt.style.marginTop = '6px';
@@ -3454,30 +3483,30 @@ function drawSamples() {
       button(L('brkSnap'), () => { if (SM.x) { snapCuts(); redraw(); } }, 'sm'), button(L('brkClear'), () => { SM.cuts = []; redraw(); }, 'sm'), el('span', 'dim', '·'), ba, SM.bpmEl);
     c.appendChild(bt);
   }
-  SM.padsEl = el('div', 'row'); SM.padsEl.style.cssText = 'flex-wrap:wrap;gap:4px;margin-top:6px'; c.appendChild(SM.padsEl);
-  const r2 = el('div', 'tools'); SM.slotSel = select([], SM.slot);
-  r2.append(button(L('smpSend'), uploadSamples, 'pri'), el('span', 'dim', L('slot')), SM.slotSel, button(L('smpErase'), eraseSlot, 'red'), SM.prog);
-  c.appendChild(r2);
-  if (SM.mode === 1) {                                    /* the KIT: its cells, then DUST plays it */
-    const kh = el('div', 'dim', L('kitHelp')); kh.style.marginTop = '6px'; c.insertBefore(kh, SM.padsEl);
-    const kw = el('div', '', L('kitWhere')); kw.style.cssText = 'margin-top:6px;font-weight:600'; c.insertBefore(kw, SM.padsEl);
-    const r3 = el('div', 'tools'), l = el('label', 'dim'), i = el('input'); i.type = 'checkbox'; i.checked = SM.doKit; i.onchange = () => SM.doKit = i.checked; l.append(i, ' ' + L('kitOn')); r3.append(l); c.appendChild(r3);
-  }
+  if (SM.mode === 2) { SM.padsEl = el('div', 'row'); SM.padsEl.style.cssText = 'flex-wrap:wrap;gap:4px;margin-top:6px'; c.appendChild(SM.padsEl); }
   if (SM.mode === 2) {                                    /* once sent */
     const r3 = el('div', 'tools'); const ck = (k, t) => { const l = el('label', 'dim'), i = el('input'); i.type = 'checkbox'; i.checked = SM[k]; i.onchange = () => SM[k] = i.checked; l.append(i, ' ' + t); return l; };
     r3.append(el('span', 'dim', L('after')), ck('doTrack', L('onTrk')), ck('doPat', L('patOn')), ck('doTempo', L('tempoOn')));
     c.appendChild(r3);
   }
-  SM.slotsEl = el('div', 'onslots'); c.appendChild(SM.slotsEl); drawSlots();
-  if (info) readSlots(!SM.slots); redraw();
+  if (SM.mode === 1) c.appendChild(el('div', 'dim', L('kitWhere')));
+  const d = el('details', 'onslots'); d.open = SM.map; d.ontoggle = () => SM.map = d.open; d.append(el('summary', '', L('poolTitle'))); SM.slotsEl = el('div', ''); d.append(SM.slotsEl, button(L('smpErase'), eraseSlot, 'red')); c.appendChild(d); drawSlots();
+  if (!SM.clean) SM.clean = smSig();
+  if (info && (!SM.slots || performance.now() - (SM.readAt || -1e9) > 3000)) readSlots(!SM.slots).then(() => followDust(true)); redraw();
 }
 function wholeSound() { SM.a = 0; SM.b = SM.x.length; SM.ls = Math.floor(SM.b * 0.1); SM.cuts = []; }   /* (START and END around all of it) */
 async function kitFill(k, f) {                            /* a cell of the KIT: its file, its sound, its name */
-  try { const x = await decodeTo(f, 22050, SM.norm); const o = SM.kit[k]; SM.kit[k] = { x, name: kitNm((f.name || '').replace(/\.[^.]*$/, '')), vol: o ? o.vol : 100, pit: o ? o.pit : 0, dec: o ? o.dec : 127, ply: o ? o.ply : 1 }; SM.files = [f]; SM.cell = k; SM.x = x; wholeSound(); wsFresh(); }
+  try { const x = await decodeTo(f, 22050, SM.norm), o = SM.kit[k]; SM.kit[k] = { x, name: kitFree((f.name || '').replace(/\.[^.]*$/, ''), k), vol: o ? o.vol : 100, pit: o ? o.pit : 0, dec: o ? o.dec : 127, ply: o ? o.ply : 1 }; SM.files = [f]; SM.cell = k; SM.x = x; wholeSound(); wsFresh(); }
   catch (e) { log(L('noAudio') + (f.name || ''), 'bad'); }
 }
+/* files into the cells: from cell `from` on (dropped there), else into the empty ones from the chosen one on */
+async function kitFiles(files, from) {
+  let k = from ?? SM.cell ?? 0, first = null; const seek = () => { if (from === undefined) { let n = 0; while (n < 16 && SM.kit[k % 16]) { k++; n++; } if (n === 16) return false; k %= 16; } return k < 16; };
+  for (const f of files) { if (!seek()) { log(L('wsKitFull'), 'bad'); break; } await kitFill(k, f); if (first === null && SM.kit[k]) first = k; k++; }
+  if (first !== null) wsCell(first); else drawSamples();
+}
 async function loadFiles(files) {
-  if (SM.mode === 1) { let k = 0; for (const f of files) { while (k < 16 && SM.kit[k]) k++; if (k >= 16) break; await kitFill(k++, f); } drawSamples(); return; }
+  if (SM.mode === 1) return kitFiles(files);
   if (SM.x) wsPush(wsSnap()); SM.last = null; SM.files = files; SM.x = null; SM.cuts = []; if (!files.length) return;
   try { SM.x = await decodeTo(files[0], 22050, SM.norm); wholeSound();
     if (DEF_NM.test(SM.name) || SM.name === SM.fileNm) SM.name = SM.fileNm = (files[0].name || '').replace(/\.[^.]*$/, '').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8).trim() || defName(SM.mode, SM.slot);   /* (a name not typed: the file's) */
@@ -3522,6 +3551,8 @@ function waveEvents(cv) {
     if (k >= 0) SM.cuts.splice(k, 1); else if (SM.cuts.length < 15) { SM.cuts.push(p.i); normCuts(); } else log(L('max16'), 'bad');
     redraw(); });
 }
+/* the name for cell k, numbered when another cell has it: SNARE, SNARE2 */
+function kitFree(t, k) { const nm = kitNm(t) || String(k + 1), has = x => SM.kit.some((c, i) => c && i !== k && c.name === x); if (!has(nm)) return nm; for (let n = 2; ; n++) { const x = nm.slice(0, 6 - String(n).length).trim() + n; if (!has(x)) return x; } }
 /* a cell's name as the FM-1 shows it: 6 capitals, letters and digits */
 function kitNm(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9 -]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 6).trim(); }
 function hearCell(c) {                                    /* a cell as the FM-1 plays it: its PITCH, its VOLUME, its DECAY */
@@ -3530,26 +3561,8 @@ function hearCell(c) {                                    /* a cell as the FM-1 
   if (c.dec < 127) g.gain.setTargetAtTime(0, t, 0.004 * Math.pow(1.05, c.dec));
 }
 const PLY = ['ONE', 'GATE', 'LOOP', 'TOGGLE'];
-function drawKit(E) {                                     /* the 16 cells, a line each: the sound, its name, how it plays */
-  E.style.cssText = 'display:grid;grid-template-columns:auto minmax(90px,1fr) auto auto minmax(80px,1fr) minmax(80px,1fr) minmax(80px,1fr) auto auto;gap:4px 8px;align-items:center;margin-top:6px;max-width:900px';
-  const H = L('kitCols'); E.append(...['', H[0], '', H[1], H[2], H[3], H[4], '', ''].map(t => el('span', 'dim', t)));
-  const pick = k => { const f = $('files'); f.value = ''; f.onchange = async () => { if (f.files[0]) { await kitFill(k, f.files[0]); drawSamples(); } }; f.click(); };
-  const drop = (n, k) => { n.ondragover = ev => ev.preventDefault(); n.ondrop = async ev => { ev.preventDefault(); const f = ev.dataTransfer.files[0]; if (f) { await kitFill(k, f); drawSamples(); } }; };
-  const knob = (c, key, lo, hi, show) => { const w = el('span', ''), r = el('input'), v = el('span', 'dim'); w.style.cssText = 'display:flex;gap:6px;align-items:center';
-    r.type = 'range'; r.min = lo; r.max = hi; r.value = c[key]; r.style.cssText = 'flex:1;min-width:50px'; v.style.cssText = 'min-width:30px;text-align:right'; v.textContent = show(c[key]);
-    r.oninput = () => { c[key] = +r.value; v.textContent = show(c[key]); }; w.append(r, v); return w; };
-  for (let k = 0; k < 16; k++) {
-    const c = SM.kit[k], n = el('b', '', String(k + 1)); n.style.cssText = 'text-align:right;min-width:18px'; drop(n, k); E.appendChild(n);
-    if (!c) { const b = button(L('kitAdd'), () => pick(k), 'sm'); b.style.gridColumn = 'span 8'; b.style.justifySelf = 'start'; drop(b, k); E.appendChild(b); continue; }
-    const nm = el('input', 'txt'); nm.value = c.name; nm.maxLength = 6; nm.style.cssText = 'width:100%;box-sizing:border-box;text-transform:uppercase;font-weight:bold';
-    nm.oninput = () => { const t = kitNm(nm.value); if (t !== nm.value.toUpperCase().trim()) nm.value = t; c.name = t; }; nm.onblur = () => { c.name = kitNm(nm.value) || String(k + 1); nm.value = c.name; }; drop(nm, k);
-    const sel = select(PLY.map((t, i) => [i + 1, t]), c.ply, v => c.ply = +v);
-    E.append(nm, button('▶', () => hearCell(c), 'sm'), sel, knob(c, 'vol', 0, 100, x => String(x)), knob(c, 'pit', -24, 24, x => (x > 0 ? '+' : '') + x), knob(c, 'dec', 1, 127, x => x >= 127 ? 'OFF' : String(x)),
-      button(L('wsEdit'), () => wsCell(k), 'sm' + (SM.cell === k ? ' on' : '')), button('✕', () => { SM.kit[k] = null; if (SM.cell === k) { SM.cell = null; wsFresh(); } drawSamples(); }, 'sm'));
-  }
-}
 function drawPads() {
-  const E = SM.padsEl; if (!E) return; E.innerHTML = ''; if (SM.mode === 1) { drawKit(E); return; } if (SM.mode !== 2 || !SM.x) return;
+  const E = SM.padsEl; if (!E) return; E.innerHTML = ''; if (SM.mode === 1) { drawCells(E); return; } if (SM.mode !== 2 || !SM.x) return;
   const bd = bounds(); for (let k = 0; k + 1 < bd.length; k++) { const b = button(String(k + 1), () => playSlice(k), 'sm' + (k === SM.playing ? ' on' : '')); b.title = ((bd[k + 1] - bd[k]) / 22050 * 1000).toFixed(0) + ' ms'; E.appendChild(b); }
 }
 function playBuf(part, loop, ls) {
@@ -3598,23 +3611,21 @@ function slotHead(zones, data, name, kit) {
 async function uploadSamples() {
   const k = SM.slot, mode = SM.mode, lp = SM.loop, root = SM.root;
   if (mode === 1 ? !SM.kit.some(c => c) : !SM.x) { log(L('smpNone'), 'bad'); return; }
-  if (!confirm(L('smpSure').replace('{k}', k + 1))) return;
+  if (k !== SM.open && POOL.slots[k] && POOL.slots[k].nz && !confirm(L('smpSure').replace('{k}', k + 1))) return;   /* (the one open here: it is the same one, changed) */
   if (mode === 2 && SM.doPat && !confirm(L('surePat').replace('{t}', trkName(0)))) return;
-  const MAX = smpRoom(), R = rateFor(), rate16 = Math.round(R / 44100 * 65536), zones = [], blob = []; let used = 0, kept = 0; liveBusy++;
+  const MAX = smpRoom(), R = rateFor(), zones = [], blob = []; let used = 0, kept = 0; liveBusy++;
   try {
     /* what goes: each sound at 22.05 kHz first, then all at the rate that fits */
-    let parts = [];
-    if (mode === 1) { const last = SM.kit.reduce((m, c, i) => c ? i : m, -1); for (let i = 0; i <= last; i++) parts.push(SM.kit[i] ? SM.kit[i].x : new Float32Array(512)); }   /* (the cells in order, an empty one silent) */
-    else if (mode === 0) parts = [SM.x.slice(SM.a, SM.b)];
-    else { const bd = bounds(); for (let j = 0; j + 1 < bd.length; j++) parts.push(SM.x.slice(bd[j], bd[j + 1])); }
+    const parts = outParts();
     for (let i = 0; i < parts.length; i++) {
-      let x = await resample(parts[i], R);
+      const p = parts[i], enc = p.enc && p.enc.rate <= R ? p.enc : null, r = enc ? enc.rate : R, rate16 = Math.round(r / 44100 * 65536);   /* (a sound already made ready goes as it is) */
+      let x = enc ? { length: enc.n } : await resample(p.x(), r);
       const room = curveMost(MAX - used); if (room < 64) { log(L('tooLong') + (kept / R).toFixed(1) + L('sec'), 'bad'); break; }
-      if (x.length > room) { x = x.slice(0, room); log(L('tooLong') + ((kept + room) / R).toFixed(1) + L('sec'), 'bad'); }
-      const n = x.length, looped = !mode && lp ? 1 : 0, ls = looped ? clamp(Math.round((SM.ls - SM.a) * R / 22050), 0, n - 2) : n - 1, le = n - 1;
+      if (x.length > room) { x = enc ? ofCurves(enc.data, enc.n).slice(0, room) : x.slice(0, room); log(L('tooLong') + ((kept + room) / R).toFixed(1) + L('sec'), 'bad'); }
+      const n = x.length, looped = !mode && lp ? 1 : 0, ls = looped ? clamp(Math.round((SM.ls - SM.a) * r / 22050), 0, n - 2) : n - 1, le = n - 1;
       const nt = mode ? GM_IN[i] : root;
       zones.push({ off: used, n, ls, le, rate: rate16, root16: Math.round(nt * 16), lo: mode ? nt : 0, hi: mode ? nt : 127, looped });
-      blob.push(toCurves(x)); used += curveBytes(n); kept += n;
+      blob.push(enc && x.length === enc.n ? enc.data : toCurves(x)); used += curveBytes(n); kept += n;
     }
     if (mode === 1) {                                     /* the cells' sheet, the data's last 160 bytes: NAME, VOLUME, PITCH, DECAY, PLAY */
       const sh = new Uint8Array(160);
@@ -3625,7 +3636,7 @@ async function uploadSamples() {
     const data = new Uint8Array(used); let o = 0; for (const b of blob) { data.set(b, o); o += b.length; }
     if (DEF_NM.test(SM.name)) SM.name = defName(mode, k);
     await sendSlot(k, slotHead(zones, data, SM.name, mode === 1), data, f => { SM.prog.textContent = Math.floor(f * 100) + ' %'; });
-    SM.prog.textContent = ''; log(L('smpDone') + (k + 1) + ' (' + zones.length + L('zones') + ', ' + Math.ceil(data.length / 1024) + ' KB, ' + (R / 1000).toFixed(R % 1000 ? 2 : 0) + ' kHz)', 'ok'); await readSlots();
+    SM.prog.textContent = ''; log(L('smpDone') + (k + 1) + ' (' + zones.length + L('zones') + ', ' + Math.ceil(data.length / 1024) + ' KB, ' + (R / 1000).toFixed(R % 1000 ? 2 : 0) + ' kHz)', 'ok'); SM.open = SM.seen = k; SM.clean = smSig(); if (SM.nmEl) SM.nmEl.value = SM.name; await readSlots();
     if (mode === 2) await breakOnTrack(k, zones.length);
     if (mode === 1 && SM.doKit) { await slotOnDust(k); log(L('kitPlayed').replace(/\{n\}/g, SM.name), 'ok'); }
   } catch (e) { SM.prog.textContent = ''; fail(e); } finally { liveBusy--; }
@@ -3660,20 +3671,23 @@ async function dlFile(kind, slot, name) { try { log(name + '…'); const d = awa
 words({
   wsDrop: 'DROP A SOUND HERE', wsDrop2: 'or click to choose a file, or let the voice sing one', wsUndo: '↶ UNDO', wsRedo: '↷ REDO', wsOrig: 'ORIGINAL', wsDose: 'DOSE', wsDoseOf: 'DOSE of {n}', wsWait: '…',
   wsTools: ['REVERSE', 'KEEP PART', 'CUT PART', 'TRIM', 'FADE IN', 'FADE OUT', 'LOUDER'],
-  fxGrain: 'GRAIN', fxTime: 'TIME', fxSpace: 'SPACE', wsCell: 'CELL {n}', wsToCell: '→ A NEW CELL', wsKitFull: 'The 16 cells are full: empty one (✕) first.', wsEdit: 'EDIT',
-  wsFxHelp: 'START and END choose the part the tools and the effects change. A pad puts its effect on, DOSE says how much of the last one; another pad goes over it.',
+  fxGrain: 'GRAIN', fxTime: 'TIME', fxSpace: 'SPACE', wsCell: 'CELL {n}', wsToCell: '→ A NEW CELL', wsKitFull: 'The 16 cells are full: empty one (✕) first.', wsAll: 'ALL OF IT', wsBounce: 'BOUNCE', wsBounceAll: 'BOUNCE ALL', wsBounceTip: 'Each sound made ready for the FM-1: effects fixed, silence at its ends taken out, as light as it can be without losing its top. What you hear then is what DUST plays.',
+  wsReady: '✓ READY · {k} KB', wsBounced: '{n}: {a} KB → {b} KB, {r} kHz.', wsAllReady: 'The kit is ready: {a} KB → {b} KB.', wsLeave: 'What is here is not on the FM-1 yet: leave it?', wsPlays: '● DUST PLAYS IT', wsMode: 'DUST is in this MODE', wsOpenOn: 'DUST PLAYS {n}: OPEN IT', wsEmptyCell: 'empty', wsCellDel: 'EMPTY THE CELL',
+  wsFxHelp: 'START and END choose the part the tools and the effects change, and what BOUNCE keeps. A pad puts its effect on, DOSE says how much of the last one; another pad goes over it.',
   voTabs: ['VOICE', 'OBJECTS'], obSets: ['NOISE · NOTE', 'BRIGHT', 'MOVE', 'PULSE', 'SPACE'], obChord: 'tuned to', obDice: '⚄ ANOTHER', obGo: 'MAKE', obOwn: 'ITS OWN',
   obHelp: 'Sounds from the riser to the hit, tuned to the chord chosen: a RISER ends on it, a DROP falls to its root. NOISE · NOTE: from breath to the chord. MOVE: how far it goes. PULSE: its beating (BUBBLES, MACHINE: how many). ANOTHER: the same settings, another throw of the dice.', voText: 'type a few words', voLang: ['ENGLISH', 'FRENCH'], voFrom: 'sings', voFroms: ['THE TEXT', 'THE SOUND IN THE BOX'], voVoice: 'voice', voChords: 'chords', voKey: 'key', voOct: 'octave', voLen: 'length',
-  voLens: ['AS SAID', '1 BEAT', '2 BEATS', '1 BAR', '2 BARS', '4 BARS'], voOne: 'ONE CHORD', voEach: 'A CHORD A WORD', voClear: 'CLEAR', voHit: 'HIT', voSpace: 'SPACE', voLevel: 'level', voGo: 'SING', voNoBox: 'Nothing in the box: put a sound there first, or record your voice.', voNone: 'Nothing to sing: type a word.',
+  voLens: ['AS SAID', '1 BEAT', '2 BEATS', '1 BAR', '2 BARS', '4 BARS'], voOne: 'ONE CHORD', voEach: 'A CHORD A WORD', voClear: 'CLEAR', voHit: 'HIT', voSpace: 'SPACE', voPace: 'SPEED', voLevel: 'level', voGo: 'SING', voNoBox: 'Nothing in the box: put a sound there first, or record your voice.', voNone: 'Nothing to sing: type a word.',
   voHelp: 'The text, or a voice of yours in the box (● RECORD), sung on the chords of OMNI\'s banks. A CHORD A WORD: click the chords in their order, each word takes the next one. HIT: a hit tuned to the chord, under the voice (OFF: the voice alone). A setting turned is heard at once; an effect put on it since, SING starts again.'
 });
 Object.assign(SM, { hist: [], redo: [], last: null, cell: null });
-const VO = { text: 'love', fr: null, from: 0, voice: 0, group: 2, bank: 12, key: 0, oct: 0, each: false, list: [0], hit: 1, level: 80, space: 50, len: 0, made: null, src: null, run: 0, tab: 0 };
+const VO = { text: 'love', pace: 50, fr: null, from: 0, voice: 0, group: 2, bank: 12, key: 0, oct: 0, each: false, list: [0], hit: 1, level: 80, space: 50, len: 0, made: null, src: null, run: 0, tab: 0 };
 const OB = { type: 0, len: 0, oct: 0, set: OBJECTS[0].set.slice(), seed: 1 };
+const paceOf = v => v < 50 ? 0.4 ** ((50 - v) / 50) : 3 ** ((v - 50) / 50);   /* the SPEED fader: x0.4, x1 in the middle, x3 */
 const VO_BEATS = [0, 1, 2, 4, 8, 16];
 /* ---------------------------------------------------------------- undo */
 const wsSnap = () => ({ x: SM.x, a: SM.a, b: SM.b, ls: SM.ls, cuts: SM.cuts.slice(), bars: SM.bars, root: SM.root, name: SM.name, files: SM.files, cell: SM.cell });
 function wsPut(s) { if (SM.mode !== 1) s = { ...s, cell: null }; Object.assign(SM, s, { cuts: s.cuts.slice() }); wsCellSync(); }
+const wsReady = () => encOf(SM.mode === 1 ? (SM.kit[SM.cell] || {}).enc : SM.enc, SM.x);
 function wsCellSync() { if (SM.mode === 1 && SM.cell !== null && SM.kit[SM.cell] && SM.x) SM.kit[SM.cell].x = SM.x; }
 function wsPush(s) { if (s.x) { SM.hist.push(s); if (SM.hist.length > 40) SM.hist.shift(); } SM.redo = []; }
 function wsFresh() { SM.hist = []; SM.redo = []; SM.last = null; }
@@ -3697,14 +3711,17 @@ async function wsFx(i, dose) {                            /* the pad: a new effe
   wsDraw(); hearPart(FXS[i].tail);
 }
 /* a cell of the KIT in the box; the box in a cell */
-function wsCell(k) { const c = SM.kit[k]; if (!c) return; stopSample(); SM.cell = k; SM.x = c.x; SM.files = []; wholeSound(); wsFresh(); drawSamples(); }
+function wsCell(k) { const c = SM.kit[k]; stopSample(); SM.cell = k; SM.x = c ? c.x : null; SM.files = []; if (c) wholeSound(); wsFresh(); drawSamples(); }
 function wsNewCell(x, name) {
-  const k = SM.kit.findIndex(c => !c); if (k < 0) { log(L('wsKitFull'), 'bad'); return -1; }
-  SM.kit[k] = { x, name: kitNm(name) || String(k + 1), vol: 100, pit: 0, dec: 127, ply: 1 }; return k;
+  const k = SM.cell !== null && !SM.kit[SM.cell] ? SM.cell : SM.kit.findIndex(c => !c); if (k < 0) { log(L('wsKitFull'), 'bad'); return -1; }
+  SM.kit[k] = { x, name: kitFree(name, k), vol: 100, pit: 0, dec: 127, ply: 1 }; return k;
 }
 /* ---------------------------------------------------------------- the box */
 function wsBox() {
-  const w = el('div', 'shopbox'), hold = el('div', 'wave'); SM.info = el('div', 'dim'); w.appendChild(SM.info);
+  const w = el('div', 'shopbox'), hold = el('div', 'wave'); SM.boxInfo = el('span', 'dim');
+  const rb = button(SM.rec ? L('smpRecStop') : L('smpRec'), () => recSample(rb), SM.rec ? 'red on' : 'red'), nl = el('label', 'dim'), nc = el('input'); nc.type = 'checkbox'; nc.checked = SM.norm; nl.append(nc, ' ' + L('norm'));
+  nc.onchange = async () => { SM.norm = nc.checked; if (SM.mode === 1 || !SM.files.length || SM.hist.length) return; const { a, b, ls, cuts, bars } = SM; await loadFiles(SM.files); if (SM.x && b <= SM.x.length) { Object.assign(SM, { a, b, ls, cuts, bars }); drawSamples(); } };   /* (else: the files that come after) */
+  const src = el('div', 'tools'); src.style.marginTop = '0'; if (SM.mode === 1) src.append(el('b', '', L('wsCell').replace('{n}', SM.cell + 1))); src.append(button(L('smpChoose'), pickFiles), rb, nl, SM.boxInfo); w.appendChild(src);
   const cv = el('canvas', 'roll'); cv.style.height = '150px'; SM.cv = cv; SM.headEl = el('i', 'head'); hold.append(cv, SM.headEl); waveEvents(cv); w.appendChild(hold);
   if (!SM.x) { const d = el('div', 'drop'); d.append(el('b', '', L('wsDrop')), el('span', '', L('wsDrop2'))); d.onclick = pickFiles; hold.appendChild(d); }
   hold.ondragover = e => { e.preventDefault(); hold.classList.add('over'); }; hold.ondragleave = () => hold.classList.remove('over'); hold.addEventListener('drop', () => hold.classList.remove('over'));   /* (the file itself: main.js) */
@@ -3715,9 +3732,10 @@ function wsTools() {
   const r = el('div', 'tools'); r.append(set(button(L('hearIt'), () => hearPart(), 'sm')), set(button(L('stopIt'), stopSample, 'sm')));
   const u = button(L('wsUndo'), () => wsBack(SM.hist, SM.redo), 'sm'), d = button(L('wsRedo'), () => wsBack(SM.redo, SM.hist), 'sm'), o = button(L('wsOrig'), () => { const s = SM.hist[0]; if (!s) return; stopSample(); wsPush(wsSnap()); wsPut(s); SM.last = null; drawSamples(); }, 'sm');
   u.disabled = o.disabled = !SM.hist.length; d.disabled = !SM.redo.length; r.append(u, d, o, set(button(L('wav'), saveWav, 'sm')));
-  if (SM.mode === 1) { if (SM.cell !== null) r.append(el('b', '', L('wsCell').replace('{n}', SM.cell + 1))); r.append(set(button(L('wsToCell'), () => { const k = wsNewCell(SM.x.slice(SM.a, SM.b), SM.cell !== null && SM.kit[SM.cell] ? SM.kit[SM.cell].name : SM.name); if (k >= 0) wsCell(k); }, 'sm'))); }
+  if (SM.mode === 1) r.append(set(button(L('wsToCell'), () => { const k = wsNewCell(SM.x.slice(SM.a, SM.b), SM.kit[SM.cell] ? SM.kit[SM.cell].name : SM.name); if (k >= 0) wsCell(k); }, 'sm')));
+  const rd = wsReady(); r.append(el('span', 'grow'), rd ? el('b', '', L('wsReady').replace('{k}', kbOf(rd.data.length))) : set(button(L('wsBounce'), wsBounce, 'pri', L('wsBounceTip'))));
   E.appendChild(r);
-  const t = el('div', 'tools'); TOOLS.forEach((x, i) => t.appendChild(set(button(L('wsTools')[i], () => wsTool(x), 'sm')))); E.appendChild(t);
+  const t = el('div', 'tools'); t.appendChild(set(button(L('wsAll'), () => { SM.a = 0; SM.b = SM.x.length; redraw(); }, 'sm'))); TOOLS.forEach((x, i) => t.appendChild(set(button(L('wsTools')[i], () => wsTool(x), 'sm')))); E.appendChild(t);
   const last = SM.last && SM.last.i !== undefined ? SM.last : null, g = el('div', 'wsfx');
   for (const [name, i0] of FXROWS) { g.appendChild(el('span', 'dim', L(name))); for (let i = i0; i < i0 + 8; i++) g.appendChild(set(button(FXS[i].n, () => wsFx(i), 'sm' + (last && last.i === i ? ' on' : '')))); }
   E.appendChild(g);
@@ -3728,6 +3746,62 @@ function wsTools() {
   E.appendChild(el('div', 'dim', L('wsFxHelp')));
 }
 function wsDraw() { wsTools(); redraw(); }
+/* ---------------------------------------------------------------- BOUNCE: a sound made ready for the FM-1. Its ends' silence out (not of a loop), as loud as it
+ * can be, at the lowest rate that keeps its top, in DUST's own bytes; given back as DUST will play it */
+const kbOf = b => (b / 1024).toFixed(b < 10240 ? 1 : 0);
+/* the lowest of the three rates that loses less than a 20 000th of the sound, its top counted as the ear does */
+function rateNeeded(x) {
+  const n = 2048, tot = new Float64Array(n / 2);
+  for (let s = 0; s < Math.max(1, x.length - n / 2); s += n) { const re = new Float64Array(n), im = new Float64Array(n); for (let i = 0; i < n; i++) re[i] = ((x[s + i] || 0) - 0.5 * (x[s + i - 1] || 0)) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / n)); fft(re, im, false); for (let k = 0; k < n / 2; k++) tot[k] += re[k] * re[k] + im[k] * im[k]; }
+  let all = 0; for (const v of tot) all += v; for (const r of [...RATES].reverse()) { let up = 0; for (let k = Math.floor(r * 0.45 / SR * n); k < n / 2; k++) up += tot[k]; if (r === SR || up <= all / 20000) return r; }
+}
+async function bounceOf(x, o = {}) {
+  let i = 0, j = x.length; const p = peakOf(x); if (!o.whole && p > 1e-4) { while (i < j && Math.abs(x[i]) < p * 0.002) i++; while (j > i && Math.abs(x[j - 1]) < p * 0.002) j--; i = Math.max(0, i - 8); j = Math.min(x.length, Math.max(j + 64, i + 64)); }
+  let y = x.slice(i, j); if (o.loud && p > 1e-4) toPeak(y, 0.97); if (!o.whole) fadeEnds(y, 0, j < x.length ? 60 : 24);
+  const rate = o.rate || rateNeeded(y); let z = await resample(y, rate); if (peakOf(z) > 0.99) z = toPeak(z.slice(), 0.98);
+  const data = toCurves(z), d = ofCurves(data, z.length), back = rate === SR ? d : speed(d, rate / SR).slice(0, y.length);
+  return { x: back, cut: i, enc: { x: back, data, n: z.length, rate } };
+}
+async function wsBounce() {
+  if (!SM.x || SM.busyB) return; SM.busyB = true; const s = wsSnap(), was = curveBytes(SM.b - SM.a), loop = !SM.mode && SM.loop; SM.prog.textContent = L('wsWait'); await sleep(0);
+  try {
+    const r = await bounceOf(SM.x.slice(SM.a, SM.b), { whole: loop || SM.mode === 2, loud: SM.norm, rate: SM.mode === 2 ? SR : 0 }); if (SM.x !== s.x || SM.cell !== s.cell) return;
+    SM.hist = [s]; SM.redo = []; SM.last = null; SM.x = r.x; SM.a = 0; SM.b = r.x.length; SM.ls = clamp(s.ls - s.a - r.cut, 0, Math.max(0, SM.b - 32)); SM.cuts = s.cuts.map(c => c - s.a);
+    if (SM.mode === 1) { const c = SM.kit[SM.cell]; c.x = r.x; c.enc = r.enc; } else SM.enc = r.enc;
+    log(L('wsBounced').replace('{n}', SM.mode === 1 ? SM.kit[SM.cell].name : SM.name).replace('{a}', kbOf(was)).replace('{b}', kbOf(r.enc.data.length)).replace('{r}', r.enc.rate / 1000), 'ok');
+    SM.prog.textContent = ''; wsDraw(); hearPart();
+  } catch (e) { fail(e); } finally { SM.busyB = false; SM.prog.textContent = ''; }
+}
+async function wsBounceAll() {                            /* every cell not ready yet, whole */
+  if (SM.busyB) return; SM.busyB = true; let a = 0, b = 0; const kit = SM.kit;
+  try { for (let k = 0; k < 16; k++) { const c = kit[k]; if (!c) continue; a += encOf(c.enc, c.x) ? c.enc.data.length : curveBytes(c.x.length);
+      if (!encOf(c.enc, c.x)) { SM.prog.textContent = (k + 1) + ' / 16'; await sleep(0); const x = c.x, r = await bounceOf(x, { loud: SM.norm }); if (c.x !== x) continue; if (kit === SM.kit && k === SM.cell) { SM.hist = [wsSnap()]; SM.redo = []; SM.last = null; } c.x = r.x; c.enc = r.enc; } b += c.enc.data.length; }
+    if (kit === SM.kit && SM.mode === 1 && SM.kit[SM.cell]) { SM.x = SM.kit[SM.cell].x; wholeSound(); }
+    if (a) log(L('wsAllReady').replace('{a}', kbOf(a)).replace('{b}', kbOf(b)), 'ok'); drawSamples();
+  } catch (e) { fail(e); } finally { SM.busyB = false; SM.prog.textContent = ''; }
+}
+/* ---------------------------------------------------------------- the KIT's 16 cells: click one, it is heard and opens in the box; files dropped on it; one dragged onto another */
+function drawCells(E) {
+  E.style.cssText = ''; const g = el('div', 'cells'); E.appendChild(g);
+  SM.kit.forEach((c, k) => {
+    const d = el('div', 'kcell' + (c ? ' has' : '') + (k === SM.cell ? ' on' : '')), h = el('div', 'row'); h.append(el('span', 'dim', String(k + 1)), el('b', '', c ? c.name : ''), el('span', 'grow')); if (c && encOf(c.enc, c.x)) h.append(el('span', 'ok', '✓')); d.appendChild(h);
+    if (c) { const cv = el('canvas'); d.appendChild(cv); cellWave(cv, c.x, k === SM.cell); d.draggable = true; d.ondragstart = e => { e.dataTransfer.setData('text/x-love-cell', String(k)); e.dataTransfer.effectAllowed = 'move'; }; } else d.appendChild(el('span', 'dim', L('wsEmptyCell')));
+    d.onclick = () => { if (k !== SM.cell) wsCell(k); if (SM.kit[k]) hearCell(SM.kit[k]); };
+    d.ondblclick = () => { const n = $('cellname'); if (n) { n.focus(); n.select(); } };
+    d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over');
+    d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); const f = [...e.dataTransfer.files], from = e.dataTransfer.getData('text/x-love-cell');
+      if (f.length) kitFiles(f, k); else if (from !== '' && +from !== k) { [SM.kit[k], SM.kit[+from]] = [SM.kit[+from], SM.kit[k]]; wsCell(k); } };
+    g.appendChild(d);
+  });
+  const c = SM.kit[SM.cell]; if (!c) return;
+  /* the chosen cell: its name, how it plays, as on the FM-1's KIT pages */
+  const H = L('kitCols'), r = el('div', 'tools cellset'), nm = el('input', 'txt'); nm.id = 'cellname'; nm.value = c.name; nm.maxLength = 6; nm.style.cssText = 'width:96px;text-transform:uppercase;font-weight:bold';
+  nm.oninput = () => { c.name = kitNm(nm.value); const b = g.children[SM.cell].querySelector('b'); b.textContent = c.name; }; nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }; nm.onblur = () => { c.name = kitFree(nm.value, SM.kit.indexOf(c)); nm.value = c.name; };
+  const knob = (key, lo, hi, show) => { const w = el('label', 'cellk'), i = el('input'), v = el('b', '', show(c[key])); i.type = 'range'; i.min = lo; i.max = hi; i.value = c[key]; i.oninput = () => { c[key] = +i.value; v.textContent = show(c[key]); }; i.onchange = () => hearCell(c); w.append(i, v); return w; };
+  r.append(el('span', 'dim', H[0]), nm, el('span', 'dim', H[1]), select(PLY.map((t, i) => [i + 1, t]), c.ply, v => c.ply = +v), el('span', 'dim', H[2]), knob('vol', 0, 100, String), el('span', 'dim', H[3]), knob('pit', -24, 24, plus), el('span', 'dim', H[4]), knob('dec', 1, 127, x => x >= 127 ? 'OFF' : String(x)),
+    el('span', 'grow'), button(L('wsCellDel'), () => { SM.kit[SM.cell] = null; wsCell(SM.cell); }, 'sm red')); E.appendChild(r);
+}
+function cellWave(cv, x, on) { const W = cv.width = 160, H = cv.height = 34, g = cv.getContext('2d'), T = tints(THEX[0]); g.fillStyle = on ? '#0A0A0C' : T.acc; const p = peakOf(x) || 1; for (let i = 0; i < W; i++) { let m = 0; const a = Math.floor(i / W * x.length), b = Math.max(a + 1, Math.floor((i + 1) / W * x.length)); for (let j = a; j < b; j += 1 + (b - a >> 6)) m = Math.max(m, Math.abs(x[j] || 0)); const h = Math.max(1, m / p * H); g.fillRect(i, (H - h) / 2, 1, h); } }
 /* where it plays, over the wave */
 function wsHead(s, from, len) {
   const t0 = SM.ctx.currentTime, h = SM.headEl; if (!h) return;
@@ -3742,7 +3816,7 @@ function wsMade(r, nm, again) {
     else { wsPush(wsSnap()); }
   }
   /* its name, while it has not been typed: the text's, the object's */
-  const c = SM.mode === 1 && SM.kit[SM.cell]; if (c) { if (again && c.name === kitNm(VO.nm)) c.name = kitNm(nm); }
+  const c = SM.mode === 1 && SM.kit[SM.cell]; if (c) { if (again && c.name === VO.cellNm) c.name = kitFree(nm, SM.cell); VO.cellNm = c.name; }
   else if (DEF_NM.test(SM.name) || SM.name === SM.fileNm) SM.name = SM.fileNm = nm.normalize('NFD').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8).trim() || defName(SM.mode, SM.slot);
   VO.nm = nm;
   SM.last = null; SM.files = []; SM.x = VO.made = r.x; VO.by = VO.tab; wholeSound(); SM.root = r.root; if (SM.mode === 2) { SM.bars = barsFor(partDur()); autoCuts(SM.auto); }
@@ -3756,13 +3830,13 @@ async function obMake(again) {
 }
 async function voSing(again) {                            /* again: a setting turned */
   if (again && wsStale()) return;
-  const run = ++VO.run; let x, words = null; SM.prog.textContent = L('wsWait'); await sleep(0);
+  const run = ++VO.run; let x, words = null, slow = 1; SM.prog.textContent = L('wsWait'); await sleep(0);
   try {
     if (VO.from) { if (!again && SM.x && SM.x !== VO.made) VO.src = SM.x.slice(SM.a, SM.b); x = VO.src; if (!x) { log(L('voNoBox'), 'bad'); return; } }
-    else { const s = VO.text.trim() && await sayText(VO.text.trim(), VO.fr); if (!s) { log(L('voNone'), 'bad'); return; } x = s.x; words = s.words; }
+    else { const s = VO.text.trim() && await sayText(VO.text.trim(), VO.fr, paceOf(VO.pace)); if (!s) { log(L('voNone'), 'bad'); return; } x = s.x; words = s.words; slow = s.slow; }
     if (run !== VO.run || (again && wsStale())) return;
     const bank = OMNI.banks[VO.bank][1], beats = VO_BEATS[VO.len];
-    const r = voiceMake({ x, words, chords: VO.list.map(i => bank[i]), key: VO.key, oct: VO.oct, voice: VO.voice, len: beats ? Math.round(beats * 60 / TB.bpm * SR) : 0, hit: VO.hit - 1, hitLevel: VO.level / 100, space: VO.space / 100 });
+    const r = voiceMake({ x, words, slow, chords: VO.list.map(i => bank[i]), key: VO.key, oct: VO.oct, voice: VO.voice, len: beats ? Math.round(beats * 60 / TB.bpm * SR) : 0, hit: VO.hit - 1, hitLevel: VO.level / 100, space: VO.space / 100 });
     wsMade(r, VO.from ? 'VOICE' : VO.text, again);
   } catch (e) { fail(e); } finally { if (run === VO.run) SM.prog.textContent = ''; }
 }
@@ -3779,14 +3853,19 @@ function voBox() {
   };
   if (VO.tab) {                                           /* the objects */
     const g = el('div', 'vokinds'); OBJECTS.forEach((o, i) => g.appendChild(button(o.n, () => { OB.type = i; OB.set = o.set.slice(); draw2(); obMake(!wsStale()); }, 'sm' + (i === OB.type ? ' on' : '')))); w.appendChild(g);
+    { const t = el('div', 'tools'); t.append(button(L('obGo'), () => obMake(), 'pri'), button(L('obDice'), () => { OB.seed = OB.seed % 999 + 1; obMake(!wsStale()); })); w.appendChild(t); }
     L('obSets').forEach((t, k) => { const i = el('input'); i.type = 'range'; i.min = 0; i.max = 100; i.value = Math.round(OB.set[k] * 100); i.onchange = () => { OB.set[k] = i.value / 100; voTurn(); }; const r = el('label', 'wsdose'); r.append(el('span', 'dim', t), i); w.appendChild(r); });
     chords(L('obChord'), false);
     line(L('voOct'), select([-1, 0, 1].map(n => [n, plus(n)]), OB.oct, v => { OB.oct = +v; voTurn(); }), el('span', 'dim', L('voLen')), select([L('obOwn'), ...L('voLens').slice(1)].map((t, i) => [i, t]), OB.len, v => { OB.len = +v; voTurn(); }));
-    line('', button(L('obGo'), () => obMake(), 'pri big'), button(L('obDice'), () => { OB.seed = OB.seed % 999 + 1; obMake(!wsStale()); }, 'big')); return w;
+    return w;
   }
-  const tx = el('input', 'txt'); tx.value = VO.text; tx.maxLength = 120; tx.placeholder = L('voText'); tx.id = 'votext'; tx.style.width = '100%'; tx.oninput = () => VO.text = tx.value; tx.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') voSing(); };
+  const tx = el('input', 'txt'); tx.value = VO.text; tx.maxLength = 120; tx.placeholder = L('voText'); tx.id = 'votext'; tx.oninput = () => VO.text = tx.value; tx.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') voSing(); };
   line(L('voFrom'), select(L('voFroms').map((t, i) => [i, t]), VO.from, v => { VO.from = +v; drawSamples(); }), ...(VO.from ? [] : [select(L('voLang').map((t, i) => [i, t]), VO.fr, set('fr', 1))]));
-  if (!VO.from) w.appendChild(tx);
+  tx.style.cssText = 'flex:1;min-width:0'; const go = button(L('voGo'), () => voSing(), 'pri'); { const t = el('div', 'tools'); t.append(...(VO.from ? [go] : [tx, go])); w.appendChild(t); }
+  if (!VO.from) {                                         /* how fast it is said; a double click: as said */
+    const f = range('pace', 0, 100), n = el('b'), say = () => { n.textContent = '×' + paceOf(+f.value).toFixed(1); }; f.id = 'vopace'; f.style.flex = '1'; f.oninput = say; f.ondblclick = () => { f.value = VO.pace = 50; say(); voTurn(); }; say();
+    line(L('voPace'), f, n);
+  }
   const vr = line(L('voVoice')); VOICES.forEach((v, i) => vr.appendChild(button(v.n, () => { VO.voice = i; draw2(); voTurn(); }, 'sm' + (i === VO.voice ? ' on' : ''))));
   chords(L('voChords'), VO.each); const bank = OMNI.banks[VO.bank][1];
   const one = button(L('voOne'), () => { VO.each = false; VO.list = VO.list.slice(0, 1); draw2(); voTurn(); }, 'sm' + (VO.each ? '' : ' on')), each = button(L('voEach'), () => { VO.each = true; VO.fresh = false; draw2(); }, 'sm' + (VO.each ? ' on' : ''));
@@ -3794,7 +3873,6 @@ function voBox() {
   line(L('voOct'), select([-1, 0, 1].map(n => [n, plus(n)]), VO.oct, set('oct', 1)), el('span', 'dim', L('voLen')), select(L('voLens').map((t, i) => [i, t]), VO.len, set('len', 1)));
   line(L('voHit'), select([[0, L('off')], ...HITS.map((h, i) => [i + 1, h.n])], VO.hit, v => { VO.hit = +v; voTurn(); }), el('span', 'dim', L('voLevel')), range('level', 0, 100));
   line(L('voSpace'), range('space', 0, 100));
-  w.appendChild(button(L('voGo'), () => voSing(), 'pri big'));
   return w;
 }
 
@@ -4491,7 +4569,7 @@ const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '�
   ['samples', '∿', drawSamples], ['mkkit', '▣', drawMkKit], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings]];
 let tab = 'live', worn = '';
 /* the page left (the logo goes to LoVE's site) with something of yours in it that is not on the FM-1, or on its way there: the browser asks first */
-window.addEventListener('beforeunload', e => { if (liveBusy || F.dirty || SM.x || SM.kit.some(x => x) || KD.pads.some(x => x)) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (liveBusy || F.dirty || smDirty() || KD.pads.some(x => x)) { e.preventDefault(); e.returnValue = ''; } });
 /* the page wears the colours of the track it shows; the pages of no track, those of the track chosen on the FM-1; LoVE's rose before it answers */
 function wearPage() {
   const t = { sound: SND.t, seq: R.t, samples: 0, mkkit: 0, kits: DRUM_T, fm6: 1 }[tab] ?? (LV ? LV.trk : -1), c = THEX[t] || ROSE;

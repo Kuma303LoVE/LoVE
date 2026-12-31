@@ -3,20 +3,23 @@
 words({
   wsDrop: 'DROP A SOUND HERE', wsDrop2: 'or click to choose a file, or let the voice sing one', wsUndo: '↶ UNDO', wsRedo: '↷ REDO', wsOrig: 'ORIGINAL', wsDose: 'DOSE', wsDoseOf: 'DOSE of {n}', wsWait: '…',
   wsTools: ['REVERSE', 'KEEP PART', 'CUT PART', 'TRIM', 'FADE IN', 'FADE OUT', 'LOUDER'],
-  fxGrain: 'GRAIN', fxTime: 'TIME', fxSpace: 'SPACE', wsCell: 'CELL {n}', wsToCell: '→ A NEW CELL', wsKitFull: 'The 16 cells are full: empty one (✕) first.', wsEdit: 'EDIT',
-  wsFxHelp: 'START and END choose the part the tools and the effects change. A pad puts its effect on, DOSE says how much of the last one; another pad goes over it.',
+  fxGrain: 'GRAIN', fxTime: 'TIME', fxSpace: 'SPACE', wsCell: 'CELL {n}', wsToCell: '→ A NEW CELL', wsKitFull: 'The 16 cells are full: empty one (✕) first.', wsAll: 'ALL OF IT', wsBounce: 'BOUNCE', wsBounceAll: 'BOUNCE ALL', wsBounceTip: 'Each sound made ready for the FM-1: effects fixed, silence at its ends taken out, as light as it can be without losing its top. What you hear then is what DUST plays.',
+  wsReady: '✓ READY · {k} KB', wsBounced: '{n}: {a} KB → {b} KB, {r} kHz.', wsAllReady: 'The kit is ready: {a} KB → {b} KB.', wsLeave: 'What is here is not on the FM-1 yet: leave it?', wsPlays: '● DUST PLAYS IT', wsMode: 'DUST is in this MODE', wsOpenOn: 'DUST PLAYS {n}: OPEN IT', wsEmptyCell: 'empty', wsCellDel: 'EMPTY THE CELL',
+  wsFxHelp: 'START and END choose the part the tools and the effects change, and what BOUNCE keeps. A pad puts its effect on, DOSE says how much of the last one; another pad goes over it.',
   voTabs: ['VOICE', 'OBJECTS'], obSets: ['NOISE · NOTE', 'BRIGHT', 'MOVE', 'PULSE', 'SPACE'], obChord: 'tuned to', obDice: '⚄ ANOTHER', obGo: 'MAKE', obOwn: 'ITS OWN',
   obHelp: 'Sounds from the riser to the hit, tuned to the chord chosen: a RISER ends on it, a DROP falls to its root. NOISE · NOTE: from breath to the chord. MOVE: how far it goes. PULSE: its beating (BUBBLES, MACHINE: how many). ANOTHER: the same settings, another throw of the dice.', voText: 'type a few words', voLang: ['ENGLISH', 'FRENCH'], voFrom: 'sings', voFroms: ['THE TEXT', 'THE SOUND IN THE BOX'], voVoice: 'voice', voChords: 'chords', voKey: 'key', voOct: 'octave', voLen: 'length',
-  voLens: ['AS SAID', '1 BEAT', '2 BEATS', '1 BAR', '2 BARS', '4 BARS'], voOne: 'ONE CHORD', voEach: 'A CHORD A WORD', voClear: 'CLEAR', voHit: 'HIT', voSpace: 'SPACE', voLevel: 'level', voGo: 'SING', voNoBox: 'Nothing in the box: put a sound there first, or record your voice.', voNone: 'Nothing to sing: type a word.',
+  voLens: ['AS SAID', '1 BEAT', '2 BEATS', '1 BAR', '2 BARS', '4 BARS'], voOne: 'ONE CHORD', voEach: 'A CHORD A WORD', voClear: 'CLEAR', voHit: 'HIT', voSpace: 'SPACE', voPace: 'SPEED', voLevel: 'level', voGo: 'SING', voNoBox: 'Nothing in the box: put a sound there first, or record your voice.', voNone: 'Nothing to sing: type a word.',
   voHelp: 'The text, or a voice of yours in the box (● RECORD), sung on the chords of OMNI\'s banks. A CHORD A WORD: click the chords in their order, each word takes the next one. HIT: a hit tuned to the chord, under the voice (OFF: the voice alone). A setting turned is heard at once; an effect put on it since, SING starts again.'
 });
 Object.assign(SM, { hist: [], redo: [], last: null, cell: null });
-const VO = { text: 'love', fr: null, from: 0, voice: 0, group: 2, bank: 12, key: 0, oct: 0, each: false, list: [0], hit: 1, level: 80, space: 50, len: 0, made: null, src: null, run: 0, tab: 0 };
+const VO = { text: 'love', pace: 50, fr: null, from: 0, voice: 0, group: 2, bank: 12, key: 0, oct: 0, each: false, list: [0], hit: 1, level: 80, space: 50, len: 0, made: null, src: null, run: 0, tab: 0 };
 const OB = { type: 0, len: 0, oct: 0, set: OBJECTS[0].set.slice(), seed: 1 };
+const paceOf = v => v < 50 ? 0.4 ** ((50 - v) / 50) : 3 ** ((v - 50) / 50);   /* the SPEED fader: x0.4, x1 in the middle, x3 */
 const VO_BEATS = [0, 1, 2, 4, 8, 16];
 /* ---------------------------------------------------------------- undo */
 const wsSnap = () => ({ x: SM.x, a: SM.a, b: SM.b, ls: SM.ls, cuts: SM.cuts.slice(), bars: SM.bars, root: SM.root, name: SM.name, files: SM.files, cell: SM.cell });
 function wsPut(s) { if (SM.mode !== 1) s = { ...s, cell: null }; Object.assign(SM, s, { cuts: s.cuts.slice() }); wsCellSync(); }
+const wsReady = () => encOf(SM.mode === 1 ? (SM.kit[SM.cell] || {}).enc : SM.enc, SM.x);
 function wsCellSync() { if (SM.mode === 1 && SM.cell !== null && SM.kit[SM.cell] && SM.x) SM.kit[SM.cell].x = SM.x; }
 function wsPush(s) { if (s.x) { SM.hist.push(s); if (SM.hist.length > 40) SM.hist.shift(); } SM.redo = []; }
 function wsFresh() { SM.hist = []; SM.redo = []; SM.last = null; }
@@ -40,14 +43,17 @@ async function wsFx(i, dose) {                            /* the pad: a new effe
   wsDraw(); hearPart(FXS[i].tail);
 }
 /* a cell of the KIT in the box; the box in a cell */
-function wsCell(k) { const c = SM.kit[k]; if (!c) return; stopSample(); SM.cell = k; SM.x = c.x; SM.files = []; wholeSound(); wsFresh(); drawSamples(); }
+function wsCell(k) { const c = SM.kit[k]; stopSample(); SM.cell = k; SM.x = c ? c.x : null; SM.files = []; if (c) wholeSound(); wsFresh(); drawSamples(); }
 function wsNewCell(x, name) {
-  const k = SM.kit.findIndex(c => !c); if (k < 0) { log(L('wsKitFull'), 'bad'); return -1; }
-  SM.kit[k] = { x, name: kitNm(name) || String(k + 1), vol: 100, pit: 0, dec: 127, ply: 1 }; return k;
+  const k = SM.cell !== null && !SM.kit[SM.cell] ? SM.cell : SM.kit.findIndex(c => !c); if (k < 0) { log(L('wsKitFull'), 'bad'); return -1; }
+  SM.kit[k] = { x, name: kitFree(name, k), vol: 100, pit: 0, dec: 127, ply: 1 }; return k;
 }
 /* ---------------------------------------------------------------- the box */
 function wsBox() {
-  const w = el('div', 'shopbox'), hold = el('div', 'wave'); SM.info = el('div', 'dim'); w.appendChild(SM.info);
+  const w = el('div', 'shopbox'), hold = el('div', 'wave'); SM.boxInfo = el('span', 'dim');
+  const rb = button(SM.rec ? L('smpRecStop') : L('smpRec'), () => recSample(rb), SM.rec ? 'red on' : 'red'), nl = el('label', 'dim'), nc = el('input'); nc.type = 'checkbox'; nc.checked = SM.norm; nl.append(nc, ' ' + L('norm'));
+  nc.onchange = async () => { SM.norm = nc.checked; if (SM.mode === 1 || !SM.files.length || SM.hist.length) return; const { a, b, ls, cuts, bars } = SM; await loadFiles(SM.files); if (SM.x && b <= SM.x.length) { Object.assign(SM, { a, b, ls, cuts, bars }); drawSamples(); } };   /* (else: the files that come after) */
+  const src = el('div', 'tools'); src.style.marginTop = '0'; if (SM.mode === 1) src.append(el('b', '', L('wsCell').replace('{n}', SM.cell + 1))); src.append(button(L('smpChoose'), pickFiles), rb, nl, SM.boxInfo); w.appendChild(src);
   const cv = el('canvas', 'roll'); cv.style.height = '150px'; SM.cv = cv; SM.headEl = el('i', 'head'); hold.append(cv, SM.headEl); waveEvents(cv); w.appendChild(hold);
   if (!SM.x) { const d = el('div', 'drop'); d.append(el('b', '', L('wsDrop')), el('span', '', L('wsDrop2'))); d.onclick = pickFiles; hold.appendChild(d); }
   hold.ondragover = e => { e.preventDefault(); hold.classList.add('over'); }; hold.ondragleave = () => hold.classList.remove('over'); hold.addEventListener('drop', () => hold.classList.remove('over'));   /* (the file itself: main.js) */
@@ -58,9 +64,10 @@ function wsTools() {
   const r = el('div', 'tools'); r.append(set(button(L('hearIt'), () => hearPart(), 'sm')), set(button(L('stopIt'), stopSample, 'sm')));
   const u = button(L('wsUndo'), () => wsBack(SM.hist, SM.redo), 'sm'), d = button(L('wsRedo'), () => wsBack(SM.redo, SM.hist), 'sm'), o = button(L('wsOrig'), () => { const s = SM.hist[0]; if (!s) return; stopSample(); wsPush(wsSnap()); wsPut(s); SM.last = null; drawSamples(); }, 'sm');
   u.disabled = o.disabled = !SM.hist.length; d.disabled = !SM.redo.length; r.append(u, d, o, set(button(L('wav'), saveWav, 'sm')));
-  if (SM.mode === 1) { if (SM.cell !== null) r.append(el('b', '', L('wsCell').replace('{n}', SM.cell + 1))); r.append(set(button(L('wsToCell'), () => { const k = wsNewCell(SM.x.slice(SM.a, SM.b), SM.cell !== null && SM.kit[SM.cell] ? SM.kit[SM.cell].name : SM.name); if (k >= 0) wsCell(k); }, 'sm'))); }
+  if (SM.mode === 1) r.append(set(button(L('wsToCell'), () => { const k = wsNewCell(SM.x.slice(SM.a, SM.b), SM.kit[SM.cell] ? SM.kit[SM.cell].name : SM.name); if (k >= 0) wsCell(k); }, 'sm')));
+  const rd = wsReady(); r.append(el('span', 'grow'), rd ? el('b', '', L('wsReady').replace('{k}', kbOf(rd.data.length))) : set(button(L('wsBounce'), wsBounce, 'pri', L('wsBounceTip'))));
   E.appendChild(r);
-  const t = el('div', 'tools'); TOOLS.forEach((x, i) => t.appendChild(set(button(L('wsTools')[i], () => wsTool(x), 'sm')))); E.appendChild(t);
+  const t = el('div', 'tools'); t.appendChild(set(button(L('wsAll'), () => { SM.a = 0; SM.b = SM.x.length; redraw(); }, 'sm'))); TOOLS.forEach((x, i) => t.appendChild(set(button(L('wsTools')[i], () => wsTool(x), 'sm')))); E.appendChild(t);
   const last = SM.last && SM.last.i !== undefined ? SM.last : null, g = el('div', 'wsfx');
   for (const [name, i0] of FXROWS) { g.appendChild(el('span', 'dim', L(name))); for (let i = i0; i < i0 + 8; i++) g.appendChild(set(button(FXS[i].n, () => wsFx(i), 'sm' + (last && last.i === i ? ' on' : '')))); }
   E.appendChild(g);
@@ -71,6 +78,62 @@ function wsTools() {
   E.appendChild(el('div', 'dim', L('wsFxHelp')));
 }
 function wsDraw() { wsTools(); redraw(); }
+/* ---------------------------------------------------------------- BOUNCE: a sound made ready for the FM-1. Its ends' silence out (not of a loop), as loud as it
+ * can be, at the lowest rate that keeps its top, in DUST's own bytes; given back as DUST will play it */
+const kbOf = b => (b / 1024).toFixed(b < 10240 ? 1 : 0);
+/* the lowest of the three rates that loses less than a 20 000th of the sound, its top counted as the ear does */
+function rateNeeded(x) {
+  const n = 2048, tot = new Float64Array(n / 2);
+  for (let s = 0; s < Math.max(1, x.length - n / 2); s += n) { const re = new Float64Array(n), im = new Float64Array(n); for (let i = 0; i < n; i++) re[i] = ((x[s + i] || 0) - 0.5 * (x[s + i - 1] || 0)) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / n)); fft(re, im, false); for (let k = 0; k < n / 2; k++) tot[k] += re[k] * re[k] + im[k] * im[k]; }
+  let all = 0; for (const v of tot) all += v; for (const r of [...RATES].reverse()) { let up = 0; for (let k = Math.floor(r * 0.45 / SR * n); k < n / 2; k++) up += tot[k]; if (r === SR || up <= all / 20000) return r; }
+}
+async function bounceOf(x, o = {}) {
+  let i = 0, j = x.length; const p = peakOf(x); if (!o.whole && p > 1e-4) { while (i < j && Math.abs(x[i]) < p * 0.002) i++; while (j > i && Math.abs(x[j - 1]) < p * 0.002) j--; i = Math.max(0, i - 8); j = Math.min(x.length, Math.max(j + 64, i + 64)); }
+  let y = x.slice(i, j); if (o.loud && p > 1e-4) toPeak(y, 0.97); if (!o.whole) fadeEnds(y, 0, j < x.length ? 60 : 24);
+  const rate = o.rate || rateNeeded(y); let z = await resample(y, rate); if (peakOf(z) > 0.99) z = toPeak(z.slice(), 0.98);
+  const data = toCurves(z), d = ofCurves(data, z.length), back = rate === SR ? d : speed(d, rate / SR).slice(0, y.length);
+  return { x: back, cut: i, enc: { x: back, data, n: z.length, rate } };
+}
+async function wsBounce() {
+  if (!SM.x || SM.busyB) return; SM.busyB = true; const s = wsSnap(), was = curveBytes(SM.b - SM.a), loop = !SM.mode && SM.loop; SM.prog.textContent = L('wsWait'); await sleep(0);
+  try {
+    const r = await bounceOf(SM.x.slice(SM.a, SM.b), { whole: loop || SM.mode === 2, loud: SM.norm, rate: SM.mode === 2 ? SR : 0 }); if (SM.x !== s.x || SM.cell !== s.cell) return;
+    SM.hist = [s]; SM.redo = []; SM.last = null; SM.x = r.x; SM.a = 0; SM.b = r.x.length; SM.ls = clamp(s.ls - s.a - r.cut, 0, Math.max(0, SM.b - 32)); SM.cuts = s.cuts.map(c => c - s.a);
+    if (SM.mode === 1) { const c = SM.kit[SM.cell]; c.x = r.x; c.enc = r.enc; } else SM.enc = r.enc;
+    log(L('wsBounced').replace('{n}', SM.mode === 1 ? SM.kit[SM.cell].name : SM.name).replace('{a}', kbOf(was)).replace('{b}', kbOf(r.enc.data.length)).replace('{r}', r.enc.rate / 1000), 'ok');
+    SM.prog.textContent = ''; wsDraw(); hearPart();
+  } catch (e) { fail(e); } finally { SM.busyB = false; SM.prog.textContent = ''; }
+}
+async function wsBounceAll() {                            /* every cell not ready yet, whole */
+  if (SM.busyB) return; SM.busyB = true; let a = 0, b = 0; const kit = SM.kit;
+  try { for (let k = 0; k < 16; k++) { const c = kit[k]; if (!c) continue; a += encOf(c.enc, c.x) ? c.enc.data.length : curveBytes(c.x.length);
+      if (!encOf(c.enc, c.x)) { SM.prog.textContent = (k + 1) + ' / 16'; await sleep(0); const x = c.x, r = await bounceOf(x, { loud: SM.norm }); if (c.x !== x) continue; if (kit === SM.kit && k === SM.cell) { SM.hist = [wsSnap()]; SM.redo = []; SM.last = null; } c.x = r.x; c.enc = r.enc; } b += c.enc.data.length; }
+    if (kit === SM.kit && SM.mode === 1 && SM.kit[SM.cell]) { SM.x = SM.kit[SM.cell].x; wholeSound(); }
+    if (a) log(L('wsAllReady').replace('{a}', kbOf(a)).replace('{b}', kbOf(b)), 'ok'); drawSamples();
+  } catch (e) { fail(e); } finally { SM.busyB = false; SM.prog.textContent = ''; }
+}
+/* ---------------------------------------------------------------- the KIT's 16 cells: click one, it is heard and opens in the box; files dropped on it; one dragged onto another */
+function drawCells(E) {
+  E.style.cssText = ''; const g = el('div', 'cells'); E.appendChild(g);
+  SM.kit.forEach((c, k) => {
+    const d = el('div', 'kcell' + (c ? ' has' : '') + (k === SM.cell ? ' on' : '')), h = el('div', 'row'); h.append(el('span', 'dim', String(k + 1)), el('b', '', c ? c.name : ''), el('span', 'grow')); if (c && encOf(c.enc, c.x)) h.append(el('span', 'ok', '✓')); d.appendChild(h);
+    if (c) { const cv = el('canvas'); d.appendChild(cv); cellWave(cv, c.x, k === SM.cell); d.draggable = true; d.ondragstart = e => { e.dataTransfer.setData('text/x-love-cell', String(k)); e.dataTransfer.effectAllowed = 'move'; }; } else d.appendChild(el('span', 'dim', L('wsEmptyCell')));
+    d.onclick = () => { if (k !== SM.cell) wsCell(k); if (SM.kit[k]) hearCell(SM.kit[k]); };
+    d.ondblclick = () => { const n = $('cellname'); if (n) { n.focus(); n.select(); } };
+    d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over');
+    d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); const f = [...e.dataTransfer.files], from = e.dataTransfer.getData('text/x-love-cell');
+      if (f.length) kitFiles(f, k); else if (from !== '' && +from !== k) { [SM.kit[k], SM.kit[+from]] = [SM.kit[+from], SM.kit[k]]; wsCell(k); } };
+    g.appendChild(d);
+  });
+  const c = SM.kit[SM.cell]; if (!c) return;
+  /* the chosen cell: its name, how it plays, as on the FM-1's KIT pages */
+  const H = L('kitCols'), r = el('div', 'tools cellset'), nm = el('input', 'txt'); nm.id = 'cellname'; nm.value = c.name; nm.maxLength = 6; nm.style.cssText = 'width:96px;text-transform:uppercase;font-weight:bold';
+  nm.oninput = () => { c.name = kitNm(nm.value); const b = g.children[SM.cell].querySelector('b'); b.textContent = c.name; }; nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); }; nm.onblur = () => { c.name = kitFree(nm.value, SM.kit.indexOf(c)); nm.value = c.name; };
+  const knob = (key, lo, hi, show) => { const w = el('label', 'cellk'), i = el('input'), v = el('b', '', show(c[key])); i.type = 'range'; i.min = lo; i.max = hi; i.value = c[key]; i.oninput = () => { c[key] = +i.value; v.textContent = show(c[key]); }; i.onchange = () => hearCell(c); w.append(i, v); return w; };
+  r.append(el('span', 'dim', H[0]), nm, el('span', 'dim', H[1]), select(PLY.map((t, i) => [i + 1, t]), c.ply, v => c.ply = +v), el('span', 'dim', H[2]), knob('vol', 0, 100, String), el('span', 'dim', H[3]), knob('pit', -24, 24, plus), el('span', 'dim', H[4]), knob('dec', 1, 127, x => x >= 127 ? 'OFF' : String(x)),
+    el('span', 'grow'), button(L('wsCellDel'), () => { SM.kit[SM.cell] = null; wsCell(SM.cell); }, 'sm red')); E.appendChild(r);
+}
+function cellWave(cv, x, on) { const W = cv.width = 160, H = cv.height = 34, g = cv.getContext('2d'), T = tints(THEX[0]); g.fillStyle = on ? '#0A0A0C' : T.acc; const p = peakOf(x) || 1; for (let i = 0; i < W; i++) { let m = 0; const a = Math.floor(i / W * x.length), b = Math.max(a + 1, Math.floor((i + 1) / W * x.length)); for (let j = a; j < b; j += 1 + (b - a >> 6)) m = Math.max(m, Math.abs(x[j] || 0)); const h = Math.max(1, m / p * H); g.fillRect(i, (H - h) / 2, 1, h); } }
 /* where it plays, over the wave */
 function wsHead(s, from, len) {
   const t0 = SM.ctx.currentTime, h = SM.headEl; if (!h) return;
@@ -85,7 +148,7 @@ function wsMade(r, nm, again) {
     else { wsPush(wsSnap()); }
   }
   /* its name, while it has not been typed: the text's, the object's */
-  const c = SM.mode === 1 && SM.kit[SM.cell]; if (c) { if (again && c.name === kitNm(VO.nm)) c.name = kitNm(nm); }
+  const c = SM.mode === 1 && SM.kit[SM.cell]; if (c) { if (again && c.name === VO.cellNm) c.name = kitFree(nm, SM.cell); VO.cellNm = c.name; }
   else if (DEF_NM.test(SM.name) || SM.name === SM.fileNm) SM.name = SM.fileNm = nm.normalize('NFD').toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 8).trim() || defName(SM.mode, SM.slot);
   VO.nm = nm;
   SM.last = null; SM.files = []; SM.x = VO.made = r.x; VO.by = VO.tab; wholeSound(); SM.root = r.root; if (SM.mode === 2) { SM.bars = barsFor(partDur()); autoCuts(SM.auto); }
@@ -99,13 +162,13 @@ async function obMake(again) {
 }
 async function voSing(again) {                            /* again: a setting turned */
   if (again && wsStale()) return;
-  const run = ++VO.run; let x, words = null; SM.prog.textContent = L('wsWait'); await sleep(0);
+  const run = ++VO.run; let x, words = null, slow = 1; SM.prog.textContent = L('wsWait'); await sleep(0);
   try {
     if (VO.from) { if (!again && SM.x && SM.x !== VO.made) VO.src = SM.x.slice(SM.a, SM.b); x = VO.src; if (!x) { log(L('voNoBox'), 'bad'); return; } }
-    else { const s = VO.text.trim() && await sayText(VO.text.trim(), VO.fr); if (!s) { log(L('voNone'), 'bad'); return; } x = s.x; words = s.words; }
+    else { const s = VO.text.trim() && await sayText(VO.text.trim(), VO.fr, paceOf(VO.pace)); if (!s) { log(L('voNone'), 'bad'); return; } x = s.x; words = s.words; slow = s.slow; }
     if (run !== VO.run || (again && wsStale())) return;
     const bank = OMNI.banks[VO.bank][1], beats = VO_BEATS[VO.len];
-    const r = voiceMake({ x, words, chords: VO.list.map(i => bank[i]), key: VO.key, oct: VO.oct, voice: VO.voice, len: beats ? Math.round(beats * 60 / TB.bpm * SR) : 0, hit: VO.hit - 1, hitLevel: VO.level / 100, space: VO.space / 100 });
+    const r = voiceMake({ x, words, slow, chords: VO.list.map(i => bank[i]), key: VO.key, oct: VO.oct, voice: VO.voice, len: beats ? Math.round(beats * 60 / TB.bpm * SR) : 0, hit: VO.hit - 1, hitLevel: VO.level / 100, space: VO.space / 100 });
     wsMade(r, VO.from ? 'VOICE' : VO.text, again);
   } catch (e) { fail(e); } finally { if (run === VO.run) SM.prog.textContent = ''; }
 }
@@ -122,14 +185,19 @@ function voBox() {
   };
   if (VO.tab) {                                           /* the objects */
     const g = el('div', 'vokinds'); OBJECTS.forEach((o, i) => g.appendChild(button(o.n, () => { OB.type = i; OB.set = o.set.slice(); draw2(); obMake(!wsStale()); }, 'sm' + (i === OB.type ? ' on' : '')))); w.appendChild(g);
+    { const t = el('div', 'tools'); t.append(button(L('obGo'), () => obMake(), 'pri'), button(L('obDice'), () => { OB.seed = OB.seed % 999 + 1; obMake(!wsStale()); })); w.appendChild(t); }
     L('obSets').forEach((t, k) => { const i = el('input'); i.type = 'range'; i.min = 0; i.max = 100; i.value = Math.round(OB.set[k] * 100); i.onchange = () => { OB.set[k] = i.value / 100; voTurn(); }; const r = el('label', 'wsdose'); r.append(el('span', 'dim', t), i); w.appendChild(r); });
     chords(L('obChord'), false);
     line(L('voOct'), select([-1, 0, 1].map(n => [n, plus(n)]), OB.oct, v => { OB.oct = +v; voTurn(); }), el('span', 'dim', L('voLen')), select([L('obOwn'), ...L('voLens').slice(1)].map((t, i) => [i, t]), OB.len, v => { OB.len = +v; voTurn(); }));
-    line('', button(L('obGo'), () => obMake(), 'pri big'), button(L('obDice'), () => { OB.seed = OB.seed % 999 + 1; obMake(!wsStale()); }, 'big')); return w;
+    return w;
   }
-  const tx = el('input', 'txt'); tx.value = VO.text; tx.maxLength = 120; tx.placeholder = L('voText'); tx.id = 'votext'; tx.style.width = '100%'; tx.oninput = () => VO.text = tx.value; tx.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') voSing(); };
+  const tx = el('input', 'txt'); tx.value = VO.text; tx.maxLength = 120; tx.placeholder = L('voText'); tx.id = 'votext'; tx.oninput = () => VO.text = tx.value; tx.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') voSing(); };
   line(L('voFrom'), select(L('voFroms').map((t, i) => [i, t]), VO.from, v => { VO.from = +v; drawSamples(); }), ...(VO.from ? [] : [select(L('voLang').map((t, i) => [i, t]), VO.fr, set('fr', 1))]));
-  if (!VO.from) w.appendChild(tx);
+  tx.style.cssText = 'flex:1;min-width:0'; const go = button(L('voGo'), () => voSing(), 'pri'); { const t = el('div', 'tools'); t.append(...(VO.from ? [go] : [tx, go])); w.appendChild(t); }
+  if (!VO.from) {                                         /* how fast it is said; a double click: as said */
+    const f = range('pace', 0, 100), n = el('b'), say = () => { n.textContent = '×' + paceOf(+f.value).toFixed(1); }; f.id = 'vopace'; f.style.flex = '1'; f.oninput = say; f.ondblclick = () => { f.value = VO.pace = 50; say(); voTurn(); }; say();
+    line(L('voPace'), f, n);
+  }
   const vr = line(L('voVoice')); VOICES.forEach((v, i) => vr.appendChild(button(v.n, () => { VO.voice = i; draw2(); voTurn(); }, 'sm' + (i === VO.voice ? ' on' : ''))));
   chords(L('voChords'), VO.each); const bank = OMNI.banks[VO.bank][1];
   const one = button(L('voOne'), () => { VO.each = false; VO.list = VO.list.slice(0, 1); draw2(); voTurn(); }, 'sm' + (VO.each ? '' : ' on')), each = button(L('voEach'), () => { VO.each = true; VO.fresh = false; draw2(); }, 'sm' + (VO.each ? ' on' : ''));
@@ -137,6 +205,5 @@ function voBox() {
   line(L('voOct'), select([-1, 0, 1].map(n => [n, plus(n)]), VO.oct, set('oct', 1)), el('span', 'dim', L('voLen')), select(L('voLens').map((t, i) => [i, t]), VO.len, set('len', 1)));
   line(L('voHit'), select([[0, L('off')], ...HITS.map((h, i) => [i + 1, h.n])], VO.hit, v => { VO.hit = +v; voTurn(); }), el('span', 'dim', L('voLevel')), range('level', 0, 100));
   line(L('voSpace'), range('space', 0, 100));
-  w.appendChild(button(L('voGo'), () => voSing(), 'pri big'));
   return w;
 }

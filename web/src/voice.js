@@ -18,12 +18,14 @@ async function sayLoad() {
   const w = (await WebAssembly.instantiate(m, imp)).exports; if (w._initialize) w._initialize(); return sayW = w;
 }
 /* text -> { x, words: where each word starts } ; one flat note, low: the vocoder gives it its notes */
-async function sayText(text, french, wpm = 130, pitch = 30) {
+/* pace: 1 = as said (130 words a minute). eSpeak goes no slower than 80: below, .slow tells the vocoder how much longer to hold */
+async function sayText(text, french, pace = 1, pitch = 30) {
+  const wpm = Math.max(80, Math.round(130 * pace)), slow = Math.max(1, 80 / (130 * pace));
   const w = await sayLoad(), b = new TextEncoder().encode(text + '\0'), p = w.say_buf(b.length); new Uint8Array(w.memory.buffer).set(b, p);
   const n = w.say(p, french ? 1 : 0, wpm, pitch); if (n <= 0) return null;
   const x = Float32Array.from(new Int16Array(w.memory.buffer, w.say_pcm(), n), v => v / 32768), wd = Array.from(new Int32Array(w.memory.buffer, w.say_words(), 2 * w.say_nwords())).filter((v, i) => !(i & 1));
   let i = 0, j = n; while (i < j && Math.abs(x[i]) < 0.004) i++; while (j > i && Math.abs(x[j - 1]) < 0.004) j--;
-  return j - i < 512 ? null : { x: x.slice(i, j), words: wd.map((v, k) => k ? Math.max(0, v - i) : 0) };
+  return j - i < 512 ? null : { x: x.slice(i, j), words: wd.map((v, k) => k ? Math.max(0, v - i) : 0), slow };
 }
 /* ---------------------------------------------------------------- the vocoder: the voice as a filter that moves (LPC, a frame each 5 ms), then
  * the chord's notes through it, breath where the voice is not on a note */
@@ -108,7 +110,7 @@ const HITS = [
 /* ---------------------------------------------------------------- the whole: o = { x: a voice, words, chords: OMNI's, key, oct, voice, len: samples (0: as said, a little held),
  * hit: -1 none, hitLevel, space 0..1 } -> { x, root: the note that plays it back as made }. With several chords, a new one on each word (a voice of yours: evenly) */
 function voiceMake(o) {
-  const v = VOICES[o.voice], pre = o.hit >= 0 ? Math.round(0.07 * SR) : 0, n = Math.max(SR >> 3, o.len || Math.round(o.x.length * (o.words && o.words.length === 1 ? 2 : 1.25))), list = o.chords.length ? o.chords : [0];
+  const v = VOICES[o.voice], pre = o.hit >= 0 ? Math.round(0.07 * SR) : 0, n = Math.max(SR >> 3, o.len || Math.round(o.x.length * (o.words && o.words.length === 1 ? 2 : 1.25) * (o.slow || 1))), list = o.chords.length ? o.chords : [0];
   const notes = list.map(c => chordNotes(c, o.key, o.oct + (v.oct || 0))); let at = [0];
   if (list.length > 1) at = o.words && o.words.length > 1 ? wordsAt(o, v, n) : list.map((_, i) => Math.round(i * n / list.length));
   const ch = at.map((p, i) => ({ at: p, notes: notes[i % notes.length], c: list[i % list.length] })), dry = toPeak(sing(o.x, n, ch, v), 0.9);

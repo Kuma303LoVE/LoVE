@@ -3,7 +3,7 @@ const TABS = [['live', '◉', drawLive], ['sound', '♫', drawSound], ['seq', '�
   ['samples', '∿', drawSamples], ['mkkit', '▣', drawMkKit], ['kits', '◎', drawKits], ['fm6', '⌁', drawFm6], ['projects', '▤', drawProjects], ['settings', '⚙', drawSettings]];
 let tab = 'live', worn = '';
 /* the page left (the logo goes to LoVE's site) with something of yours in it that is not on the FM-1, or on its way there: the browser asks first */
-window.addEventListener('beforeunload', e => { if (liveBusy || F.dirty || SM.x || SM.kit.some(x => x) || KD.pads.some(x => x)) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (liveBusy || F.dirty || smDirty() || KD.pads.some(x => x)) { e.preventDefault(); e.returnValue = ''; } });
 /* the page wears the colours of the track it shows; the pages of no track, those of the track chosen on the FM-1; LoVE's rose before it answers */
 function wearPage() {
   const t = { sound: SND.t, seq: R.t, samples: 0, mkkit: 0, kits: DRUM_T, fm6: 1 }[tab] ?? (LV ? LV.trk : -1), c = THEX[t] || ROSE;
