@@ -70,5 +70,6 @@ LoVE is under the GPL-3.0 ([LICENSE](LICENSE)). It is a modified version, made i
 - **DUST's two sounds**, a flute and a kit: Fluid R3 GM (Frank Wen, MIT), Sonic Pi's samples (CC0) and a voice by CMU Flite: [docs/SOUNDS-DUST.md](docs/SOUNDS-DUST.md).
   The samples used by the tests are synthesized by `tools/mklovebank.py`.
   Those of the web page that plays LoVE: [assets/play](assets/play/CREDITS.txt).
+- **The web editor's voice**: [eSpeak NG](https://github.com/espeak-ng/espeak-ng) 1.52.0 (GPL-3.0), its source untouched, with English and French only; built by `tools/voice/build.sh`.
 
 LoVE is not made, approved or supported by M-VAVE, SLOOP, Erica Synths, Sonic Potions, Yamaha or Arturia. Product names belong to their owners.
