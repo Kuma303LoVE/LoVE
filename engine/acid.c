@@ -86,6 +86,7 @@ static void acid_start(gb_voice *v, const gb_patch *p, int fresh)
         for (int k = 0; k < 8; k++) { acid_pf[i][k] = -1.0f; acid_x[i][k] = -1.0f; }
     }
     extras(b, acid_x[i], p->p);
+    bass303_set_body(b, p->p[SP_A_BODY] > 0.5f);   /* (before the note: its own drift) */
     SLOT(v) = (uint8_t)i;
     GEN(v) = ++acid_gen[i];
     acid_age[i] = gb_blocks;
@@ -102,7 +103,7 @@ static int acid_render(gb_voice *v, const gb_patch *p, const gb_mod *m, float *o
      * squeeze, the default), 1 PURE (Open303, linear), 2 ANALOG (the squeeze full); then the other synths' (BASS303_F*) */
     static const float AN[3] = { ACID_DIODE, 0.0f, 1.0f };   /* (LoVE, DIODE first, the default) */
     int ft = gb_iv(p->p[SP_FTYPE], 0, GB_ACID_NFILT - 1);
-    bass303_set_filter(b, ft < 3 ? 0 : ft - 2);
+    bass303_set_filter(b, ft < 3 ? 0 : ft - 2); bass303_set_body(b, p->p[SP_A_BODY] > 0.5f);
     if (ft < 3) bass303_set_analog(b, AN[ft]);
     b->sat = p->p[SP_A_SAT];   /* (LoVE) SAT: the squeeze, 0 = clean (0..127 kept as 0..1) */
     bass303_set_dist(b, (int)(p->p[SP_A_DIST] * 3.0f + 0.5f));

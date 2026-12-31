@@ -35,7 +35,7 @@ const gb_pd gb_sp[SP_N] = {
 int gb_acid_def(int k)
 {
     switch (k) {
-    case SP_A_SUB: case SP_A_TRACK: case SP_A_MUFFLE: case SP_A_SOFT: case SP_A_FM: case SP_A_WIDE: return 0;
+    case SP_A_SUB: case SP_A_TRACK: case SP_A_MUFFLE: case SP_A_SOFT: case SP_A_FM: case SP_A_WIDE: case SP_A_BODY: return 0;
     case SP_A_ACCDEC: return 7;
     case SP_A_SAT: return 127;
     case SP_A_PW: return 64;

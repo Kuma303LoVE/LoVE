@@ -14,7 +14,7 @@ typedef struct {
     int8_t fenv;                                         /* ENV > FILTER */
     uint8_t mono;                                        /* 1: MONO */
     uint8_t fx[4];                                       /* DIST, CHORUS, DELAY, REVERB (0..127) */
-    int8_t x[8];                                         /* up to 4 (SP_*, value) pairs; -1 ends */
+    int8_t x[16];                                        /* up to 7 (SP_*, value) pairs; -1 ends */
     uint16_t gain;                                       /* 1/1000: all as loud (make levels) */
 } gb_preset;
 extern const gb_preset gb_presets[];
