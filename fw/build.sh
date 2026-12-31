@@ -13,7 +13,7 @@ done
 # the interface and the projects: small rather than fast (they run between audio blocks, with time to spare); the
 # master bus too (its loops run once a block, on the mix: not per voice); the hardware's drivers
 for f in engine/fm6_patches.c hal/fm1/irq.c hal/fm1/board.c hal/fm1/cpu1.c hal/fm1/adc.c hal/fm1/panel.c hal/fm1/flash.c hal/fm1/uart.c hal/fm1/sys.c \
-         engine/master.c app/psound.c fw/main.c fw/cputest.c; do
+         engine/master.c app/psound.c fw/main.c; do
   "$TC/clang" $(echo "$CF" | sed 's/-O2/-Os/') -DBUILD="\"$BUILD\"" -c $f -o $O/o/$(basename $f .c).o
 done
 # what runs seldom, or once a screen: the smallest
@@ -34,7 +34,6 @@ done
 "$TC/clang" -mcpu=ac791n -c hal/fm1/ramapp_start.S -o $O/o/start.o
 "$TC/clang" -mcpu=ac791n -c hal/fm1/cpu1_entry.S -o $O/o/cpu1_entry.o
 "$TC/clang" -mcpu=ac791n -c hal/fm1/irq.S -o $O/o/irq_s.o
-"$TC/clang" -mcpu=ac791n -c fw/cputest.S -o $O/o/cputest_s.o   # (for one beta: MENU > SYSTEM, CPU TEST)
 RT=$(dirname "$TC")/lib/clang/23/lib/pi32v2/libclang_rt.builtins.a
 # the firmware itself, linked for RAM as the RAM apps
 # (flash: 780 B less, the code unchanged) --icf=safe folds identical functions whose address is never taken;

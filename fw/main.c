@@ -50,7 +50,6 @@
 #include "../hal/fm1/usb.h"
 #include "../hal/fm1/uart.h"
 #include "../hal/fm1/irq.h"
-#include "cputest.h"
 
 #define VERSION "0.9 B6.6"                     /* (0.9 then the beta, as shipped; 1.0 after the FM-1 test) */
 #ifndef BUILD
@@ -1800,7 +1799,7 @@ static const char *const HOME_SEC[HOME_NSEC] = { "PROJECT", "PANEL", "AUDIO", "R
 static const uint8_t HOME_PG[HOME_NSEC] = { 0, 0, 0, PG_REC, PG_MIDI, PG_MIDI2, PG_SYNC, 0, 0 };
 static const int8_t HOME_ROW[HOME_NSEC][4] = { { -1, -1, -1, -1 }, { HS_LIGHTS, HS_KEYS, HS_NOTES, HS_ACCEL },
                                        { HS_LOWCUT, HS_USB, HS_RATE, HS_RESO }, { -1 }, { -1 }, { -1 }, { -1 },
-                                       { HS_CORE2, -1, -1, -1 }, { -5, -3, -6, -1 } };   /* (-5: the version, -3: the calibration, -6: the processor's test) */
+                                       { HS_CORE2, -1, -1, -1 }, { -5, -3, -1, -1 } };   /* (-5: the version, -3: the calibration) */
 static const char *const HS_LABEL[HS_N] = { "KNOB ACCEL", "LIGHTS", "KEYS", "NOTES", "SPEAKER LOWCUT", "USB AUDIO", "USB RATE", "FILTER RESO", "DRUM PREVIEW", "2ND CORE" };
 COLD static const char *home_value(int i, char *b)
 {
@@ -1858,26 +1857,11 @@ COLD static void ml_clear(void)                         /* MIDI 2 > LEARN CLEAR 
     int n = ml_count(); for (int j = 0; j < ML_N; j++) ml_tab[j] = 0;
     char b[32], *p = put_s(b, "MIDI LEARN: "); if (n) { p = put_u(p, (uint32_t)n); p = put_s(p, n > 1 ? " CCS FORGOTTEN" : " CC FORGOTTEN"); } else p = put_s(p, "NO CC LEARNT"); *p = 0; say(b);
 }
-/* CPU TEST (fw/cputest.S; for one beta): right measures and shows, left closes; stopped only, its room (sbuf) free */
-static uint8_t cpt_on;
-#ifdef HOST
-cpt_t cpt;
-#endif
-COLD static void cpt_turn(int d)
-{
-    if (d < 0) { cpt_on = 0; return; }
-    if (cpt_on) return;
-    if (Q.playing || saving || sbuf_held()) { say("STOP FIRST"); return; }
-    sbuf_used();
-    cpt_run(sbuf, sizeof sbuf, &S, audio_yield);
-    cpt_on = 1;
-}
 COLD static int go_again(int k, const char *what);
 COLD static void home_knob(int sec, int kn, int d)
 {
     int i = HOME_ROW[sec][kn];
     if (i == -3) { if (d > 0 && go_again(23, "CALIBRATION")) cal_start(); return; }
-    if (i == -6) { cpt_turn(d); return; }
     if (i < 0) return;
     int v = hs[i] + d; hs[i] = (uint8_t)(v < 0 ? 0 : v > HS_MAX[i] ? HS_MAX[i] : v);
     home_apply();
@@ -2223,7 +2207,6 @@ COLD static void fill_view(ui_view *v)                  /* (v zeroed before: a k
                 int r = HOME_ROW[home_sec][i];
                 if (r == -3) { knob(v, i, "HARDWARE CALIBRATION", "GO", -1, 0); continue; }
                 if (r == -5) { knob(v, i, "VERSION", VERSION, -1, 0); continue; }
-                if (r == -6) { knob(v, i, "CPU TEST", "GO", -1, 0); if (cpt_on) { v->page = UI_NUMS; v->nums = cpt.v; v->nums_bad = cpt.bad; } continue; }
                 if (r == -1) continue;
                 knob(v, i, HS_LABEL[r], home_value(r, b), hs[r] * 100 / HS_MAX[r], 0);
             }
@@ -6956,7 +6939,7 @@ COLD static void encoders(void)
         if ((t_rec_down || rec_opts) && (kn == 0 || kn == 1) && (held_btn & (1u << BTN_REC))) { t_rec_down = 0; rec_opts = 1; rec_opt(kn, d); continue; }   /* REC held: WRITE, PASS (let go, REC stays as it was) */
         if (hold_step >= 0) { step_turn(e, kn, d, da); continue; }
         uint32_t L = lay(); int pg = L ? -1 : sticky;     /* the page the knobs are on (-1: a button held) */
-        if ((L & (1u << BTN_HOME)) && e == ENC_SELECT) { layer_used = 1; home_sec = clampi(home_sec + d, 1, HOME_NSEC - 1); home_last = home_sec; cpt_on = 0; continue; }   /* the menu: its sections */
+        if ((L & (1u << BTN_HOME)) && e == ENC_SELECT) { layer_used = 1; home_sec = clampi(home_sec + d, 1, HOME_NSEC - 1); home_last = home_sec; continue; }   /* the menu: its sections */
         if ((L & (1u << BTN_HOME)) && home_sec) {
             if (kn < 0) continue;
             layer_used = 1; pg = HOME_PG[home_sec];       /* a section that is a page: its own knobs */

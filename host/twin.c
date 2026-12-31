@@ -488,9 +488,6 @@ static void sc_load(void)
     turn(ENC_KNOB1, -1); wait_ms(150); EXPECT(!hs[HS_CORE2], "LOAD: KNOB 1 not 2ND CORE"); turn(ENC_KNOB1, 1); wait_ms(150);
     for (int k = 0; k < 4; k++) keyup(k * 2);
     for (int sec = 1; sec < HOME_NSEC; sec++) { char n[16]; snprintf(n, sizeof n, "menu-%d", sec); turn(ENC_SELECT, sec - home_sec); wait_ms(150); shot(n); }
-    turn(ENC_KNOB3, 1); wait_ms(150); EXPECT(cpt_on ? 0 : V.page == UI_MENU, "CPU TEST while it plays"); tap(B_HOME); wait_ms(200); tap(B_PLAY); wait_ms(300);   /* (for one beta: fw/cputest.S) */
-    open_menu(HOME_NSEC - 1); turn(ENC_KNOB3, 1); wait_ms(150); EXPECT(cpt_on && V.page == UI_NUMS, "CPU TEST not shown"); shot("menu-cputest");
-    turn(ENC_KNOB3, -1); wait_ms(150); EXPECT(V.page == UI_MENU, "CPU TEST not closed");
     tap(B_HOME); wait_ms(200);
 }
 static void sc_record(void)                   /* REC: notes played go in; SEQ steps; undo; save and back */
