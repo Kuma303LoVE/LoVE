@@ -3899,7 +3899,7 @@ function wsTools() {
   const u = button(L('wsUndo'), () => wsBack(SM.hist, SM.redo), 'sm'), d = button(L('wsRedo'), () => wsBack(SM.redo, SM.hist), 'sm'), o = button(L('wsOrig'), () => { const s = SM.hist[0]; if (!s) return; const v = SM.hist.find(q => q.vol !== undefined); stopSample(); wsPush(v ? wsSnapV() : wsSnap()); wsPut(v ? { ...s, vol: v.vol } : s); drawSamples(); }, 'sm');
   u.disabled = o.disabled = !SM.hist.length; d.disabled = !SM.redo.length; r.append(u, d, o, set(button(L('wav'), saveWav, 'sm')));
   if (SM.mode === 1) r.append(set(button(L('wsToCell'), () => { const k = wsNewCell(SM.x.slice(SM.a, SM.b), SM.kit[SM.cell] ? SM.kit[SM.cell].name : SM.name); if (k >= 0) wsCell(k); }, 'sm')));
-  const rd = wsReady(); r.append(el('span', 'grow'), rd ? el('b', '', L('wsReady').replace('{k}', kbOf(rd.data.length))) : set(button(L('wsBounce'), wsBounce, 'pri' + (SM.last ? ' on' : ''), L(SM.last ? 'wsTried' : 'wsBounceTip'))));
+  const rd = wsReady(); r.append(el('span', 'grow'), rd ? el('b', '', L('wsReady').replace('{k}', kbOf(rd.data.length))) : set(button(L('wsBounce'), wsBounce, 'pri' + (SM.last || cellVol() < 1 ? ' on' : ''), L(SM.last ? 'wsTried' : 'wsBounceTip'))));
   E.appendChild(r);
   const t = el('div', 'tools'); t.appendChild(set(button(L('wsAll'), () => { SM.a = 0; SM.b = SM.x.length; redraw(); }, 'sm'))); TOOLS.forEach((x, i) => t.appendChild(set(button(L('wsTools')[i], () => wsTool(x), 'sm')))); E.appendChild(t);
   const last = SM.last && SM.last.i !== undefined ? SM.last : null, g = el('div', 'wsfx');
