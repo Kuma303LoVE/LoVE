@@ -82,7 +82,8 @@ function wsBox() {
   const w = el('div', 'shopbox'), hold = el('div', 'wave'); SM.boxInfo = el('span', 'dim');
   const rb = button(SM.rec ? L('smpRecStop') : L('smpRec'), () => recSample(rb), SM.rec ? 'red on' : 'red'), nl = el('label', 'dim'), nc = el('input'); nc.type = 'checkbox'; nc.checked = SM.norm; nl.append(nc, ' ' + L('norm'));
   nc.onchange = async () => { SM.norm = nc.checked; if (SM.mode === 1 || !SM.files.length || SM.hist.length) return; const { a, b, ls, cuts, bars } = SM; await loadFiles(SM.files); if (SM.x && b <= SM.x.length) { Object.assign(SM, { a, b, ls, cuts, bars }); drawSamples(); } };   /* (else: the files that come after) */
-  const src = el('div', 'tools'); src.style.marginTop = '0'; if (SM.mode === 1) src.append(el('b', '', L('wsCell').replace('{n}', SM.cell + 1))); src.append(button(L('smpChoose'), pickFiles), rb, nl, SM.boxInfo); w.appendChild(src);
+  const lv = el('label', 'dim'); { const l = lv, i = el('input'); i.type = 'checkbox'; i.id = 'wslive'; i.checked = SM.live; l.title = L('wsLiveTip'); i.onchange = () => { SM.live = i.checked; try { localStorage.setItem('love.hear', SM.live ? '1' : '0'); } catch (e) {} if (SM.live && VO.due) voTurn(); }; l.append(i, ' ' + L('wsLive')); }
+  const src = el('div', 'tools'); src.style.marginTop = '0'; if (SM.mode === 1) src.append(el('b', '', L('wsCell').replace('{n}', SM.cell + 1))); src.append(button(L('smpChoose'), pickFiles), rb, nl, lv, SM.boxInfo); w.appendChild(src);
   const cv = el('canvas', 'roll'); cv.style.height = '150px'; SM.cv = cv; SM.headEl = el('i', 'head'); hold.append(cv, SM.headEl); waveEvents(cv); w.appendChild(hold);
   if (!SM.x) { const d = el('div', 'drop'); d.append(el('b', '', L('wsDrop')), el('span', '', L('wsDrop2'))); d.onclick = pickFiles; hold.appendChild(d); }
   hold.ondragover = e => { e.preventDefault(); hold.classList.add('over'); }; hold.ondragleave = () => hold.classList.remove('over'); hold.addEventListener('drop', () => hold.classList.remove('over'));   /* (the file itself: main.js) */
@@ -91,7 +92,6 @@ function wsBox() {
 function wsTools() {
   const E = SM.toolsEl; if (!E) return; E.innerHTML = ''; const off = !SM.x, set = b => { b.disabled = off; return b; };
   const r = el('div', 'tools'); r.append(set(button(L('hearIt'), () => hearPart(), 'sm')), set(button(L('stopIt'), stopSample, 'sm')));
-  { const l = el('label', 'dim'), i = el('input'); i.type = 'checkbox'; i.id = 'wslive'; i.checked = SM.live; l.title = L('wsLiveTip'); i.onchange = () => { SM.live = i.checked; try { localStorage.setItem('love.hear', SM.live ? '1' : '0'); } catch (e) {} if (SM.live && VO.due) voTurn(); }; l.append(i, ' ' + L('wsLive')); r.appendChild(l); }
   const u = button(L('wsUndo'), () => wsBack(SM.hist, SM.redo), 'sm'), d = button(L('wsRedo'), () => wsBack(SM.redo, SM.hist), 'sm'), o = button(L('wsOrig'), () => { const s = SM.hist[0]; if (!s) return; stopSample(); wsPush(wsSnap()); wsPut(s); SM.last = null; drawSamples(); }, 'sm');
   u.disabled = o.disabled = !SM.hist.length; d.disabled = !SM.redo.length; r.append(u, d, o, set(button(L('wav'), saveWav, 'sm')));
   if (SM.mode === 1) r.append(set(button(L('wsToCell'), () => { const k = wsNewCell(SM.x.slice(SM.a, SM.b), SM.kit[SM.cell] ? SM.kit[SM.cell].name : SM.name); if (k >= 0) wsCell(k); }, 'sm')));
